@@ -1,17 +1,18 @@
 --[[
-	AT 脚本 · 纯界面外壳 v9（质感版）
+	AT 脚本 · 纯界面外壳 v8（兼容重制版）
 	=========================================================
 	声明：这只是一个界面外壳。所有按钮、开关、滑块都只改变界面本身，
 	不包含任何注入、脚本执行或游戏修改功能。仅用于界面设计练习与展示。
 
-	v9 相比 v8 的改动（只动视觉，结构不变）：
-	- 暖炭灰底色 + 琥珀点缀，替换原冷色主题
-	- 侧边页签改编号（01-10），去掉图标，更克制
-	- 活动页签只留左侧琥珀竖条，去掉胶囊底色
-	- 分区标题改小号弱化 + 标题下细线
-	- 圆角整体收紧（14/12/9 → 10/8/6）
-	- 顶栏底部加 1px 细线分隔
-	- 保留 v8 的全部结构与动画逻辑，兼容性不变
+	v8 相比 v7 的改动（目标是"一定能跑起来"）：
+	- 去掉 CanvasGroup，全部改用普通 Frame（兼容性最好）
+	- 界面搭建整体包在保护调用里：万一某台设备不兼容，
+	  屏幕上会直接显示错误原因，方便反馈修复
+	- 清理旧界面的逻辑修正（从 PlayerGui 里找）
+	- 头像加载失败不影响界面
+	- 保留 v7 的全部视觉与动画：分层卡片、手绘图标、
+	  弹性开合、页面滑动、开关弹跳、滑块跟手、下拉展开、
+	  输入聚焦亮边、按键监听呼吸、取色器、通知堆叠
 	=========================================================
 ]]
 
@@ -26,7 +27,7 @@ local camera = workspace.CurrentCamera
 local cfg = {
 	Title = "AT SCRIPT",
 	SubTitle = "INTERFACE SHELL",
-	Accent = Color3.fromRGB(214, 164, 74),
+	Accent = Color3.fromRGB(110, 168, 254),
 	BgImage = "",            -- 背景图链接，留空为纯色
 	BgOpacity = 0.35,
 	ToggleKey = Enum.KeyCode.RightShift,
@@ -36,19 +37,19 @@ local cfg = {
 
 -- ================= 主题 =================
 local T = {
-	Bg        = Color3.fromRGB(15, 16, 18),
-	Card      = Color3.fromRGB(21, 23, 26),
-	CardHi    = Color3.fromRGB(27, 30, 34),
-	CardTop   = Color3.fromRGB(35, 38, 43),
-	Line      = Color3.fromRGB(45, 48, 54),
-	Text      = Color3.fromRGB(233, 231, 226),
-	TextDim   = Color3.fromRGB(140, 145, 153),
-	TextFaint = Color3.fromRGB(96, 102, 111),
-	Good      = Color3.fromRGB(92, 182, 126),
-	Bad       = Color3.fromRGB(226, 98, 98),
-	Warn      = Color3.fromRGB(218, 160, 76),
-	Purple    = Color3.fromRGB(160, 134, 255),
-	Orange    = Color3.fromRGB(224, 140, 82),
+	Bg        = Color3.fromRGB(7, 7, 9),
+	Card      = Color3.fromRGB(14, 14, 17),
+	CardHi    = Color3.fromRGB(21, 21, 26),
+	CardTop   = Color3.fromRGB(28, 28, 34),
+	Line      = Color3.fromRGB(38, 38, 46),
+	Text      = Color3.fromRGB(238, 238, 243),
+	TextDim   = Color3.fromRGB(138, 138, 150),
+	TextFaint = Color3.fromRGB(92, 92, 104),
+	Good      = Color3.fromRGB(60, 210, 130),
+	Bad       = Color3.fromRGB(255, 92, 92),
+	Warn      = Color3.fromRGB(255, 190, 90),
+	Purple    = Color3.fromRGB(178, 132, 255),
+	Orange    = Color3.fromRGB(255, 150, 80),
 }
 
 -- ================= 工具 =================
@@ -196,7 +197,7 @@ local buildOk, buildErr = pcall(function()
 		Position = UDim2.new(0.5, 0, 0.5, 0), AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1, Parent = gui,
 	})
-	round(root, 10)
+	round(root, 14)
 	outline(root, T.Line, 1)
 
 	-- 自适应
@@ -225,11 +226,9 @@ local buildOk, buildErr = pcall(function()
 	local topbar = mk("Frame", {
 		BackgroundColor3 = T.Card, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 48), Parent = root,
 	})
-	mk("UICorner", {CornerRadius = UDim.new(0, 10), Parent = topbar})
+	mk("UICorner", {CornerRadius = UDim.new(0, 14), Parent = topbar})
 	mk("Frame", {BackgroundColor3 = T.Card, BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -20), Parent = topbar})
-	mk("Frame", {BackgroundColor3 = T.Line, BorderSizePixel = 0, ZIndex = 2,
-		Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, -1), Parent = topbar})
 
 	local brand = mk("Frame", {BackgroundColor3 = T.Accent, BorderSizePixel = 0,
 		Size = UDim2.fromOffset(28, 28), Position = UDim2.new(0, 14, 0.5, -14), Parent = topbar})
@@ -321,9 +320,10 @@ local buildOk, buildErr = pcall(function()
 	local currentTab = 0
 
 	local pill = mk("Frame", {
-		BackgroundTransparency = 1, BorderSizePixel = 0,
+		BackgroundColor3 = T.CardHi, BorderSizePixel = 0,
 		Size = UDim2.new(1, -16, 0, 40), Position = UDim2.new(0, 8, 0, 62), Parent = sidebar,
 	})
+	round(pill, 10)
 	local pillAccent = mk("Frame", {BackgroundColor3 = T.Accent, BorderSizePixel = 0,
 		Size = UDim2.new(0, 3, 0, 18), Position = UDim2.new(0, 0, 0.5, -9), Parent = pill})
 	round(pillAccent, 2)
@@ -337,14 +337,12 @@ local buildOk, buildErr = pcall(function()
 			Size = UDim2.new(1, -16, 0, 40), Position = UDim2.new(0, 8, 0, 0),
 			Parent = sidebar, LayoutOrder = i,
 		})
-		local num = mk("TextLabel", {
-			BackgroundTransparency = 1, Text = string.format("%02d", i), Font = Enum.Font.GothamBold, TextSize = 10,
-			TextColor3 = T.TextFaint, Position = UDim2.new(0, 14, 0, 0), Size = UDim2.new(0, 20, 1, 0),
-			TextXAlignment = Enum.TextXAlignment.Left, Parent = btn,
-		})
+		local iconHolder = mk("Frame", {BackgroundTransparency = 1, Size = UDim2.fromOffset(18, 18),
+			Position = UDim2.new(0, 14, 0.5, -9), Parent = btn})
+		drawIcon(tab.id, iconHolder, T.TextDim)
 		local lb = mk("TextLabel", {
 			BackgroundTransparency = 1, Text = tab.name, Font = Enum.Font.Gotham, TextSize = 13,
-			TextColor3 = T.TextDim, Position = UDim2.new(0, 40, 0, 0), Size = UDim2.new(1, -46, 1, 0),
+			TextColor3 = T.TextDim, Position = UDim2.new(0, 44, 0, 0), Size = UDim2.new(1, -50, 1, 0),
 			TextXAlignment = Enum.TextXAlignment.Left, Parent = btn,
 		})
 		tabBtns[i] = {btn = btn, label = lb}
@@ -379,16 +377,14 @@ local buildOk, buildErr = pcall(function()
 			BackgroundColor3 = T.Card, BorderSizePixel = 0,
 			Size = UDim2.new(1, -8, 0, height), Parent = page,
 		})
-		round(card, 8)
+		round(card, 12)
 		outline(card, T.Line, 1)
 		local inner = mk("Frame", {BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = card})
 		pad(inner, 14, 12, 14, 12)
 		if titleText then
-			label(inner, titleText, 10, T.TextFaint, true)
-			mk("Frame", {BackgroundColor3 = T.Line, BorderSizePixel = 0,
-				Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 0, 24), Parent = inner})
+			label(inner, titleText, 12, T.TextFaint, true)
 			local body = mk("Frame", {BackgroundTransparency = 1,
-				Size = UDim2.new(1, 0, 1, -30), Position = UDim2.new(0, 0, 0, 30), Parent = inner})
+				Size = UDim2.new(1, 0, 1, -26), Position = UDim2.new(0, 0, 0, 26), Parent = inner})
 			return card, body
 		end
 		return card, inner
@@ -403,7 +399,7 @@ local buildOk, buildErr = pcall(function()
 			Text = "", AutoButtonColor = false, BackgroundColor3 = color,
 			Size = UDim2.new(opts.width or 0, opts.wOff or 0, 0, h), Parent = parent,
 		})
-		round(btn, 6)
+		round(btn, 9)
 		outline(btn, opts.stroke or T.Line, 1)
 		mk("TextLabel", {
 			BackgroundTransparency = 1, Text = text, Font = Enum.Font.GothamBold, TextSize = 13,
@@ -516,7 +512,7 @@ local buildOk, buildErr = pcall(function()
 			Text = "", AutoButtonColor = false, BackgroundColor3 = T.CardTop,
 			Size = UDim2.new(1, 0, 0, 34), Position = UDim2.new(0, 0, 0, 0), ZIndex = 2, Parent = holder,
 		})
-		round(head, 6)
+		round(head, 9)
 		outline(head, T.Line, 1)
 		local headLabel = mk("TextLabel", {
 			BackgroundTransparency = 1, Text = tostring(chosen), Font = Enum.Font.Gotham, TextSize = 13,
@@ -531,7 +527,7 @@ local buildOk, buildErr = pcall(function()
 			BackgroundColor3 = T.CardHi, BorderSizePixel = 0, ClipsDescendants = true,
 			Size = UDim2.new(1, 0, 0, 0), Position = UDim2.new(0, 0, 0, 36), ZIndex = 2, Parent = holder,
 		})
-		round(listFrame, 6)
+		round(listFrame, 9)
 		outline(listFrame, T.Line, 1)
 		mk("UIListLayout", {Padding = UDim.new(0, 2), Parent = listFrame})
 		pad(listFrame, 4, 4, 4, 4)
@@ -586,7 +582,7 @@ local buildOk, buildErr = pcall(function()
 			Size = UDim2.new(1, 0, 0, 32), Position = UDim2.new(0, 0, 0, 20),
 			TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false, Parent = holder,
 		})
-		round(box, 6)
+		round(box, 9)
 		local st = outline(box, T.Line, 1)
 		pad(box, 12, 0, 12, 0)
 		box.Focused:Connect(function()
@@ -737,7 +733,7 @@ local buildOk, buildErr = pcall(function()
 		local card = mk("Frame", {
 			BackgroundColor3 = T.Card, BorderSizePixel = 0, Size = UDim2.fromOffset(300, 74), Parent = notifHolder,
 		})
-		round(card, 8)
+		round(card, 12)
 		outline(card, T.Line, 1)
 		local nbar = mk("Frame", {BackgroundColor3 = color, BorderSizePixel = 0,
 			Size = UDim2.new(0, 4, 1, -16), Position = UDim2.new(0, 10, 0.5, -8), Parent = card})
@@ -826,7 +822,7 @@ local buildOk, buildErr = pcall(function()
 		round(chip, 999)
 		outline(chip, T.Line, 1)
 		mk("TextLabel", {
-			BackgroundTransparency = 1, Text = "v9 质感版", Font = Enum.Font.GothamBold, TextSize = 11,
+			BackgroundTransparency = 1, Text = "v8 重制版", Font = Enum.Font.GothamBold, TextSize = 11,
 			TextColor3 = T.Accent, Size = UDim2.fromScale(1, 1),
 			TextXAlignment = Enum.TextXAlignment.Center, Parent = chip,
 		})
@@ -1113,7 +1109,7 @@ local buildOk, buildErr = pcall(function()
 	task.wait(0.05)
 	tween(root, 0.4, {BackgroundTransparency = 0, Size = UDim2.fromOffset(cfg.WinW, cfg.WinH)}, Enum.EasingStyle.Back)
 	switchTab(1)
-	notify("AT 脚本", "界面外壳 v9 加载完成，按 RightShift 开合。", T.Accent)
+	notify("AT 脚本", "界面外壳 v8 加载完成，按 RightShift 开合。", T.Accent)
 end)
 
 -- ================= 出错兜底：屏幕上直接显示原因 =================
