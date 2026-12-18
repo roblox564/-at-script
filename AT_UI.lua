@@ -1,42 +1,45 @@
 --[[
-	AT 脚本 · 纯界面外壳 v12（极简白底版）
+	AT 脚本 · 纯界面外壳 v13（科幻主控版）
 	=========================================================
 	声明：这只是一个界面外壳。所有按钮、开关、滑块都只改变界面本身，
 	不包含任何注入、脚本执行或游戏修改功能。仅用于界面设计练习与展示。
 
-	v12 按反馈三处全调：
-	- 配色：暖白底 + 近黑文字 + 橙红点缀，告别深灰底
-	- 排版：左侧大字菜单改为顶部横向页签，内容区占满全宽
-	- HUD：去掉四角角标和顶部细线，只留版本号，整体更干净
-	- 无渐变、无动画、无图标：三条原则照旧
+	v13 按反馈全面放开：
+	- 渐变：深空藏蓝渐变背景、青紫渐变 LOGO 文字和按钮
+	- 动画：页签淡入、开关滑动、通知滑入滑出、悬停描边过渡
+	- 图标：左侧菜单每项配 Frame 手绘几何小图标
+	- 玻璃卡片：半透明深蓝 + 浅描边，科幻主控台质感
 	=========================================================
 ]]
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 
 -- ================= 配置 =================
 local cfg = {
 	Title = "AT SCRIPT",
-	SubTitle = "MINIMAL SHELL",
-	Accent = Color3.fromRGB(225, 90, 40),
+	SubTitle = "INTERFACE SHELL",
 	ToggleKey = Enum.KeyCode.RightShift,
 }
 
 -- ================= 主题 =================
 local T = {
-	Bg        = Color3.fromRGB(246, 245, 242),
-	Card      = Color3.fromRGB(255, 255, 255),
-	CardHi    = Color3.fromRGB(242, 241, 237),
-	Line      = Color3.fromRGB(226, 224, 218),
-	Text      = Color3.fromRGB(28, 28, 30),
-	TextDim   = Color3.fromRGB(120, 120, 126),
-	TextFaint = Color3.fromRGB(170, 170, 175),
-	Good      = Color3.fromRGB(46, 160, 110),
-	Bad       = Color3.fromRGB(220, 70, 70),
-	Warn      = Color3.fromRGB(220, 160, 50),
+	BgTop     = Color3.fromRGB(7, 11, 22),
+	BgBottom  = Color3.fromRGB(16, 24, 48),
+	Glass     = Color3.fromRGB(20, 28, 52),
+	GlassHi   = Color3.fromRGB(30, 42, 78),
+	Stroke    = Color3.fromRGB(60, 80, 130),
+	Text      = Color3.fromRGB(230, 240, 255),
+	TextDim   = Color3.fromRGB(140, 155, 190),
+	TextFaint = Color3.fromRGB(90, 105, 140),
+	Accent    = Color3.fromRGB(0, 212, 255),
+	Accent2   = Color3.fromRGB(123, 92, 255),
+	Good      = Color3.fromRGB(46, 220, 150),
+	Bad       = Color3.fromRGB(255, 92, 110),
+	Warn      = Color3.fromRGB(255, 190, 80),
 }
 
 -- ================= 工具 =================
@@ -56,11 +59,25 @@ local function outline(obj, color, thickness)
 	return mk("UIStroke", {Color = color, Thickness = thickness, Parent = obj})
 end
 
+local function gradient(obj, c1, c2, rot)
+	return mk("UIGradient", {
+		Color = ColorSequence.new(c1, c2),
+		Rotation = rot or 0,
+		Parent = obj,
+	})
+end
+
 local function pad(parent, l, t, r, b)
 	mk("UIPadding", {
 		PaddingLeft = UDim.new(0, l), PaddingTop = UDim.new(0, t),
 		PaddingRight = UDim.new(0, r), PaddingBottom = UDim.new(0, b), Parent = parent,
 	})
+end
+
+local function tw(obj, props, dur)
+	local t = TweenService:Create(obj, TweenInfo.new(dur or 0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props)
+	t:Play()
+	return t
 end
 
 -- ================= 主构建（包保护，出错可见） =================
@@ -76,108 +93,170 @@ local buildOk, buildErr = pcall(function()
 		DisplayOrder = 999, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = playerGui,
 	})
 
-	-- 悬浮圆钮（纯色，AT 字样）
+	-- 悬浮圆钮（青紫渐变，AT 字样）
 	local fab = mk("TextButton", {
 		Name = "Fab", Text = "AT", AutoButtonColor = false,
 		Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = Color3.fromRGB(255, 255, 255),
-		BackgroundColor3 = T.Accent, Size = UDim2.fromOffset(46, 46),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255), Size = UDim2.fromOffset(46, 46),
 		Position = UDim2.new(1, -66, 1, -66), Parent = gui,
 	})
 	round(fab, 999)
+	gradient(fab, T.Accent, T.Accent2, 45)
 
-	-- 全屏主菜单
+	-- 全屏主菜单（深空渐变背景）
 	local root = mk("Frame", {
-		Name = "Root", BackgroundColor3 = T.Bg, BorderSizePixel = 0,
+		Name = "Root", BackgroundColor3 = T.BgTop, BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 1, 0), Parent = gui,
 	})
+	local bgGrad = gradient(root, T.BgTop, T.BgBottom, 100)
 
-	-- 顶部：LOGO + 版本 + 关闭
+	-- 背景渐变缓慢旋转（唯一的循环动画）
+	task.spawn(function()
+		while root.Parent do
+			local t = TweenService:Create(bgGrad, TweenInfo.new(12, Enum.EasingStyle.Linear), {Rotation = bgGrad.Rotation + 180})
+			t:Play()
+			t.Completed:Wait()
+		end
+	end)
+
+	-- 顶部：渐变 LOGO + 版本 + 关闭
+	local logo = mk("TextLabel", {
+		BackgroundTransparency = 1, Text = cfg.Title, Font = Enum.Font.GothamBold, TextSize = 32,
+		TextColor3 = Color3.fromRGB(255, 255, 255), Position = UDim2.new(0, 28, 0, 26), Size = UDim2.new(0, 400, 0, 40),
+		TextXAlignment = Enum.TextXAlignment.Left, Parent = root,
+	})
+	gradient(logo, T.Accent, T.Accent2, 0)
 	mk("TextLabel", {
-		BackgroundTransparency = 1, Text = cfg.Title, Font = Enum.Font.GothamBold, TextSize = 24,
-		TextColor3 = T.Text, Position = UDim2.new(0, 28, 0, 20), Size = UDim2.new(0, 400, 0, 30),
+		BackgroundTransparency = 1, Text = cfg.SubTitle, Font = Enum.Font.Gotham, TextSize = 12,
+		TextColor3 = T.TextFaint, Position = UDim2.new(0, 30, 0, 68), Size = UDim2.new(0, 400, 0, 16),
 		TextXAlignment = Enum.TextXAlignment.Left, Parent = root,
 	})
 	mk("TextLabel", {
-		BackgroundTransparency = 1, Text = cfg.SubTitle, Font = Enum.Font.Gotham, TextSize = 11,
-		TextColor3 = T.TextFaint, Position = UDim2.new(0, 30, 0, 52), Size = UDim2.new(0, 400, 0, 14),
-		TextXAlignment = Enum.TextXAlignment.Left, Parent = root,
-	})
-	mk("TextLabel", {
-		BackgroundTransparency = 1, Text = "v12", Font = Enum.Font.GothamBold, TextSize = 13,
-		TextColor3 = T.Accent, Position = UDim2.new(1, -160, 0, 26), Size = UDim2.new(0, 60, 0, 18),
+		BackgroundTransparency = 1, Text = "v13", Font = Enum.Font.GothamBold, TextSize = 13,
+		TextColor3 = T.Accent, Position = UDim2.new(1, -160, 0, 30), Size = UDim2.new(0, 60, 0, 18),
 		TextXAlignment = Enum.TextXAlignment.Right, Parent = root,
 	})
 
 	-- 关闭按钮（两条线交叉）
-	local closeBtn = mk("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = T.Card,
-		BorderSizePixel = 0, Size = UDim2.fromOffset(30, 30), Position = UDim2.new(1, -58, 0, 20), Parent = root})
+	local closeBtn = mk("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = T.Glass,
+		BackgroundTransparency = 0.15, BorderSizePixel = 0, Size = UDim2.fromOffset(30, 30),
+		Position = UDim2.new(1, -58, 0, 24), Parent = root})
 	round(closeBtn, 6)
-	outline(closeBtn, T.Line, 1)
+	local closeSt = outline(closeBtn, T.Stroke, 1)
 	local x1 = mk("Frame", {BackgroundColor3 = T.TextDim, BorderSizePixel = 0,
 		Size = UDim2.fromOffset(12, 2), Position = UDim2.new(0.5, -6, 0.5, -1), Rotation = 45, Parent = closeBtn})
 	local x2 = mk("Frame", {BackgroundColor3 = T.TextDim, BorderSizePixel = 0,
 		Size = UDim2.fromOffset(12, 2), Position = UDim2.new(0.5, -6, 0.5, -1), Rotation = -45, Parent = closeBtn})
 	closeBtn.MouseEnter:Connect(function()
-		x1.BackgroundColor3 = T.Bad; x2.BackgroundColor3 = T.Bad
+		tw(x1, {BackgroundColor3 = T.Bad}, 0.15)
+		tw(x2, {BackgroundColor3 = T.Bad}, 0.15)
+		tw(closeSt, {Color = T.Bad}, 0.15)
 	end)
 	closeBtn.MouseLeave:Connect(function()
-		x1.BackgroundColor3 = T.TextDim; x2.BackgroundColor3 = T.TextDim
+		tw(x1, {BackgroundColor3 = T.TextDim}, 0.15)
+		tw(x2, {BackgroundColor3 = T.TextDim}, 0.15)
+		tw(closeSt, {Color = T.Stroke}, 0.15)
 	end)
 
-	-- ================= 顶部横向页签 =================
+	-- ================= 左侧大字菜单（带手绘图标） =================
 	local tabs = {"主面板", "按钮", "滑块", "下拉式", "输入框", "标签", "按键绑定", "通知", "设置"}
 
-	local tabBar = mk("Frame", {
+	local menuCol = mk("Frame", {
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, -56, 0, 44), Position = UDim2.new(0, 28, 0, 78), Parent = root,
+		Size = UDim2.new(0, 280, 1, -128), Position = UDim2.new(0, 28, 0, 128), Parent = root,
 	})
-	mk("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 2), Parent = tabBar})
-
-	-- 页签栏底部细线
-	mk("Frame", {BackgroundColor3 = T.Line, BorderSizePixel = 0,
-		Size = UDim2.new(1, -56, 0, 1), Position = UDim2.new(0, 28, 0, 123), Parent = root})
+	mk("UIListLayout", {Padding = UDim.new(0, 4), Parent = menuCol})
 
 	local tabBtns = {}
 	local currentTab = 0
 
+	-- 手绘几何小图标：全部用 Frame 拼
+	local function buildIcon(name, holder)
+		local parts = {}
+		local function part(w, h, x, y, isRound)
+			local f = mk("Frame", {BackgroundColor3 = T.TextFaint, BorderSizePixel = 0,
+				Size = UDim2.fromOffset(w, h), Position = UDim2.fromOffset(x, y), Parent = holder})
+			if isRound then round(f, 999) end
+			table.insert(parts, f)
+			return f
+		end
+		if name == "主面板" then
+			part(6, 6, 0, 0); part(6, 6, 10, 0); part(6, 6, 0, 10); part(6, 6, 10, 10)
+		elseif name == "按钮" then
+			part(16, 6, 0, 5, true)
+		elseif name == "滑块" then
+			part(16, 2, 0, 2, true); part(16, 2, 0, 7, true); part(16, 2, 0, 12, true)
+		elseif name == "下拉式" then
+			part(16, 2, 0, 3, true); part(10, 2, 3, 7, true); part(4, 2, 6, 11, true)
+		elseif name == "输入框" then
+			part(16, 2, 0, 0); part(16, 2, 0, 14); part(2, 14, 0, 1); part(2, 14, 14, 1)
+		elseif name == "标签" then
+			part(8, 8, 4, 4, true)
+		elseif name == "按键绑定" then
+			part(10, 10, 3, 3)
+		elseif name == "通知" then
+			part(2, 16, 3, 0); part(6, 6, 9, 5, true)
+		elseif name == "设置" then
+			part(6, 6, 5, 5, true); part(4, 4, 6, -1); part(4, 4, 6, 13); part(4, 4, -1, 6); part(4, 4, 13, 6)
+		end
+		return parts
+	end
+
 	for i, name in ipairs(tabs) do
 		local btn = mk("TextButton", {
 			Text = "", AutoButtonColor = false, BackgroundTransparency = 1,
-			Size = UDim2.new(1/9, -2, 0, 44), Parent = tabBar, LayoutOrder = i,
+			Size = UDim2.new(1, 0, 0, 52), Parent = menuCol, LayoutOrder = i,
 		})
+		local glow = mk("Frame", {BackgroundColor3 = T.Accent, BackgroundTransparency = 0.65, BorderSizePixel = 0,
+			Size = UDim2.new(0, 8, 0, 36), Position = UDim2.new(0, -2, 0.5, -18), Visible = false, Parent = btn})
+		round(glow, 4)
 		local mark = mk("Frame", {BackgroundColor3 = T.Accent, BorderSizePixel = 0,
-			Size = UDim2.new(1, 0, 0, 2), Position = UDim2.new(0, 0, 1, -2), Visible = false, Parent = btn})
+			Size = UDim2.new(0, 4, 0, 28), Position = UDim2.new(0, 0, 0.5, -14), Visible = false, Parent = btn})
+		round(mark, 2)
+		local iconHolder = mk("Frame", {BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(18, 18), Position = UDim2.new(0, 14, 0.5, -9), Parent = btn})
+		local parts = buildIcon(name, iconHolder)
 		local lb = mk("TextLabel", {
-			BackgroundTransparency = 1, Text = name, Font = Enum.Font.GothamMedium, TextSize = 14,
-			TextColor3 = T.TextDim, Size = UDim2.fromScale(1, 1), Parent = btn,
+			BackgroundTransparency = 1, Text = name, Font = Enum.Font.GothamBold, TextSize = 20,
+			TextColor3 = T.TextDim, Position = UDim2.new(0, 44, 0, 0), Size = UDim2.new(1, -44, 1, 0),
+			TextXAlignment = Enum.TextXAlignment.Left, Parent = btn,
 		})
-		tabBtns[i] = {btn = btn, label = lb, mark = mark}
+		tabBtns[i] = {btn = btn, label = lb, mark = mark, glow = glow, parts = parts}
 		btn.MouseEnter:Connect(function()
-			if currentTab ~= i then lb.TextColor3 = T.Text end
+			if currentTab ~= i then
+				tw(lb, {TextColor3 = T.Text}, 0.15)
+				for _, p in ipairs(parts) do tw(p, {BackgroundColor3 = T.TextDim}, 0.15) end
+			end
 		end)
 		btn.MouseLeave:Connect(function()
-			if currentTab ~= i then lb.TextColor3 = T.TextDim end
+			if currentTab ~= i then
+				tw(lb, {TextColor3 = T.TextDim}, 0.15)
+				for _, p in ipairs(parts) do tw(p, {BackgroundColor3 = T.TextFaint}, 0.15) end
+			end
 		end)
 		btn.MouseButton1Click:Connect(function()
 			switchTab(i)
 		end)
 	end
 
-	-- ================= 右侧内容区（全宽） =================
+	-- ================= 右侧内容区 =================
 	local content = mk("Frame", {
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, -56, 1, -168), Position = UDim2.new(0, 28, 0, 140), Parent = root,
+		Size = UDim2.new(1, -356, 1, -156), Position = UDim2.new(0, 328, 0, 128), Parent = root,
 	})
+	mk("Frame", {BackgroundColor3 = T.Stroke, BackgroundTransparency = 0.4, BorderSizePixel = 0,
+		Size = UDim2.new(0, 1, 1, 0), Position = UDim2.new(0, -24, 0, 0), Parent = content})
 
 	local pageTitle = mk("TextLabel", {
-		BackgroundTransparency = 1, Text = "", Font = Enum.Font.GothamBold, TextSize = 24,
-		TextColor3 = T.Text, Position = UDim2.new(0, 0, 0, 0), Size = UDim2.new(1, 0, 0, 34),
+		BackgroundTransparency = 1, Text = "", Font = Enum.Font.GothamBold, TextSize = 26,
+		TextColor3 = T.Text, Position = UDim2.new(0, 0, 0, 0), Size = UDim2.new(1, 0, 0, 36),
 		TextXAlignment = Enum.TextXAlignment.Left, Parent = content,
 	})
 
-	local pageHost = mk("Frame", {
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 1, -50), Position = UDim2.new(0, 0, 0, 50), Parent = content,
+	-- CanvasGroup 承载页面，切换时整体淡入
+	local pageHost = mk("CanvasGroup", {
+		BackgroundTransparency = 1, GroupTransparency = 0,
+		Size = UDim2.new(1, 0, 1, -52), Position = UDim2.new(0, 0, 0, 52), Parent = content,
 	})
 
 	local pages = {}
@@ -194,11 +273,11 @@ local buildOk, buildErr = pcall(function()
 
 	local function section(page, height, titleText)
 		local card = mk("Frame", {
-			BackgroundColor3 = T.Card, BorderSizePixel = 0,
+			BackgroundColor3 = T.Glass, BackgroundTransparency = 0.15, BorderSizePixel = 0,
 			Size = UDim2.new(1, 0, 0, height), Parent = page,
 		})
-		round(card, 8)
-		outline(card, T.Line, 1)
+		round(card, 10)
+		outline(card, T.Stroke, 1)
 		local inner = mk("Frame", {BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = card})
 		pad(inner, 16, 12, 16, 12)
 		if titleText then
@@ -218,22 +297,28 @@ local buildOk, buildErr = pcall(function()
 	local function button(parent, text, opts)
 		opts = opts or {}
 		local h = opts.height or 38
-		local color = opts.color or T.CardHi
+		local color = opts.color or T.GlassHi
 		local btn = mk("TextButton", {
 			Text = "", AutoButtonColor = false, BackgroundColor3 = color,
 			Size = UDim2.new(opts.width or 0, opts.wOff or 0, 0, h), Parent = parent,
 		})
 		round(btn, 6)
-		outline(btn, opts.stroke or T.Line, 1)
+		local st = outline(btn, T.Stroke, 1)
+		if opts.primary then
+			btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+			gradient(btn, T.Accent, T.Accent2, 0)
+		end
 		mk("TextLabel", {
 			BackgroundTransparency = 1, Text = text, Font = Enum.Font.GothamBold, TextSize = 13,
 			TextColor3 = opts.txtColor or T.Text, Size = UDim2.fromScale(1, 1),
 			TextXAlignment = Enum.TextXAlignment.Center, Parent = btn,
 		})
-		if not opts.flat then
-			btn.MouseEnter:Connect(function() btn.BackgroundColor3 = opts.hiColor or T.Line end)
-			btn.MouseLeave:Connect(function() btn.BackgroundColor3 = color end)
-		end
+		btn.MouseEnter:Connect(function()
+			tw(st, {Color = opts.primary and Color3.fromRGB(255, 255, 255) or T.Accent, Thickness = 1.5}, 0.15)
+		end)
+		btn.MouseLeave:Connect(function()
+			tw(st, {Color = T.Stroke, Thickness = 1}, 0.15)
+		end)
 		return btn
 	end
 
@@ -246,21 +331,22 @@ local buildOk, buildErr = pcall(function()
 			TextXAlignment = Enum.TextXAlignment.Left, Parent = holder,
 		})
 		local track = mk("TextButton", {
-			Text = "", AutoButtonColor = false, BackgroundColor3 = state and T.Accent or T.Line,
+			Text = "", AutoButtonColor = false, BackgroundColor3 = state and T.Accent or T.GlassHi,
 			Size = UDim2.fromOffset(42, 22), Position = UDim2.new(1, -42, 0.5, -11), Parent = holder,
 		})
 		round(track, 999)
+		outline(track, T.Stroke, 1)
 		local knob = mk("Frame", {
-			BackgroundColor3 = state and Color3.fromRGB(255, 255, 255) or T.TextFaint, BorderSizePixel = 0,
+			BackgroundColor3 = state and Color3.fromRGB(255, 255, 255) or T.TextDim, BorderSizePixel = 0,
 			Size = UDim2.fromOffset(16, 16), AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = state and UDim2.new(1, -11, 0.5, 0) or UDim2.new(0, 11, 0.5, 0), Parent = track,
 		})
 		round(knob, 999)
 		local function set(s, silent)
 			state = s
-			track.BackgroundColor3 = s and T.Accent or T.Line
-			knob.Position = s and UDim2.new(1, -11, 0.5, 0) or UDim2.new(0, 11, 0.5, 0)
-			knob.BackgroundColor3 = s and Color3.fromRGB(255, 255, 255) or T.TextFaint
+			track.BackgroundColor3 = s and T.Accent or T.GlassHi
+			tw(knob, {Position = s and UDim2.new(1, -11, 0.5, 0) or UDim2.new(0, 11, 0.5, 0)}, 0.15)
+			knob.BackgroundColor3 = s and Color3.fromRGB(255, 255, 255) or T.TextDim
 			if not silent and callback then callback(s) end
 		end
 		track.MouseButton1Click:Connect(function() set(not state) end)
@@ -281,21 +367,22 @@ local buildOk, buildErr = pcall(function()
 			TextXAlignment = Enum.TextXAlignment.Right, Parent = holder,
 		})
 		local bar = mk("Frame", {
-			BackgroundColor3 = T.CardHi, BorderSizePixel = 0,
+			BackgroundColor3 = T.GlassHi, BorderSizePixel = 0,
 			Size = UDim2.new(1, 0, 0, 6), Position = UDim2.new(0, 0, 0, 30), Parent = holder,
 		})
 		round(bar, 999)
 		local pct0 = (default - min) / (max - min)
-		local fill = mk("Frame", {BackgroundColor3 = T.Accent, BorderSizePixel = 0,
+		local fill = mk("Frame", {BackgroundColor3 = Color3.fromRGB(255, 255, 255), BorderSizePixel = 0,
 			Size = UDim2.new(pct0, 0, 1, 0), Parent = bar})
 		round(fill, 999)
+		gradient(fill, T.Accent, T.Accent2, 0)
 		local thumb = mk("Frame", {
 			BackgroundColor3 = Color3.fromRGB(255, 255, 255), BorderSizePixel = 0,
 			Size = UDim2.fromOffset(14, 14), AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(pct0, 0, 0.5, 0), Parent = bar,
 		})
 		round(thumb, 999)
-		outline(thumb, T.Line, 1)
+		outline(thumb, T.Accent, 1)
 		local value = default
 		local function setFromX(x)
 			local pct = math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
@@ -336,11 +423,11 @@ local buildOk, buildErr = pcall(function()
 		local open = false
 		local chosen = default or options[1]
 		local head = mk("TextButton", {
-			Text = "", AutoButtonColor = false, BackgroundColor3 = T.CardHi,
+			Text = "", AutoButtonColor = false, BackgroundColor3 = T.Glass, BackgroundTransparency = 0.15,
 			Size = UDim2.new(1, 0, 0, 34), Position = UDim2.new(0, 0, 0, 20), ZIndex = 2, Parent = holder,
 		})
 		round(head, 6)
-		outline(head, T.Line, 1)
+		local headSt = outline(head, T.Stroke, 1)
 		local headLabel = mk("TextLabel", {
 			BackgroundTransparency = 1, Text = tostring(chosen), Font = Enum.Font.Gotham, TextSize = 13,
 			TextColor3 = T.Text, Position = UDim2.new(0, 12, 0, 0), Size = UDim2.new(1, -40, 1, 0),
@@ -351,11 +438,11 @@ local buildOk, buildErr = pcall(function()
 		local chevR = mk("Frame", {BackgroundColor3 = T.TextDim, BorderSizePixel = 0,
 			Size = UDim2.fromOffset(8, 2), Position = UDim2.new(1, -18, 0.5, -1), Rotation = -45, ZIndex = 3, Parent = head})
 		local listFrame = mk("Frame", {
-			BackgroundColor3 = T.Card, BorderSizePixel = 0, ClipsDescendants = true,
+			BackgroundColor3 = T.Glass, BackgroundTransparency = 0.05, BorderSizePixel = 0, ClipsDescendants = true,
 			Size = UDim2.new(1, 0, 0, 0), Position = UDim2.new(0, 0, 0, 56), ZIndex = 2, Parent = holder,
 		})
 		round(listFrame, 6)
-		outline(listFrame, T.Line, 1)
+		outline(listFrame, T.Stroke, 1)
 		mk("UIListLayout", {Padding = UDim.new(0, 2), Parent = listFrame})
 		pad(listFrame, 4, 4, 4, 4)
 		for idx, opt in ipairs(options) do
@@ -370,7 +457,7 @@ local buildOk, buildErr = pcall(function()
 				TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Parent = item,
 			})
 			item.MouseEnter:Connect(function()
-				item.BackgroundColor3 = T.CardHi; item.BackgroundTransparency = 0
+				item.BackgroundColor3 = T.GlassHi; item.BackgroundTransparency = 0
 			end)
 			item.MouseLeave:Connect(function()
 				item.BackgroundTransparency = 1
@@ -383,6 +470,12 @@ local buildOk, buildErr = pcall(function()
 				if callback then callback(opt) end
 			end)
 		end
+		head.MouseEnter:Connect(function()
+			tw(headSt, {Color = T.Accent}, 0.15)
+		end)
+		head.MouseLeave:Connect(function()
+			tw(headSt, {Color = T.Stroke}, 0.15)
+		end)
 		head.MouseButton1Click:Connect(function()
 			open = not open
 			if open then
@@ -402,21 +495,19 @@ local buildOk, buildErr = pcall(function()
 			TextXAlignment = Enum.TextXAlignment.Left, Parent = holder,
 		})
 		local box = mk("TextBox", {
-			BackgroundColor3 = T.CardHi, Text = "", PlaceholderText = placeholder or "请输入内容",
+			BackgroundColor3 = T.Glass, BackgroundTransparency = 0.15, Text = "", PlaceholderText = placeholder or "请输入内容",
 			PlaceholderColor3 = T.TextFaint, Font = Enum.Font.Gotham, TextSize = 13, TextColor3 = T.Text,
 			Size = UDim2.new(1, 0, 0, 32), Position = UDim2.new(0, 0, 0, 22),
 			TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false, Parent = holder,
 		})
 		round(box, 6)
-		local st = outline(box, T.Line, 1)
+		local st = outline(box, T.Stroke, 1)
 		pad(box, 12, 0, 12, 0)
 		box.Focused:Connect(function()
-			st.Color = T.Accent
-			st.Thickness = 1.5
+			tw(st, {Color = T.Accent, Thickness = 1.5}, 0.15)
 		end)
 		box.FocusLost:Connect(function()
-			st.Color = T.Line
-			st.Thickness = 1
+			tw(st, {Color = T.Stroke, Thickness = 1}, 0.15)
 		end)
 		return box
 	end
@@ -431,23 +522,23 @@ local buildOk, buildErr = pcall(function()
 		local listening = false
 		local btn = mk("TextButton", {
 			Text = defaultKey or "无", AutoButtonColor = false, Font = Enum.Font.GothamBold, TextSize = 12,
-			TextColor3 = T.Text, BackgroundColor3 = T.CardHi,
+			TextColor3 = T.Text, BackgroundColor3 = T.GlassHi,
 			Size = UDim2.fromOffset(90, 26), Position = UDim2.new(1, -90, 0.5, -13), Parent = holder,
 		})
 		round(btn, 6)
-		local st = outline(btn, T.Line, 1)
+		local st = outline(btn, T.Stroke, 1)
 		btn.MouseButton1Click:Connect(function()
 			if listening then return end
 			listening = true
 			btn.Text = "按下按键"
-			st.Color = T.Accent
+			tw(st, {Color = T.Accent}, 0.15)
 		end)
 		UserInputService.InputBegan:Connect(function(input, processed)
 			if listening and not processed and input.UserInputType == Enum.UserInputType.Keyboard then
 				listening = false
 				local keyName = input.KeyCode.Name
 				btn.Text = keyName
-				st.Color = T.Line
+				tw(st, {Color = T.Stroke}, 0.15)
 				if callback then callback(keyName) end
 			end
 		end)
@@ -464,14 +555,18 @@ local buildOk, buildErr = pcall(function()
 
 	local function notify(title, body, color)
 		color = color or T.Accent
-		local card = mk("Frame", {
-			BackgroundColor3 = T.Card, BorderSizePixel = 0, Size = UDim2.fromOffset(300, 74), Parent = notifHolder,
+		local holderF = mk("Frame", {BackgroundTransparency = 1, Size = UDim2.fromOffset(300, 74), Parent = notifHolder})
+		local card = mk("CanvasGroup", {
+			BackgroundColor3 = T.Glass, BackgroundTransparency = 0.15, BorderSizePixel = 0,
+			Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(340, 0), Parent = holderF,
 		})
-		round(card, 6)
-		outline(card, T.Line, 1)
-		local nbar = mk("Frame", {BackgroundColor3 = color, BorderSizePixel = 0,
+		round(card, 10)
+		outline(card, T.Stroke, 1)
+		tw(card, {Position = UDim2.fromOffset(0, 0)}, 0.25)
+		local nbar = mk("Frame", {BackgroundColor3 = Color3.fromRGB(255, 255, 255), BorderSizePixel = 0,
 			Size = UDim2.new(0, 4, 1, -16), Position = UDim2.new(0, 10, 0.5, -8), Parent = card})
 		round(nbar, 2)
+		gradient(nbar, T.Accent, T.Accent2, 90)
 		mk("TextLabel", {
 			BackgroundTransparency = 1, Text = title, Font = Enum.Font.GothamBold, TextSize = 13,
 			TextColor3 = T.Text, Position = UDim2.new(0, 26, 0, 12), Size = UDim2.new(1, -40, 0, 16),
@@ -483,7 +578,9 @@ local buildOk, buildErr = pcall(function()
 			TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, Parent = card,
 		})
 		task.delay(3.5, function()
-			card:Destroy()
+			local t = tw(card, {GroupTransparency = 1}, 0.3)
+			t.Completed:Wait()
+			holderF:Destroy()
 		end)
 	end
 
@@ -494,15 +591,21 @@ local buildOk, buildErr = pcall(function()
 		local newBtn = tabBtns[index]
 		if oldBtn then
 			oldBtn.mark.Visible = false
+			oldBtn.glow.Visible = false
 			oldBtn.label.TextColor3 = T.TextDim
+			for _, p in ipairs(oldBtn.parts) do tw(p, {BackgroundColor3 = T.TextFaint}, 0.15) end
 		end
 		currentTab = index
 		newBtn.mark.Visible = true
-		newBtn.label.TextColor3 = T.Text
+		newBtn.glow.Visible = true
+		tw(newBtn.label, {TextColor3 = T.Text}, 0.15)
+		for _, p in ipairs(newBtn.parts) do tw(p, {BackgroundColor3 = T.Accent}, 0.15) end
 		pageTitle.Text = tabs[index]
 		for i, page in pairs(pages) do
 			page.Visible = (i == index)
 		end
+		pageHost.GroupTransparency = 1
+		tw(pageHost, {GroupTransparency = 0}, 0.2)
 	end
 
 	-- ================= 九个演示页 =================
@@ -517,20 +620,20 @@ local buildOk, buildErr = pcall(function()
 				TextXAlignment = Enum.TextXAlignment.Left, Parent = body,
 			})
 			mk("TextLabel", {
-				BackgroundTransparency = 1, Text = "这是 v12 极简白底版界面外壳", Font = Enum.Font.Gotham, TextSize = 13,
+				BackgroundTransparency = 1, Text = "这是 v13 科幻主控版界面外壳", Font = Enum.Font.Gotham, TextSize = 13,
 				TextColor3 = T.TextDim, Position = UDim2.new(0, 0, 0, 28), Size = UDim2.new(1, 0, 0, 18),
 				TextXAlignment = Enum.TextXAlignment.Left, Parent = body,
 			})
 		end
 		local card2, body2 = section(page, 80, "概览")
-		local chips = {{"界面元素 120+"}, {"页面 9"}, {"版本 v12"}}
+		local chips = {{"界面元素 120+"}, {"页面 9"}, {"版本 v13"}}
 		for i, c in ipairs(chips) do
 			local chip = mk("Frame", {
-				BackgroundColor3 = T.CardHi, BorderSizePixel = 0,
+				BackgroundColor3 = T.GlassHi, BorderSizePixel = 0,
 				Size = UDim2.new(1/3, -8, 0, 34), Position = UDim2.new((i-1)/3, 4, 0, 4), Parent = body2,
 			})
 			round(chip, 6)
-			outline(chip, T.Line, 1)
+			outline(chip, T.Stroke, 1)
 			mk("TextLabel", {
 				BackgroundTransparency = 1, Text = c[1], Font = Enum.Font.Gotham, TextSize = 12,
 				TextColor3 = T.TextDim, Size = UDim2.fromScale(1, 1), Parent = chip,
@@ -540,7 +643,7 @@ local buildOk, buildErr = pcall(function()
 		-- 2 按钮
 		local page = makePage(2)
 		local card, body = section(page, 120, "常规按钮")
-		local b1 = button(body, "主要操作", {width = 0.3, color = T.Accent, txtColor = Color3.fromRGB(255, 255, 255), hiColor = Color3.fromRGB(200, 76, 30)})
+		local b1 = button(body, "主要操作", {width = 0.3, primary = true, txtColor = Color3.fromRGB(255, 255, 255)})
 		b1.MouseButton1Click:Connect(function() notify("已点击", "主要操作被触发（仅界面反馈）", T.Accent) end)
 		local b2 = button(body, "次要操作", {width = 0.3})
 		b2.Position = UDim2.new(0.32, 0, 0, 0)
@@ -550,7 +653,7 @@ local buildOk, buildErr = pcall(function()
 		b3.MouseButton1Click:Connect(function() notify("已点击", "危险操作被触发（仅界面反馈）", T.Bad) end)
 		local card2, body2 = section(page, 70, "说明")
 		mk("TextLabel", {
-			BackgroundTransparency = 1, Text = "按钮悬停直接变色，无过渡动画。", Font = Enum.Font.Gotham, TextSize = 12,
+			BackgroundTransparency = 1, Text = "悬停时描边亮起青色，带 0.15 秒过渡。", Font = Enum.Font.Gotham, TextSize = 12,
 			TextColor3 = T.TextDim, Size = UDim2.new(1, 0, 1, 0),
 			TextXAlignment = Enum.TextXAlignment.Left, Parent = body2,
 		})
@@ -570,7 +673,7 @@ local buildOk, buildErr = pcall(function()
 		-- 4 下拉式
 		local page = makePage(4)
 		local card, body = section(page, 130, "下拉选择")
-		dropdown(body, "主题", {"暖白纸", "米杏色", "冷灰白"}, "暖白纸", function(v)
+		dropdown(body, "主题", {"深空蓝", "星云紫", "极光青"}, "深空蓝", function(v)
 			notify("主题切换", "已选择：" .. v .. "（仅界面演示）", T.Accent)
 		end)
 		local card2, body2 = section(page, 100, "多选项")
@@ -583,7 +686,7 @@ local buildOk, buildErr = pcall(function()
 		textInput(body, "昵称", "请输入内容")
 		local card2, body2 = section(page, 70, "说明")
 		mk("TextLabel", {
-			BackgroundTransparency = 1, Text = "聚焦时边框亮起主题色，失焦恢复。", Font = Enum.Font.Gotham, TextSize = 12,
+			BackgroundTransparency = 1, Text = "聚焦时边框亮起青色，失焦恢复。", Font = Enum.Font.Gotham, TextSize = 12,
 			TextColor3 = T.TextDim, Size = UDim2.new(1, 0, 1, 0),
 			TextXAlignment = Enum.TextXAlignment.Left, Parent = body2,
 		})
@@ -594,7 +697,7 @@ local buildOk, buildErr = pcall(function()
 		local chipData = {{"已连接", T.Good}, {"待机", T.Warn}, {"离线", T.Bad}, {"默认", T.TextDim}}
 		for i, c in ipairs(chipData) do
 			local chip = mk("Frame", {
-				BackgroundColor3 = T.CardHi, BorderSizePixel = 0,
+				BackgroundColor3 = T.GlassHi, BorderSizePixel = 0,
 				Size = UDim2.fromOffset(78, 26), Position = UDim2.new(0, (i-1) * 86, 0, 4), Parent = body,
 			})
 			round(chip, 999)
@@ -605,7 +708,7 @@ local buildOk, buildErr = pcall(function()
 			})
 		end
 		local card2, body2 = section(page, 70, "分隔线")
-		mk("Frame", {BackgroundColor3 = T.Line, BorderSizePixel = 0,
+		mk("Frame", {BackgroundColor3 = T.Stroke, BorderSizePixel = 0,
 			Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 0, 10), Parent = body2})
 
 		-- 7 按键绑定
@@ -624,13 +727,13 @@ local buildOk, buildErr = pcall(function()
 		-- 8 通知
 		local page = makePage(8)
 		local card, body = section(page, 100, "触发通知")
-		local nb = button(body, "发一条通知", {width = 0.4, color = T.Accent, txtColor = Color3.fromRGB(255, 255, 255), hiColor = Color3.fromRGB(200, 76, 30)})
+		local nb = button(body, "发一条通知", {width = 0.4, primary = true, txtColor = Color3.fromRGB(255, 255, 255)})
 		nb.MouseButton1Click:Connect(function()
 			notify("提示", "这是一条普通通知，右下角堆叠显示。", T.Accent)
 		end)
 		local card2, body2 = section(page, 70, "说明")
 		mk("TextLabel", {
-			BackgroundTransparency = 1, Text = "通知直接出现，几秒后自动消失。", Font = Enum.Font.Gotham, TextSize = 12,
+			BackgroundTransparency = 1, Text = "通知从右侧滑入，几秒后淡出消失。", Font = Enum.Font.Gotham, TextSize = 12,
 			TextColor3 = T.TextDim, Size = UDim2.new(1, 0, 1, 0),
 			TextXAlignment = Enum.TextXAlignment.Left, Parent = body2,
 		})
@@ -641,7 +744,7 @@ local buildOk, buildErr = pcall(function()
 		toggle(body, "示例开关", true)
 		local card2, body2 = section(page, 90, "关于")
 		mk("TextLabel", {
-			BackgroundTransparency = 1, Text = "版本：v12 极简白底版", Font = Enum.Font.Gotham, TextSize = 12,
+			BackgroundTransparency = 1, Text = "版本：v13 科幻主控版", Font = Enum.Font.Gotham, TextSize = 12,
 			TextColor3 = T.TextDim, Size = UDim2.new(1, 0, 0, 18),
 			TextXAlignment = Enum.TextXAlignment.Left, Parent = body2,
 		})
@@ -671,7 +774,7 @@ local buildOk, buildErr = pcall(function()
 	fab.MouseButton1Click:Connect(function() setShell(true) end)
 	closeBtn.MouseButton1Click:Connect(function() setShell(false) end)
 
-	notify("AT 脚本", "界面外壳 v12 加载完成，按 RightShift 开合。", T.Accent)
+	notify("AT 脚本", "界面外壳 v13 加载完成，按 RightShift 开合。", T.Accent)
 end)
 
 if not buildOk then
@@ -682,7 +785,7 @@ if not buildOk then
 	errGui.DisplayOrder = 1000
 	errGui.Parent = playerGui
 	local box = Instance.new("Frame")
-	box.BackgroundColor3 = Color3.fromRGB(250, 250, 250)
+	box.BackgroundColor3 = Color3.fromRGB(18, 20, 30)
 	box.Size = UDim2.fromOffset(420, 120)
 	box.Position = UDim2.new(0.5, 0, 0.5, 0)
 	box.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -691,7 +794,7 @@ if not buildOk then
 	corner.CornerRadius = UDim.new(0, 8)
 	corner.Parent = box
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(220, 70, 70)
+	stroke.Color = Color3.fromRGB(255, 92, 110)
 	stroke.Thickness = 1
 	stroke.Parent = box
 	local msg = Instance.new("TextLabel")
@@ -700,7 +803,7 @@ if not buildOk then
 	msg.Position = UDim2.new(0, 12, 0, 12)
 	msg.Font = Enum.Font.Gotham
 	msg.TextSize = 13
-	msg.TextColor3 = Color3.fromRGB(40, 40, 44)
+	msg.TextColor3 = Color3.fromRGB(230, 240, 255)
 	msg.TextWrapped = true
 	msg.TextXAlignment = Enum.TextXAlignment.Left
 	msg.TextYAlignment = Enum.TextYAlignment.Top
