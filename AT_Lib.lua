@@ -129,6 +129,10 @@ local function setAccent(name)
 	return true
 end
 
+-- 风格切换登记表：make() 里用到基底色的实例在这里登记，切风格时统一刷新
+local themeTracked = {}
+local THEME_KEYS = { Background = true, Panel = true, Card = true, Text = true, SubText = true, Line = true }
+
 -- ══════════════ 基础工具 ══════════════
 
 local function make(className, props)
@@ -139,6 +143,9 @@ local function make(className, props)
 			parent = v
 		else
 			inst[k] = v
+			if THEME_KEYS[k] and v == Theme[k] then
+				table.insert(themeTracked, { inst = inst, prop = k })
+			end
 		end
 	end
 	inst.Parent = parent
@@ -8064,6 +8071,43 @@ local function buildCRT(root)
 	return ctrl
 end
 
+-- ══════════════ 界面风格：FNAF / FNF / SONIC.EXE 一键切换 ══════════════
+local STYLES = {
+	["FNAF"] = {
+		Accent = "Green",
+		Background = Color3.fromRGB(7, 11, 8),
+		Effects = { Scanlines = true, Noise = true, Vignette = true, RecBlink = true, Clock = true, Glitch = true },
+	},
+	["FNF"] = {
+		Accent = "Rose",
+		Background = Color3.fromRGB(24, 15, 40),
+		Effects = { Scanlines = false, Noise = false, Vignette = false, RecBlink = false, Clock = false, Glitch = false },
+	},
+	["SONIC.EXE"] = {
+		Accent = "Blood",
+		Background = Color3.fromRGB(16, 3, 5),
+		Effects = { Scanlines = true, Noise = true, Vignette = true, RecBlink = true, Clock = true, Glitch = true },
+	},
+}
+
+local function setStyle(name)
+	local st = STYLES[name]
+	if not st then
+		return false
+	end
+	Theme.Background = st.Background
+	setAccent(st.Accent) -- 派生 Panel/Card/Text/SubText/Line 并联动磷光
+	for _, rec in ipairs(themeTracked) do
+		pcall(function()
+			rec.inst[rec.prop] = Theme[rec.prop]
+		end)
+	end
+	for k, v in pairs(st.Effects) do
+		setEffectAll(k, v)
+	end
+	return true
+end
+
 -- 3D 小组件：ViewportFrame 自转立方体（纯界面装饰，不碰游戏世界）
 local function spinCube(parent, sizePx, color, opts)
 	opts = opts or {}
@@ -9612,7 +9656,7 @@ local function panelSlider(page, order, label, default)
 	end)
 end
 
-local function panelCycler(page, order, label, options)
+local function panelCycler(page, order, label, options, callback)
 	local row = panelRow(page, order, label)
 	local idx = 1
 	local btn = make("TextButton", {
@@ -9633,7 +9677,11 @@ local function panelCycler(page, order, label, options)
 		playClick()
 		idx = idx % #options + 1
 		btn.Text = tostring(options[idx])
-		Window:Notify({ Title = "设置", Content = "仅为界面演示", Duration = 1.5 })
+		if callback then
+			callback(options[idx])
+		else
+			Window:Notify({ Title = "设置", Content = "仅为界面演示", Duration = 1.5 })
+		end
 	end)
 end
 
@@ -9763,6 +9811,12 @@ for si, swName in ipairs(swatchNames) do
 	end)
 end
 
+-- ── 界面风格：FNAF / FNF / SONIC.EXE 实时切换 ──
+panelCycler(uiPage, 18, "界面风格", { "FNAF", "FNF", "SONIC.EXE" }, function(name)
+	setStyle(name)
+	Window:Notify({ Title = "界面风格", Content = "已切换: " .. name, Duration = 1.5 })
+end)
+
 panelMoveTo(2)
 task.defer(panelMoveTo, 2)
 
@@ -9770,6 +9824,7 @@ Window:SelectTab(1)
 
 ATLib.DrawSprite = drawSprite
 ATLib.DrawPixelText = drawPixelText
+ATLib.SetStyle = setStyle
 ATLib.Sprites = {"freddy", "freddy_damaged", "freddy_worn", "freddy_night", "freddy_glitch", "freddy_angry", "freddy_dead", "freddy_glow", "freddy_visor", "freddy_hat", "bonnie", "bonnie_damaged", "bonnie_worn", "bonnie_night", "bonnie_glitch", "bonnie_angry", "bonnie_dead", "bonnie_glow", "bonnie_visor", "bonnie_hat", "chica", "chica_damaged", "chica_worn", "chica_night", "chica_glitch", "chica_angry", "chica_dead", "chica_glow", "chica_visor", "chica_hat", "foxy", "foxy_damaged", "foxy_worn", "foxy_night", "foxy_glitch", "foxy_angry", "foxy_dead", "foxy_glow", "foxy_visor", "foxy_hat", "golden", "golden_damaged", "golden_worn", "golden_night", "golden_glitch", "golden_angry", "golden_dead", "golden_glow", "golden_visor", "golden_hat", "puppet", "puppet_damaged", "puppet_worn", "puppet_night", "puppet_glitch", "puppet_angry", "puppet_dead", "puppet_glow", "puppet_visor", "puppet_hat", "springtrap", "springtrap_damaged", "springtrap_worn", "springtrap_night", "springtrap_glitch", "springtrap_angry", "springtrap_dead", "springtrap_glow", "springtrap_visor", "springtrap_hat", "mangle", "mangle_damaged", "mangle_worn", "mangle_night", "mangle_glitch", "mangle_angry", "mangle_dead", "mangle_glow", "mangle_visor", "mangle_hat", "toyfreddy", "toyfreddy_damaged", "toyfreddy_worn", "toyfreddy_night", "toyfreddy_glitch", "toyfreddy_angry", "toyfreddy_dead", "toyfreddy_glow", "toyfreddy_visor", "toyfreddy_hat", "plushbonnie", "plushbonnie_damaged", "plushbonnie_worn", "plushbonnie_night", "plushbonnie_glitch", "plushbonnie_angry", "plushbonnie_dead", "plushbonnie_glow", "plushbonnie_visor", "plushbonnie_hat", "shadow", "shadow_damaged", "shadow_worn", "shadow_night", "shadow_glitch", "shadow_angry", "shadow_dead", "shadow_glow", "shadow_visor", "shadow_hat", "nightmare", "nightmare_damaged", "nightmare_worn", "nightmare_night", "nightmare_glitch", "nightmare_angry", "nightmare_dead", "nightmare_glow", "nightmare_visor", "nightmare_hat", "sonic", "sonic_damaged", "sonic_worn", "sonic_night", "sonic_glitch", "sonic_angry", "sonic_dead", "sonic_glow", "sonic_visor", "sonic_hat", "sonicexe", "sonicexe_damaged", "sonicexe_worn", "sonicexe_night", "sonicexe_glitch", "sonicexe_angry", "sonicexe_dead", "sonicexe_glow", "sonicexe_visor", "sonicexe_hat", "tails", "tails_damaged", "tails_worn", "tails_night", "tails_glitch", "tails_angry", "tails_dead", "tails_glow", "tails_visor", "tails_hat", "knuckles", "knuckles_damaged", "knuckles_worn", "knuckles_night", "knuckles_glitch", "knuckles_angry", "knuckles_dead", "knuckles_glow", "knuckles_visor", "knuckles_hat", "eggman", "eggman_damaged", "eggman_worn", "eggman_night", "eggman_glitch", "eggman_angry", "eggman_dead", "eggman_glow", "eggman_visor", "eggman_hat", "amy", "amy_damaged", "amy_worn", "amy_night", "amy_glitch", "amy_angry", "amy_dead", "amy_glow", "amy_visor", "amy_hat", "bf", "bf_damaged", "bf_worn", "bf_night", "bf_glitch", "bf_angry", "bf_dead", "bf_glow", "bf_visor", "bf_hat", "gf", "gf_damaged", "gf_worn", "gf_night", "gf_glitch", "gf_angry", "gf_dead", "gf_glow", "gf_visor", "gf_hat"}
 
 -- ══════════════ 图鉴页：像素生物图鉴（翻页浏览 + 随机 + 像素字） ══════════════
