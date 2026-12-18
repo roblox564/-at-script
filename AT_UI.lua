@@ -9,6 +9,8 @@
 	- 顶部灵动岛：AT 名字 + FPS + 延迟实时显示
 	- 点击音效、开合屏幕模糊
 	- 界面只放 PlayerGui，不含任何执行器专用入口
+	- v14 追加：雪花层（开界面飘雪，设置页可关）+ 灵动岛渐变文字
+	- v14 追加：防延迟点击（容器不挡点击，按钮按下即触发）
 
 	-- 改这里就能调样式：
 	-- 1. C 颜色表：改整体配色
@@ -156,6 +158,7 @@ local buildOk, buildErr = pcall(function()
 	Root.Size = UDim2.fromScale(1, 1)
 	Root.BackgroundTransparency = 1
 	Root.BorderSizePixel = 0
+	Root.Active = false
 	Root.Parent = gui
 
 	-- 背景层：浅灰白柔和竖向渐变
@@ -164,6 +167,7 @@ local buildOk, buildErr = pcall(function()
 	BG.Size = UDim2.fromScale(1, 1)
 	BG.BackgroundColor3 = Color3.fromRGB(240, 242, 248)
 	BG.BorderSizePixel = 0
+	BG.Active = false
 	BG.Parent = Root
 	local bgGrad = Instance.new("UIGradient")
 	bgGrad.Color = ColorSequence.new({
@@ -172,6 +176,101 @@ local buildOk, buildErr = pcall(function()
 	})
 	bgGrad.Rotation = 90
 	bgGrad.Parent = BG
+
+	-- ==================== 雪花层 ====================
+	-- 打开界面时飘雪，关闭时淡出；设置页可整体关闭
+	local snowLayer = Instance.new("CanvasGroup")
+	snowLayer.Name = "SnowLayer"
+	snowLayer.Size = UDim2.fromScale(1, 1)
+	snowLayer.BackgroundTransparency = 1
+	snowLayer.BorderSizePixel = 0
+	snowLayer.ZIndex = 200
+	snowLayer.Visible = false
+	snowLayer.GroupTransparency = 1
+	snowLayer.Active = false
+	snowLayer.Parent = Root
+
+	local SNOW_COUNT = 45
+	local snowflakes = {}
+	local snowEnabled = true
+
+	local function buildSnow()
+		for _, s in ipairs(snowflakes) do
+			if s.inst and s.inst.Parent then s.inst:Destroy() end
+		end
+		snowflakes = {}
+		for _ = 1, SNOW_COUNT do
+			local size = math.random(3, 7)
+			local flake = Instance.new("Frame")
+			flake.AnchorPoint = Vector2.new(0.5, 0.5)
+			flake.Size = UDim2.fromOffset(size, size)
+			flake.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+			flake.BackgroundTransparency = 0.15 + math.random() * 0.35
+			flake.BorderSizePixel = 0
+			flake.Position = UDim2.fromScale(math.random(), math.random())
+			flake.ZIndex = 201
+			flake.Active = false
+			flake.Parent = snowLayer
+			addCorner(flake, 999)
+			table.insert(snowflakes, {
+				inst = flake,
+				x = math.random(),
+				y = math.random(),
+				fall = 0.1 + math.random() * 0.15,
+				swayFreq = 1.2 + math.random() * 2.2,
+				swayAmp = 0.004 + math.random() * 0.018,
+				swayPhase = math.random() * math.pi * 2,
+				rot = (math.random() - 0.5) * 90,
+				rotSpeed = (math.random() - 0.5) * 60,
+			})
+		end
+	end
+
+	local snowTweenToken = 0
+	local function setSnow(alpha, duration)
+		if not snowEnabled then return end
+		snowTweenToken = snowTweenToken + 1
+		local token = snowTweenToken
+		if alpha > 0 and not snowLayer.Visible then
+			buildSnow()
+			snowLayer.Visible = true
+			snowLayer.GroupTransparency = 1
+		end
+		local tw = TweenService:Create(snowLayer,
+			TweenInfo.new(duration or 0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{GroupTransparency = 1 - alpha})
+		tw:Play()
+		tw.Completed:Connect(function()
+			if token ~= snowTweenToken then return end
+			if alpha <= 0 then
+				snowLayer.Visible = false
+				for _, s in ipairs(snowflakes) do
+					if s.inst and s.inst.Parent then s.inst:Destroy() end
+				end
+				snowflakes = {}
+			end
+		end)
+	end
+
+	-- 雪花每帧飘落：下落 + 左右摆动 + 缓慢旋转
+	connect(RunService.RenderStepped, function(dt)
+		if not snowLayer.Visible then return end
+		for _, s in ipairs(snowflakes) do
+			if s.inst and s.inst.Parent then
+				s.y = s.y + s.fall * dt
+				s.swayPhase = s.swayPhase + s.swayFreq * dt
+				if s.y > 1.15 then
+					s.y = -0.15
+					s.x = math.random()
+					s.swayPhase = math.random() * math.pi * 2
+				end
+				local sx = s.x + math.sin(s.swayPhase) * s.swayAmp
+				s.rot = s.rot + s.rotSpeed * dt
+				s.inst.Position = UDim2.fromScale(sx, s.y)
+				s.inst.Rotation = s.rot
+			end
+		end
+	end)
 
 	-- ==================== 点击音效 ====================
 	local sound1 = Instance.new("Sound")
@@ -239,6 +338,18 @@ local buildOk, buildErr = pcall(function()
 	nameGrad.Rotation = 0
 	nameGrad.Parent = NinjaLabel
 	table.insert(labelGradients, nameGrad)
+
+	-- 文字描边也挂流动渐变（照示例的 Contextual 描边做法）
+	local nameStroke = Instance.new("UIStroke")
+	nameStroke.Thickness = 1
+	nameStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	nameStroke.Color = Color3.new(1, 1, 1)
+	nameStroke.Parent = NinjaLabel
+	local nameStrokeGrad = Instance.new("UIGradient")
+	nameStrokeGrad.Color = themeSeq(themeClock * 0.8)
+	nameStrokeGrad.Rotation = 0
+	nameStrokeGrad.Parent = nameStroke
+	table.insert(labelGradients, nameStrokeGrad)
 
 	-- 分割线一
 	local Div1 = Instance.new("Frame")
@@ -441,7 +552,7 @@ local buildOk, buildErr = pcall(function()
 				TweenService:Create(lb, TweenInfo.new(DUR.hover), {TextColor3 = C.dim}):Play()
 			end
 		end)
-		connect(btn.MouseButton1Click, function()
+		connect(btn.MouseButton1Down, function()
 			switchTab(i)
 		end)
 	end
@@ -611,7 +722,7 @@ local buildOk, buildErr = pcall(function()
 				 BackgroundTransparency = s and 0.1 or 0.35}):Play()
 			if not silent and callback then callback(s) end
 		end
-		connect(track.MouseButton1Click, function() set(not state) end)
+		connect(track.MouseButton1Down, function() set(not state) end)
 		return {set = set, get = function() return state end}
 	end
 
@@ -820,7 +931,7 @@ local buildOk, buildErr = pcall(function()
 			connect(item.MouseLeave, function()
 				item.BackgroundTransparency = 1
 			end)
-			connect(item.MouseButton1Click, function()
+			connect(item.MouseButton1Down, function()
 				chosen = opt
 				headLabel.Text = tostring(opt)
 				open = false
@@ -829,7 +940,7 @@ local buildOk, buildErr = pcall(function()
 			end)
 		end
 
-		connect(head.MouseButton1Click, function()
+		connect(head.MouseButton1Down, function()
 			open = not open
 			if open then
 				listFrame.Size = UDim2.new(1, 0, 0, #options * 30 + 8)
@@ -918,7 +1029,7 @@ local buildOk, buildErr = pcall(function()
 		addCorner(btn, 10)
 		local st = makeAnimatedStroke(btn, 1.5)
 
-		connect(btn.MouseButton1Click, function()
+		connect(btn.MouseButton1Down, function()
 			if listening then return end
 			listening = true
 			btn.Text = "按下按键"
@@ -1085,13 +1196,13 @@ local buildOk, buildErr = pcall(function()
 		local page = makePage(2)
 		local card, body = section(page, 120, "常规按钮")
 		local b1 = button(body, "主要操作", {width = 0.3, primary = true})
-		b1.MouseButton1Click:Connect(function() notify("已点击", "主要操作被触发（仅界面反馈）") end)
+		b1.MouseButton1Down:Connect(function() notify("已点击", "主要操作被触发（仅界面反馈）") end)
 		local b2 = button(body, "次要操作", {width = 0.3})
 		b2.Position = UDim2.new(0.32, 0, 0, 0)
-		b2.MouseButton1Click:Connect(function() notify("已点击", "次要操作被触发（仅界面反馈）") end)
+		b2.MouseButton1Down:Connect(function() notify("已点击", "次要操作被触发（仅界面反馈）") end)
 		local b3 = button(body, "危险操作", {width = 0.3})
 		b3.Position = UDim2.new(0.64, 0, 0, 0)
-		b3.MouseButton1Click:Connect(function() notify("已点击", "危险操作被触发（仅界面反馈）") end)
+		b3.MouseButton1Down:Connect(function() notify("已点击", "危险操作被触发（仅界面反馈）") end)
 		local card2, body2 = section(page, 70, "说明")
 		local d = Instance.new("TextLabel")
 		d.BackgroundTransparency = 1
@@ -1204,7 +1315,7 @@ local buildOk, buildErr = pcall(function()
 		local page = makePage(8)
 		local card, body = section(page, 100, "触发通知")
 		local nb = button(body, "发一条通知", {width = 0.4, primary = true})
-		nb.MouseButton1Click:Connect(function()
+		nb.MouseButton1Down:Connect(function()
 			notify("提示", "这是一条普通通知，右下角堆叠显示。")
 		end)
 		local card2, body2 = section(page, 70, "说明")
@@ -1220,8 +1331,14 @@ local buildOk, buildErr = pcall(function()
 
 		-- 9 设置
 		local page = makePage(9)
-		local card, body = section(page, 90, "常规")
+		local card, body = section(page, 120, "常规")
 		toggle(body, "示例开关", true)
+		toggle(body, "雪花效果", true, function(s)
+			snowEnabled = s
+			if not s then
+				setSnow(0, 0.3)
+			end
+		end)
 		local card2, body2 = section(page, 90, "关于")
 		local a1 = Instance.new("TextLabel")
 		a1.BackgroundTransparency = 1
@@ -1327,9 +1444,11 @@ local buildOk, buildErr = pcall(function()
 			BlurFX.Enabled = true
 			blurTweenIn:Play()
 			fab.Visible = false
+			setSnow(1, 0.5)
 		else
 			blurTweenOut:Play()
 			fab.Visible = true
+			setSnow(0, 0.5)
 			task.delay(DUR.blur, function()
 				if not visible then
 					Root.Visible = false
@@ -1346,8 +1465,8 @@ local buildOk, buildErr = pcall(function()
 		end
 	end)
 
-	connect(fab.MouseButton1Click, function() setShell(true) end)
-	connect(closeBtn.MouseButton1Click, function() setShell(false) end)
+	connect(fab.MouseButton1Down, function() setShell(true) end)
+	connect(closeBtn.MouseButton1Down, function() setShell(false) end)
 
 	notify("AT 脚本", "界面外壳 v14 加载完成，按 RightShift 开合。")
 end)
