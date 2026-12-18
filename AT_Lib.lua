@@ -12451,9 +12451,13 @@ local function panelCycler(page, order, label, options, callback)
 	end)
 end
 
--- ── 多选控件：展开滚动列表，勾选任意多项，全选/清空/确定 ──
+-- ── 多选控件：选项可自行添加／删除，勾选任意多项，全选/清空/确定 ──
 local function panelMultiSelect(page, order, label, options, callback)
 	local row = panelRow(page, order, label)
+	local opts = {}
+	for _, v in ipairs(options or {}) do
+		table.insert(opts, tostring(v))
+	end
 	local chosen = {}
 	local expanded = false
 	local summary = make("TextButton", {
@@ -12483,7 +12487,7 @@ local function panelMultiSelect(page, order, label, options, callback)
 	glowStroke(box, 1, 0.7)
 	local list = make("ScrollingFrame", {
 		Position = UDim2.new(0, 6, 0, 6),
-		Size = UDim2.new(1, -12, 1, -44),
+		Size = UDim2.new(1, -12, 1, -76),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.new(0, 0, 0, 0),
@@ -12492,77 +12496,110 @@ local function panelMultiSelect(page, order, label, options, callback)
 		Parent = box,
 	})
 	make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
-	local marks = {}
-	for i, opt in ipairs(options) do
-		local item = make("TextButton", {
-			Size = UDim2.new(1, -4, 0, 26),
-			BackgroundColor3 = Theme.Panel,
-			BackgroundTransparency = 0.3,
-			Text = "",
-			AutoButtonColor = false,
-			LayoutOrder = i,
-			Parent = list,
-		})
-		round(item, 4)
-		local mark = make("TextLabel", {
-			Position = UDim2.new(0, 8, 0.5, 0),
-			Size = UDim2.fromOffset(18, 18),
-			BackgroundTransparency = 1,
-			Text = "○",
-			TextSize = 14,
-			Font = Theme.Font,
-			TextColor3 = Theme.SubText,
-			Parent = item,
-		})
-		make("TextLabel", {
-			Position = UDim2.new(0, 32, 0, 0),
-			Size = UDim2.new(1, -40, 1, 0),
-			BackgroundTransparency = 1,
-			Text = tostring(opt),
-			TextSize = 12,
-			Font = Theme.Font,
-			TextColor3 = Theme.Text,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Parent = item,
-		})
-		marks[i] = mark
-		item.MouseButton1Down:Connect(function()
-			playClick()
-			if chosen[i] then
-				chosen[i] = nil
-				mark.Text = "○"
-				mark.TextColor3 = Theme.SubText
-			else
-				chosen[i] = true
-				mark.Text = "●"
-				mark.TextColor3 = Theme.Accent
-			end
-			local n = 0
-			for _ in pairs(chosen) do
-				n = n + 1
-			end
-			summary.Text = "已选 " .. n .. " 项 ▸"
-		end)
-	end
-	local bar = make("Frame", {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 6, 1, -6),
-		Size = UDim2.new(1, -12, 0, 30),
-		BackgroundTransparency = 1,
-		Parent = box,
-	})
-	local function setAll(on)
+
+	local function countChosen()
 		local n = 0
+		for _ in pairs(chosen) do
+			n = n + 1
+		end
+		return n
+	end
+	local function refreshSummary()
+		summary.Text = "已选 " .. countChosen() .. " 项 " .. (expanded and "▾" or "▸")
+	end
+
+	local marks = {}
+	local function rebuild()
+		for _, c in ipairs(list:GetChildren()) do
+			if c:IsA("TextButton") then
+				c:Destroy()
+			end
+		end
+		marks = {}
+		for i, opt in ipairs(opts) do
+			local item = make("TextButton", {
+				Size = UDim2.new(1, -4, 0, 26),
+				BackgroundColor3 = Theme.Panel,
+				BackgroundTransparency = 0.3,
+				Text = "",
+				AutoButtonColor = false,
+				LayoutOrder = i,
+				Parent = list,
+			})
+			round(item, 4)
+			local mark = make("TextLabel", {
+				Position = UDim2.new(0, 8, 0.5, 0),
+				Size = UDim2.fromOffset(18, 18),
+				BackgroundTransparency = 1,
+				Text = "○",
+				TextSize = 14,
+				Font = Theme.Font,
+				TextColor3 = Theme.SubText,
+				Parent = item,
+			})
+			make("TextLabel", {
+				Position = UDim2.new(0, 32, 0, 0),
+				Size = UDim2.new(1, -66, 1, 0),
+				BackgroundTransparency = 1,
+				Text = opt,
+				TextSize = 12,
+				Font = Theme.Font,
+				TextColor3 = Theme.Text,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Parent = item,
+			})
+			local del = make("TextButton", {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -6, 0.5, 0),
+				Size = UDim2.fromOffset(24, 24),
+				BackgroundTransparency = 1,
+				Text = "✕",
+				TextSize = 13,
+				Font = Theme.Font,
+				TextColor3 = Theme.SubText,
+				Parent = item,
+			})
+			marks[i] = mark
+			item.MouseButton1Down:Connect(function()
+				playClick()
+				if chosen[i] then
+					chosen[i] = nil
+					mark.Text = "○"
+					mark.TextColor3 = Theme.SubText
+				else
+					chosen[i] = true
+					mark.Text = "●"
+					mark.TextColor3 = Theme.Accent
+				end
+				refreshSummary()
+			end)
+			del.MouseButton1Down:Connect(function()
+				playClick()
+				table.remove(opts, i)
+				chosen = {}
+				rebuild()
+				refreshSummary()
+			end)
+		end
+	end
+	rebuild()
+
+	local function setAll(on)
 		for i, mark in ipairs(marks) do
 			chosen[i] = on or nil
 			mark.Text = on and "●" or "○"
 			mark.TextColor3 = on and Theme.Accent or Theme.SubText
-			if on then
-				n = n + 1
-			end
 		end
-		summary.Text = "已选 " .. n .. " 项 ▸"
+		refreshSummary()
 	end
+
+	local bar = make("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 6, 1, -40),
+		Size = UDim2.new(1, -12, 0, 30),
+		BackgroundTransparency = 1,
+		Parent = box,
+	})
 	local function barBtn(text, px, fn)
 		local b = make("TextButton", {
 			Position = UDim2.new(px, 0, 0, 0),
@@ -12596,7 +12633,7 @@ local function panelMultiSelect(page, order, label, options, callback)
 		table.sort(idxs)
 		local sel = {}
 		for _, i in ipairs(idxs) do
-			table.insert(sel, options[i])
+			table.insert(sel, opts[i])
 		end
 		if callback then
 			callback(sel)
@@ -12604,16 +12641,61 @@ local function panelMultiSelect(page, order, label, options, callback)
 			Window:Notify({ Title = label, Content = "已选 " .. #sel .. " 项", Duration = 1.5 })
 		end
 	end)
+
+	local addRow = make("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 6, 1, -6),
+		Size = UDim2.new(1, -12, 0, 28),
+		BackgroundTransparency = 1,
+		Parent = box,
+	})
+	local input = make("TextBox", {
+		Size = UDim2.new(1, -66, 1, 0),
+		BackgroundColor3 = Theme.Panel,
+		BackgroundTransparency = 0.2,
+		Text = "",
+		PlaceholderText = "输入新选项",
+		PlaceholderColor3 = Theme.SubText,
+		TextSize = 12,
+		Font = Theme.Font,
+		TextColor3 = Theme.Text,
+		ClearTextOnFocus = false,
+		Parent = addRow,
+	})
+	round(input, 4)
+	local addBtn = make("TextButton", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 0),
+		Size = UDim2.fromOffset(60, 28),
+		BackgroundColor3 = Theme.Panel,
+		BackgroundTransparency = 0.1,
+		Text = "添加",
+		TextSize = 12,
+		Font = Theme.Font,
+		TextColor3 = Theme.Accent,
+		AutoButtonColor = false,
+		Parent = addRow,
+	})
+	round(addBtn, 4)
+	addBtn.MouseButton1Down:Connect(function()
+		playClick()
+		local t = tostring(input.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+		if t == "" then
+			return
+		end
+		table.insert(opts, t)
+		input.Text = ""
+		chosen = {}
+		rebuild()
+		refreshSummary()
+	end)
+
 	summary.MouseButton1Down:Connect(function()
 		playClick()
 		expanded = not expanded
 		box.Visible = expanded
 		box.Size = UDim2.new(1, -8, 0, expanded and 210 or 0)
-		if expanded then
-			summary.Text = (summary.Text:gsub("▸", "▾"))
-		else
-			summary.Text = (summary.Text:gsub("▾", "▸"))
-		end
+		refreshSummary()
 	end)
 	return {
 		GetSelected = function()
@@ -12624,7 +12706,7 @@ local function panelMultiSelect(page, order, label, options, callback)
 			table.sort(idxs)
 			local sel = {}
 			for _, i in ipairs(idxs) do
-				table.insert(sel, options[i])
+				table.insert(sel, opts[i])
 			end
 			return sel
 		end,
@@ -12764,17 +12846,13 @@ panelCycler(uiPage, 18, "界面风格", { "FNAF", "FNF", "SONIC.EXE" }, function
 	Window:Notify({ Title = "界面风格", Content = "已切换: " .. name, Duration = 1.5 })
 end)
 
--- ── 风格多选：50 个选项，勾选多项后确定 ──
-local styleOptions = {}
-local palNames = { "FNAF绿", "FNF玫瑰", "SONIC血", "青蓝", "琥珀", "冰白", "毒紫", "橙焰", "幽蓝", "监控灰绿" }
-local fxNames = { "全特效", "特效全关", "跳帧撕裂", "重噪点", "轻扫描" }
-for _, p in ipairs(palNames) do
-	for _, f in ipairs(fxNames) do
-		table.insert(styleOptions, p .. "·" .. f)
-	end
+-- ── 多选：50 个默认选项，可自行添加／删除后多选 ──
+local defaultOptions = {}
+for i = 1, 50 do
+	table.insert(defaultOptions, "选项" .. string.format("%02d", i))
 end
-panelMultiSelect(uiPage, 19, "风格多选", styleOptions, function(sel)
-	Window:Notify({ Title = "风格多选", Content = "已选 " .. #sel .. " 项", Duration = 1.5 })
+panelMultiSelect(uiPage, 19, "多选", defaultOptions, function(sel)
+	Window:Notify({ Title = "多选", Content = "已选 " .. #sel .. " 项", Duration = 1.5 })
 end)
 
 panelMoveTo(2)
