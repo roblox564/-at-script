@@ -7843,7 +7843,7 @@ local function makeNoiseTexture()
 			buffer.writeu8(buf, off + 2, v)
 			buffer.writeu8(buf, off + 3, math.random(0, 90))
 		end
-		editable:WritePixelsBuffer(Vector2.new(0, 0), buf)
+		editable:WritePixelsBuffer(Vector2.new(0, 0), Vector2.new(96, 96), buf)
 	end
 	redraw()
 	return editable, redraw
