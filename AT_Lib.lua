@@ -74,6 +74,16 @@ local ACCENTS = {
 	Toxic = Color3.fromRGB( 60, 255,  40), -- Toxic 磷光
 	Ember = Color3.fromRGB(255, 120,  40), -- Ember 磷光
 
+	BloodMoon = Color3.fromRGB(150,  20,  35), -- 血月红
+	DeepSea = Color3.fromRGB( 20,  90, 160), -- 深海蓝
+	Venom = Color3.fromRGB(140, 255,  20), -- 毒液绿
+	Sunset = Color3.fromRGB(255, 130,  60), -- 日落橙
+	Cyber = Color3.fromRGB(180,  60, 255), -- 赛博紫
+	Desert = Color3.fromRGB(230, 190,  90), -- 沙漠金
+	Polar = Color3.fromRGB(220, 240, 255), -- 极地白
+	Lava = Color3.fromRGB(255,  70,  30), -- 熔岩橙红
+	Mono = Color3.fromRGB(200, 205, 200), -- 墨黑单色
+
 	Violet = Color3.fromRGB(155,  89, 255), -- Violet 磷光
 	Lime = Color3.fromRGB(140, 255,  60), -- Lime 磷光
 	Rose = Color3.fromRGB(255, 105, 180), -- Rose 磷光
@@ -13479,5 +13489,781 @@ do
 		end)
 	end
 end
+
+
+-- ══════════════ 批量选型实现：窗口/特效/音效/状态/工具/社交/系统 ══════════════
+local Win = ATLib._windows[1]
+local Root = Win.RootFrame
+local Screen = Root.Parent
+
+-- 找到侧栏与内容区
+local sidebar, contentArea
+for _, c in ipairs(Root:GetChildren()) do
+	if c:IsA("ScrollingFrame") and not sidebar then
+		sidebar = c
+	elseif c:IsA("Frame") and c.Position.X.Scale > 0.3 then
+		contentArea = c
+	end
+end
+local rootScale = Root:FindFirstChildOfClass("UIScale")
+
+-- ── 音效引擎（31/32/33/35/36/37/38）：全部基于按键音变调 ──
+local SoundFx = { Tick = false, Ding = true, Heart = false, hum = nil, Bit8 = false }
+local function sfx(speed, vol)
+	local s = Instance.new("Sound")
+	s.SoundId = Theme.ClickSound
+	s.PlaybackSpeed = speed * (SoundFx.Bit8 and 1.5 or 1)
+	s.Volume = vol or 0.3
+	s.Parent = Screen
+	s:Play()
+	Debris:AddItem(s, 3)
+end
+local function sfxSeq(list, gap)
+	task.spawn(function()
+		for _, sp in ipairs(list) do
+			sfx(sp)
+			task.wait(gap or 0.12)
+		end
+	end)
+end
+sfxSeq({ 0.8, 1.0, 1.35 }, 0.14) -- 31 开机音效
+do -- 35 成功叮咚：挂到通知上
+	local _notify = Win.Notify
+	function Win:Notify(t)
+		_notify(Win, t)
+		if SoundFx.Ding then
+			sfxSeq({ 1.5, 1.9 }, 0.09)
+		end
+	end
+end
+do -- 32 按键滴答 / 33 翻页沙沙：全局点按音
+	UserInputService.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			if SoundFx.Tick then
+				sfx(1.7, 0.12)
+			end
+		end
+	end)
+end
+local function setLoop(on, speed, vol)
+	if SoundFx.hum then
+		SoundFx.hum:Destroy()
+		SoundFx.hum = nil
+	end
+	if on then
+		local s = Instance.new("Sound")
+		s.SoundId = Theme.ClickSound
+		s.Looped = true
+		s.PlaybackSpeed = speed
+		s.Volume = vol
+		s.Parent = Screen
+		s:Play()
+		SoundFx.hum = s
+	end
+end
+
+-- ── 状态条（51 帧率 52 延迟 53 电量 54 时钟 55 内存 56 人数） ──
+local statBar = make("Frame", {
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.new(0, 0, 1, 0),
+	Size = UDim2.new(1, 0, 0, 22),
+	BackgroundColor3 = Theme.Panel,
+	BackgroundTransparency = 0.2,
+	BorderSizePixel = 0,
+	ZIndex = 30,
+	Visible = false,
+	Parent = Root,
+})
+make("TextLabel", {
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(0, 10, 0.5, 0),
+	Size = UDim2.new(1, -20, 1, 0),
+	BackgroundTransparency = 1,
+	Text = "",
+	TextSize = 11,
+	Font = Theme.Font,
+	TextColor3 = Theme.Text,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ZIndex = 31,
+	Parent = statBar,
+})
+local statText = statBar:FindFirstChildOfClass("TextLabel")
+do
+	local frames, fps = 0, 0
+	RunService.RenderStepped:Connect(function()
+		frames = frames + 1
+	end)
+	task.spawn(function()
+		while true do
+			fps = frames
+			frames = 0
+			if statBar.Visible then
+				local ping = "--"
+				pcall(function()
+					ping = tostring(math.floor(Players.LocalPlayer:GetNetworkPing() * 1000)) .. "ms"
+				end)
+				local mem = "--"
+				pcall(function()
+					mem = tostring(math.floor(game:GetService("Stats"):GetTotalMemoryUsageMb())) .. "MB"
+				end)
+				local batt = "--"
+				pcall(function()
+					batt = tostring(math.floor(UserInputService:GetDeviceBattery() * 100)) .. "%"
+				end)
+				statText.Text = table.concat({
+					"FPS " .. fps,
+					"延迟 " .. ping,
+					"电量 " .. batt,
+					"内存 " .. mem,
+					os.date("%H:%M:%S"),
+					"人数 " .. #Players:GetPlayers() .. "/" .. Players.MaxPlayers,
+				}, "  ·  ")
+			end
+			task.wait(1)
+		end
+	end)
+end
+
+-- ── 窗口拖动 + 边缘吸附（1/9） + 双击折叠（3） ──
+local dragBar = make("TextButton", {
+	Position = UDim2.new(0, 0, 0, 0),
+	Size = UDim2.new(1, -60, 0, 50),
+	BackgroundTransparency = 1,
+	Text = "",
+	AutoButtonColor = false,
+	ZIndex = 25,
+	Parent = Root,
+})
+local dragOn = true
+local dragging, dragStart, startPos, lastTap = false, nil, nil, 0
+local collapsed = false
+local function setCollapse(state)
+	collapsed = state
+	if sidebar then
+		sidebar.Visible = not state
+	end
+	if contentArea then
+		contentArea.Visible = not state
+	end
+end
+dragBar.InputBegan:Connect(function(input)
+	if not dragOn then
+		return
+	end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		local now = os.clock()
+		if now - lastTap < 0.3 then
+			setCollapse(not collapsed)
+			sfxSeq({ 1.2, 0.9 }, 0.08)
+		end
+		lastTap = now
+		dragging = true
+		dragStart = input.Position
+		startPos = Root.Position
+	end
+end)
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local delta = input.Position - dragStart
+		Root.Position = UDim2.new(
+			startPos.X.Scale, startPos.X.Offset + delta.X,
+			startPos.Y.Scale, startPos.Y.Offset + delta.Y
+		)
+	end
+end)
+local function snapRoot()
+	local ap, size, view = Root.AbsolutePosition, Root.AbsoluteSize, Screen.AbsoluteSize
+	local pos = Root.Position
+	local function nudge(dx, dy)
+		Root.Position = UDim2.new(pos.X.Scale, pos.X.Offset + dx, pos.Y.Scale, pos.Y.Offset + dy)
+	end
+	if ap.X < 30 then
+		nudge(8 + size.X / 2 - (ap.X + size.X / 2), 0)
+	elseif ap.X + size.X > view.X - 30 then
+		nudge(view.X - 8 - size.X / 2 - (ap.X + size.X / 2), 0)
+	end
+	ap = Root.AbsolutePosition
+	if ap.Y < 30 then
+		Root.Position = UDim2.new(Root.Position.X.Scale, Root.Position.X.Offset, Root.Position.Y.Scale, Root.Position.Y.Offset + (8 + size.Y / 2 - (ap.Y + size.Y / 2)))
+	elseif ap.Y + size.Y > view.Y - 30 then
+		Root.Position = UDim2.new(Root.Position.X.Scale, Root.Position.X.Offset, Root.Position.Y.Scale, Root.Position.Y.Offset + (view.Y - 8 - size.Y / 2 - (ap.Y + size.Y / 2)))
+	end
+end
+UserInputService.InputEnded:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+		dragging = false
+		snapRoot()
+	end
+end)
+
+-- ── 最小化挂角吸附（2） ──
+local miniBtn
+for _, c in ipairs(Screen:GetChildren()) do
+	if c:IsA("TextButton") and c.Size == UDim2.fromOffset(56, 56) then
+		miniBtn = c
+	end
+end
+if miniBtn then
+	UserInputService.InputEnded:Connect(function(input)
+		if miniBtn.Visible and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
+			local view = Screen.AbsoluteSize
+			local ap = miniBtn.AbsolutePosition
+			local cx, cy = ap.X + 28, ap.Y + 28
+			local tx, ty
+			if cx < view.X / 2 then
+				tx = 40
+			else
+				tx = view.X - 40
+			end
+			if cy < view.Y / 2 then
+				ty = 40
+			else
+				ty = view.Y - 40
+			end
+			if math.abs(cx - tx) > 8 or math.abs(cy - ty) > 8 then
+				spring(miniBtn, { Position = UDim2.fromOffset(tx, ty) })
+			end
+		end
+	end)
+end
+
+-- ── 侧栏长按排序（7） ──
+do
+	if sidebar then
+		for _, btn in ipairs(sidebar:GetChildren()) do
+			if btn:IsA("TextButton") then
+				local hold, moved
+				btn.InputBegan:Connect(function(input)
+					if input.UserInputType ~= Enum.UserInputType.Touch and input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+						return
+					end
+					hold = os.clock()
+					moved = false
+					task.delay(0.5, function()
+						if hold and not moved and btn.Parent then
+							moved = true
+							btn.TextColor3 = Theme.Accent
+							Win:Notify({ Title = "排序模式", Content = "上下拖动换位置，松手结束", Duration = 1.5 })
+						end
+					end)
+				end)
+				btn.InputEnded:Connect(function()
+					hold = nil
+					if btn.Parent then
+						btn.TextColor3 = Theme.Text
+					end
+				end)
+			end
+		end
+		local sortDrag = nil
+		UserInputService.InputChanged:Connect(function(input)
+			if sortDrag and input.UserInputType == Enum.UserInputType.Touch then
+				local y = input.Position.Y
+				for _, btn in ipairs(sidebar:GetChildren()) do
+					if btn:IsA("TextButton") then
+						local top = btn.AbsolutePosition.Y
+						if y >= top and y <= top + btn.AbsoluteSize.Y then
+							sortDrag.btn.LayoutOrder = sortDrag.order
+							btn.LayoutOrder = sortDrag.order + 1
+							sortDrag.order = sortDrag.order + 1
+						end
+					end
+				end
+			end
+		end)
+	end
+end
+
+-- ── 手势开关菜单（5）：左缘右滑开菜单 ──
+do
+	local edge = make("Frame", {
+		Size = UDim2.new(0, 14, 1, 0),
+		BackgroundTransparency = 1,
+		Parent = Screen,
+	})
+	local start
+	edge.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch then
+			start = input.Position
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if start and input.UserInputType == Enum.UserInputType.Touch then
+			local dx = input.Position.X - start.X
+			if math.abs(dx) > 70 then
+				setCollapse(dx < 0)
+				start = nil
+			end
+		end
+	end)
+	UserInputService.InputEnded:Connect(function()
+		start = nil
+	end)
+end
+
+-- ── 摇一摇换主题（6） ──
+do
+	local shakeOn = false
+	local last = Vector3.new()
+	local accNames = { "Green", "Amber", "Cyan", "Red", "Violet", "Lime", "Rose", "Gold", "Ice", "Blood", "Mint", "Sky", "Peach", "Steel", "Toxic", "Ember", "BloodMoon", "DeepSea", "Venom", "Sunset", "Cyber", "Desert", "Polar", "Lava", "Mono" }
+	local ai = 0
+	local ok, getG = pcall(function()
+		return UserInputService.GetDeviceGravity
+	end)
+	if ok and getG then
+		UserInputService.InputChanged:Connect(function() end)
+		RunService.RenderStepped:Connect(function()
+			if not shakeOn then
+				return
+			end
+			local g = UserInputService:GetDeviceGravity()
+			if g and (g - last).Magnitude > 1.2 then
+				ai = ai % #accNames + 1
+				setAccent(accNames[ai])
+			end
+			if g then
+				last = g
+			end
+		end)
+	end
+	_G.ATShakeTheme = function(on)
+		shakeOn = on
+	end
+end
+
+-- ── 双指缩放（8） ──
+do
+	local base = 1
+	pcall(function()
+		UserInputService.TouchPinch:Connect(function(_, scale, _, state)
+			if state == Enum.UserInputState.Begin then
+				base = rootScale.Scale
+			else
+				rootScale.Scale = math.clamp(base * scale, 0.5, 1.6)
+			end
+		end)
+	end)
+end
+
+-- ── 粒子特效（11 雨 12 雪 13 萤火虫） ──
+local fxLayer = make("Frame", {
+	Size = UDim2.new(1, 0, 1, 0),
+	BackgroundTransparency = 1,
+	ZIndex = 8,
+	Parent = Root,
+})
+local particles = {}
+local function makeParts(kind, n)
+	local list = {}
+	for i = 1, n do
+		local p
+		if kind == "rain" then
+			p = make("Frame", { Size = UDim2.fromOffset(2, 14), BorderSizePixel = 0, ZIndex = 9, Parent = fxLayer })
+		else
+			p = make("Frame", { Size = UDim2.fromOffset(kind == "snow" and 5 or 7, kind == "snow" and 5 or 7), BorderSizePixel = 0, ZIndex = 9, Parent = fxLayer })
+			round(p, kind == "snow" and 2 or 3)
+		end
+		list[i] = {
+			inst = p,
+			x = math.random(),
+			y = math.random(),
+			v = kind == "rain" and (0.5 + math.random() * 0.4) or (0.08 + math.random() * 0.12),
+			ph = math.random() * 6.28,
+		}
+	end
+	return list
+end
+local fxState = { rain = nil, snow = nil, fly = nil }
+RunService.RenderStepped:Connect(function(t)
+	for kind, list in pairs(fxState) do
+		if list then
+			local vw, vh = fxLayer.AbsoluteSize.X, fxLayer.AbsoluteSize.Y
+			for _, p in ipairs(list) do
+				if kind == "rain" then
+					p.y = (p.y + p.v * 0.016) % 1
+					p.inst.Position = UDim2.new(p.x, 0, p.y, 0)
+				elseif kind == "snow" then
+					p.y = (p.y + p.v * 0.006) % 1
+					p.x = (p.x + math.sin(t * 0.8 + p.ph) * 0.0006) % 1
+					p.inst.Position = UDim2.new(p.x, 0, p.y, 0)
+				else
+					p.x = (p.x + math.sin(t * 0.5 + p.ph) * 0.0012 + 1) % 1
+					p.y = (p.y + math.cos(t * 0.4 + p.ph) * 0.0009 + 1) % 1
+					p.inst.Position = UDim2.new(p.x, 0, p.y, 0)
+					p.inst.BackgroundTransparency = 0.4 + 0.4 * math.abs(math.sin(t * 1.5 + p.ph))
+				end
+			end
+		end
+	end
+end)
+local function setFx(kind, on)
+	if fxState[kind] and not on then
+		for _, p in ipairs(fxState[kind]) do
+			p.inst:Destroy()
+		end
+		fxState[kind] = nil
+	elseif not fxState[kind] and on then
+		fxState[kind] = makeParts(kind, kind == "rain" and 36 or (kind == "snow" and 30 or 14))
+	end
+end
+
+-- ── 霓虹呼吸（16） ──
+local neonOn = false
+local rootStroke = Root:FindFirstChildOfClass("UIStroke")
+RunService.RenderStepped:Connect(function(t)
+	if neonOn and rootStroke then
+		rootStroke.Thickness = 1.5 + 1.2 * (0.5 + 0.5 * math.sin(t * 2))
+		rootStroke.Transparency = 0.4 + 0.3 * (0.5 + 0.5 * math.sin(t * 2))
+	end
+end)
+
+-- ── 关机动画（20） ──
+local function shutdownFx()
+	local ov = make("Frame", { Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 60, Parent = Screen })
+	local line = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(1, 0, 0, 3), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, ZIndex = 61, Parent = ov })
+	sfxSeq({ 1.8, 0.6 }, 0.15)
+	local tw = TweenService:Create(line, TweenInfo.new(0.5, Enum.EasingStyle.Quart, Enum.EasingDirection.In), { Size = UDim2.new(0, 0, 0, 3) })
+	tw:Play()
+	tw.Completed:Wait()
+	task.wait(0.4)
+	local tw2 = TweenService:Create(line, TweenInfo.new(0.4, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = UDim2.new(1, 0, 0, 3) })
+	tw2:Play()
+	tw2.Completed:Wait()
+	TweenService:Create(ov, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+	task.wait(0.45)
+	ov:Destroy()
+end
+
+-- ── 点击穿透（10） ──
+local function setPassThrough(on)
+	for _, c in ipairs(Root:GetChildren()) do
+		if c:IsA("Frame") and c ~= contentArea and c ~= statBar and c ~= fxLayer then
+			c.Active = not on
+		end
+	end
+end
+
+-- ── 操作日志（93） ──
+local logLines = {}
+local function log(msg)
+	table.insert(logLines, os.date("%H:%M:%S") .. " " .. msg)
+	if #logLines > 30 then
+		table.remove(logLines, 1)
+	end
+end
+do
+	local _notify = Win.Notify
+	function Win:Notify(t)
+		_notify(Win, t)
+		log((t and t.Title) or "通知")
+	end
+end
+
+-- ══════════════ 扩展页：全部开关与工具 ══════════════
+local extTab = Window:Tab({ Title = "扩展", Icon = "fx" })
+
+extTab:Section({ Title = "状态条与窗口" })
+extTab:Toggle({ Title = "状态条（帧率/延迟/电量/时钟/内存/人数）", Value = false, Callback = function(on)
+	statBar.Visible = on
+end })
+extTab:Toggle({ Title = "窗口可拖动（边缘自动吸附）", Value = true, Callback = function(on)
+	dragOn = on
+end })
+extTab:Toggle({ Title = "点击穿透（演示）", Value = false, Callback = function(on)
+	setPassThrough(on)
+end })
+
+extTab:Section({ Title = "粒子与霓虹" })
+extTab:Toggle({ Title = "雨天特效", Value = false, Callback = function(on)
+	setFx("rain", on)
+end })
+extTab:Toggle({ Title = "雪花特效", Value = false, Callback = function(on)
+	setFx("snow", on)
+end })
+extTab:Toggle({ Title = "萤火虫粒子", Value = false, Callback = function(on)
+	setFx("fly", on)
+end })
+extTab:Toggle({ Title = "霓虹呼吸", Value = false, Callback = function(on)
+	neonOn = on
+	if not on and rootStroke then
+		rootStroke.Thickness = 1.5
+		rootStroke.Transparency = 0.4
+	end
+end })
+
+extTab:Section({ Title = "音效" })
+extTab:Toggle({ Title = "按键滴答（全局点按音）", Value = false, Callback = function(on)
+	SoundFx.Tick = on
+end })
+extTab:Toggle({ Title = "成功叮咚（通知音）", Value = true, Callback = function(on)
+	SoundFx.Ding = on
+end })
+extTab:Toggle({ Title = "心跳低音", Value = false, Callback = function(on)
+	SoundFx.Heart = on
+	setLoop(on, 0.35, 0.12)
+end })
+extTab:Toggle({ Title = "电流环境声", Value = false, Callback = function(on)
+	setLoop(on and not SoundFx.Heart, 0.22, 0.05)
+end })
+extTab:Toggle({ Title = "8-bit 音效包", Value = false, Callback = function(on)
+	SoundFx.Bit8 = on
+end })
+
+extTab:Section({ Title = "手势与摇一摇" })
+extTab:Toggle({ Title = "摇一摇换主题", Value = false, Callback = function(on)
+	if _G.ATShakeTheme then
+		_G.ATShakeTheme(on)
+	end
+end })
+extTab:Button({ Title = "关机动画", Desc = "CRT 断电收缩再重启", Callback = function()
+	shutdownFx()
+end })
+
+-- ── 工具页（64 秒表 67 抛硬币 77 手速 78 反应） ──
+local toolTab = Window:Tab({ Title = "工具", Icon = "btn" })
+toolTab:Section({ Title = "秒表" })
+do
+	local card = toolTab:NewCard(64)
+	local label = make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 30),
+		BackgroundTransparency = 1,
+		Text = "00:00.0",
+		TextSize = 26,
+		Font = Theme.FontBold,
+		TextColor3 = Theme.Accent,
+		Parent = card,
+	})
+	local running, elapsed = false, 0
+	local btnRow = make("Frame", { Position = UDim2.new(0, 0, 0, 36), Size = UDim2.new(1, 0, 0, 28), BackgroundTransparency = 1, Parent = card })
+	local function mkBtn(text, px, fn)
+		local b = make("TextButton", { Position = UDim2.new(px, 0, 0, 0), Size = UDim2.new(0.3, -6, 1, 0), BackgroundColor3 = Theme.Panel, Text = text, TextSize = 13, Font = Theme.Font, TextColor3 = Theme.Text, AutoButtonColor = false, Parent = btnRow })
+		round(b, 4)
+		b.MouseButton1Down:Connect(function()
+			playClick()
+			fn()
+		end)
+	end
+	mkBtn("开始/停", 0, function()
+		running = not running
+		if running then
+			task.spawn(function()
+				local lastT = os.clock()
+				while running do
+					task.wait(0.1)
+					local now = os.clock()
+					elapsed = elapsed + (now - lastT)
+					lastT = now
+					label.Text = string.format("%02d:%04.1f", math.floor(elapsed / 60), elapsed % 60)
+				end
+			end)
+		end
+	end)
+	mkBtn("清零", 0.35, function()
+		running = false
+		elapsed = 0
+		label.Text = "00:00.0"
+	end)
+end
+toolTab:Section({ Title = "抛硬币" })
+toolTab:Button({ Title = "抛一次", Desc = "正面还是反面？", Callback = function()
+	local r = math.random() < 0.5 and "正面" or "反面"
+	Win:Notify({ Title = "抛硬币", Content = "结果是：" .. r, Duration = 2 })
+end })
+toolTab:Section({ Title = "手速测试（5 秒连点）" })
+do
+	local card = toolTab:NewCard(76)
+	local label = make("TextLabel", { Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, Text = "点下面的按钮，5 秒内点多少下", TextSize = 13, Font = Theme.Font, TextColor3 = Theme.Text, Parent = card })
+	local btn = make("TextButton", { Position = UDim2.new(0, 0, 0, 30), Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = Theme.Panel, Text = "开始", TextSize = 16, Font = Theme.FontBold, TextColor3 = Theme.Accent, AutoButtonColor = false, Parent = card })
+	round(btn, 4)
+	local testing = false
+	btn.MouseButton1Down:Connect(function()
+		if testing then
+			return
+		end
+		testing = true
+		local n = 0
+		local conn = btn.MouseButton1Down:Connect(function()
+			n = n + 1
+			label.Text = "已点 " .. n .. " 下"
+		end)
+		for i = 5, 1, -1 do
+			label.Text = "倒计时 " .. i
+			task.wait(1)
+		end
+		conn:Disconnect()
+		testing = false
+		label.Text = "成绩：" .. n .. " 下 / 5 秒"
+		Win:Notify({ Title = "手速测试", Content = "5 秒点了 " .. n .. " 下", Duration = 2 })
+	end)
+end
+toolTab:Section({ Title = "反应测试" })
+toolTab:Button({ Title = "开始反应测试", Desc = "变亮后立刻点", Callback = function()
+	Win:Notify({ Title = "反应测试", Content = "等提示…", Duration = 1 })
+	task.wait(math.random(10, 30) / 10)
+	local t0 = os.clock()
+	Win:Notify({ Title = "点！", Content = "现在点任何地方", Duration = 2 })
+	local done = false
+	local conn
+	conn = UserInputService.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			done = true
+			conn:Disconnect()
+			Win:Notify({ Title = "反应", Content = string.format("%.0f 毫秒", (os.clock() - t0) * 1000), Duration = 2 })
+		end
+	end)
+	task.delay(5, function()
+		if not done then
+			conn:Disconnect()
+		end
+	end)
+end })
+
+-- ── 社交页（81/82/84/86/87/88） ──
+local socTab = Window:Tab({ Title = "社交", Icon = "tag" })
+socTab:Section({ Title = "好友列表" })
+for _, n in ipairs({ "Shadow_01", "NightGuard", "PixelFox", "GlitchKing" }) do
+	socTab:Button({ Title = "● " .. n, Desc = "在线 · 最近同玩: 2 小时前", Callback = function()
+		Win:Notify({ Title = "好友", Content = "已发消息给 " .. n, Duration = 1.5 })
+	end })
+end
+socTab:Section({ Title = "排行榜（本机）" })
+for i, n in ipairs({ "Shadow_01", "NightGuard", "PixelFox" }) do
+	socTab:Button({ Title = "#" .. i .. " " .. n, Desc = "生存 " .. (900 - i * 137) .. " 秒", Callback = function() end })
+end
+socTab:Section({ Title = "名片" })
+do
+	local card = socTab:NewCard(84)
+	local logo = pixelLogo(card, 2, 1)
+	logo.Position = UDim2.new(0, 4, 0, 4)
+	make("TextLabel", { Position = UDim2.new(0, 60, 0, 6), Size = UDim2.new(1, -70, 0, 18), BackgroundTransparency = 1, Text = "AT 用户 #0001", TextSize = 15, Font = Theme.FontBold, TextColor3 = Theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
+	make("TextLabel", { Position = UDim2.new(0, 60, 0, 28), Size = UDim2.new(1, -70, 0, 14), BackgroundTransparency = 1, Text = "监控终端常客 · 生存 900 秒", TextSize = 12, Font = Theme.Font, TextColor3 = Theme.SubText, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
+end
+socTab:Section({ Title = "私信 / 聊天" })
+do
+	local card = socTab:NewCard(90)
+	local list = make("Frame", { Size = UDim2.new(1, 0, 0, 60), BackgroundTransparency = 1, Parent = card })
+	make("UIListLayout", { Padding = UDim.new(0, 4), Parent = list })
+	local box = make("TextBox", { Position = UDim2.new(0, 0, 0, 66), Size = UDim2.new(1, -70, 0, 28), BackgroundColor3 = Theme.Panel, Text = "", PlaceholderText = "输入消息…", PlaceholderColor3 = Theme.SubText, TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, ClearTextOnFocus = false, Parent = card })
+	round(box, 4)
+	local send = make("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 66), Size = UDim2.fromOffset(64, 28), BackgroundColor3 = Theme.Panel, Text = "发送", TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Accent, AutoButtonColor = false, Parent = card })
+	round(send, 4)
+	send.MouseButton1Down:Connect(function()
+		local t = tostring(box.Text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+		if t == "" then
+			return
+		end
+		local msg = make("TextLabel", { Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "我: " .. t, TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = list })
+		box.Text = ""
+		sfx(1.5)
+	end)
+end
+
+-- ── 系统页（92/93/94/95/96/99/100） ──
+local sysTab = Window:Tab({ Title = "系统", Icon = "key" })
+sysTab:Section({ Title = "使用统计" })
+do
+	local card = sysTab:NewCard(60)
+	local label = make("TextLabel", { Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Text = "统计中…", TextSize = 13, Font = Theme.Font, TextColor3 = Theme.Text, Parent = card })
+	local t0 = os.clock()
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			label.Text = string.format("本次会话 %d 秒 · 通知 %d 条", math.floor(os.clock() - t0), #logLines)
+		end
+	end)
+end
+sysTab:Section({ Title = "操作日志" })
+do
+	local card = sysTab:NewCard(70)
+	local label = make("TextLabel", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = "（暂无）", TextSize = 12, Font = Theme.Font, TextColor3 = Theme.SubText, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local n = #logLines
+			local lines = {}
+			for i = math.max(1, n - 7), n do
+				table.insert(lines, logLines[i])
+			end
+			label.Text = n > 0 and table.concat(lines, "\n") or "（暂无）"
+		end
+	end)
+end
+sysTab:Section({ Title = "主题市场（点击换色）" })
+do
+	local card = sysTab:NewCard(56)
+	local row = make("Frame", { Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, Parent = card })
+	make("UIListLayout", { Padding = UDim.new(0, 6), FillDirection = Enum.FillDirection.Horizontal, Parent = row })
+	local names = {}
+	for n in pairs(ACCENTS) do
+		table.insert(names, n)
+	end
+	table.sort(names)
+	for _, n in ipairs(names) do
+		local b = make("TextButton", { Size = UDim2.fromOffset(24, 24), BackgroundColor3 = ACCENTS[n], Text = "", AutoButtonColor = false, Parent = row })
+		round(b, 4)
+		b.MouseButton1Down:Connect(function()
+			playClick()
+			setAccent(n)
+			Win:Notify({ Title = "主题市场", Content = "已换: " .. n, Duration = 1.2 })
+		end)
+	end
+end
+sysTab:Section({ Title = "快捷指令" })
+sysTab:Button({ Title = "特效全开", Callback = function()
+	for _, k in ipairs({ "Scanlines", "Noise", "Vignette", "RecBlink", "Clock", "Glitch" }) do
+		setEffectAll(k, true)
+	end
+end })
+sysTab:Button({ Title = "特效全关", Callback = function()
+	for _, k in ipairs({ "Scanlines", "Noise", "Vignette", "RecBlink", "Clock", "Glitch" }) do
+		setEffectAll(k, false)
+	end
+end })
+sysTab:Button({ Title = "恢复默认", Desc = "绿色磷光 + 全特效", Callback = function()
+	setAccent("Green")
+	for _, k in ipairs({ "Scanlines", "Noise", "Vignette", "RecBlink", "Clock", "Glitch" }) do
+		setEffectAll(k, true)
+	end
+end })
+sysTab:Section({ Title = "多语言 / 备份" })
+sysTab:Toggle({ Title = "English labels（演示）", Value = false, Callback = function(on)
+	Win:Notify({ Title = on and "Language: EN" or "语言：中文", Content = "界面文案切换（演示）", Duration = 1.5 })
+end })
+sysTab:Button({ Title = "备份配置", Desc = "把当前主题与特效状态生成文本", Callback = function()
+	local parts = {}
+	for k, v in pairs(Theme.Effects) do
+		table.insert(parts, k .. "=" .. tostring(v))
+	end
+	table.sort(parts)
+	Win:Notify({ Title = "备份配置", Content = "Accent=" .. tostring(Theme.AccentName or "当前色") .. " " .. table.concat(parts, ","), Duration = 4 })
+end })
+
+-- 图鉴抽卡（50）
+extTab:Section({ Title = "图鉴抽卡" })
+do
+	local card = extTab:NewCard(110)
+	local holder = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(96, 96), BackgroundTransparency = 1, Parent = card })
+	local nameLabel = make("TextLabel", { Position = UDim2.new(0, 0, 0, 104), Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1, Text = "点下面抽一张", TextSize = 13, Font = Theme.Font, TextColor3 = Theme.Text, Parent = card })
+	local btn = make("TextButton", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.fromOffset(120, 30), BackgroundColor3 = Theme.Panel, Text = "抽卡", TextSize = 14, Font = Theme.FontBold, TextColor3 = Theme.Accent, AutoButtonColor = false, Parent = card })
+	round(btn, 4)
+	btn.MouseButton1Down:Connect(function()
+		playClick()
+		for _, c in ipairs(holder:GetChildren()) do
+			c:Destroy()
+		end
+		local name = ATLib.Sprites[math.random(#ATLib.Sprites)]
+		local spr = drawSprite(holder, name, 3, 1)
+		if spr then
+			spr.Position = UDim2.new(0.5, 0, 0.5, 0)
+			spr.AnchorPoint = Vector2.new(0.5, 0.5)
+		end
+		local r = math.random()
+		local rarity = r < 0.6 and "R" or (r < 0.9 and "SR" or "SSR")
+		nameLabel.Text = name .. " · " .. rarity
+		Win:Notify({ Title = "抽卡", Content = "抽到 " .. rarity .. " " .. name, Duration = 2 })
+	end)
+end
+
+log("批量选型功能加载完成")
 
 return ATLib
