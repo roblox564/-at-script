@@ -7945,7 +7945,7 @@ local function buildCRT(root)
 	local editable, redraw = makeNoiseTexture()
 	if editable then
 		pcall(function()
-			noiseLabel.Content = Content.fromObject(editable)
+			noiseLabel.ImageContent = Content.fromObject(editable)
 		end)
 		-- 每 0.12 秒重绘一次噪点，制造雪花闪烁
 		task.spawn(function()
