@@ -12,6 +12,7 @@
 	- v14 追加：雪花层（开界面飘雪，设置页可关）+ 灵动岛渐变文字
 	- v14 追加：防延迟点击（容器不挡点击，按钮按下即触发）
 	- v14 追加：特效页（关闭/代码雨/下雨/花瓣/星空/雪花/错误，卡片内实时预览，选中全屏生效）
+	- v14 追加：弹簧手感动画（菜单指示条弹簧滑动、开关和通知带过冲、悬停轻微回弹）
 
 	-- 改这里就能调样式：
 	-- 1. C 颜色表：改整体配色
@@ -60,11 +61,13 @@ local THEME_PINK = Color3.fromRGB(255, 90, 200)
 -- 动画时长集中管理（秒）
 local DUR = {
 	fade     = 0.2,   -- 页签切换淡入
-	knob     = 0.15,  -- 开关圆钮滑动
-	notifyIn = 0.25,  -- 通知滑入
+	knob     = 0.3,   -- 开关圆钮弹簧滑动
+	notifyIn = 0.35,  -- 通知弹簧滑入
 	notifyOut = 0.3,  -- 通知淡出
 	blur     = 0.25,  -- 开合模糊过渡
 	hover    = 0.12,  -- 悬停过渡
+	spring   = 0.35,  -- 弹簧缓动（带过冲回弹）
+	springFast = 0.25, -- 快速弹簧（悬停缩放）
 }
 
 -- 灵动岛尺寸
@@ -691,6 +694,40 @@ local buildOk, buildErr = pcall(function()
 		end)
 	end
 
+	-- 菜单滑动高亮条：点页签时弹簧滑到目标项（带一点过冲回弹）
+	local menuOverlay = Instance.new("Frame")
+	menuOverlay.BackgroundTransparency = 1
+	menuOverlay.Size = UDim2.new(0, 240, 1, -180)
+	menuOverlay.Position = UDim2.new(0, 28, 0, 136)
+	menuOverlay.BorderSizePixel = 0
+	menuOverlay.Active = false
+	menuOverlay.Parent = Root
+
+	local menuIndicator = Instance.new("Frame")
+	menuIndicator.BackgroundColor3 = Color3.new(1, 1, 1)
+	menuIndicator.BorderSizePixel = 0
+	menuIndicator.Size = UDim2.fromOffset(4, 28)
+	menuIndicator.Position = UDim2.new(0, 6, 0, 8)
+	menuIndicator.ZIndex = 5
+	menuIndicator.Active = false
+	menuIndicator.Parent = menuOverlay
+	addCorner(menuIndicator, 2)
+	local indicatorGrad = Instance.new("UIGradient")
+	indicatorGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, THEME_BLUE),
+		ColorSequenceKeypoint.new(1, THEME_PINK),
+	})
+	indicatorGrad.Rotation = 90
+	indicatorGrad.Parent = menuIndicator
+	table.insert(labelGradients, indicatorGrad)
+
+	-- 每项高 44、间距 6，第 index 项的顶部偏移就是 (index-1)*50
+	local function moveIndicator(index)
+		local targetY = (index - 1) * 50 + 8
+		TweenService:Create(menuIndicator, TweenInfo.new(DUR.spring, Enum.EasingStyle.Spring),
+			{Position = UDim2.new(0, 6, 0, targetY)}):Play()
+	end
+
 	-- ==================== 右侧内容区 ====================
 	local content = Instance.new("Frame")
 	content.BackgroundTransparency = 1
@@ -798,13 +835,20 @@ local buildOk, buildErr = pcall(function()
 		lb.TextXAlignment = Enum.TextXAlignment.Center
 		lb.Parent = btn
 
+		local btnScale = Instance.new("UIScale")
+		btnScale.Parent = btn
+
 		connect(btn.MouseEnter, function()
 			TweenService:Create(btn, TweenInfo.new(DUR.hover),
 				{BackgroundTransparency = opts.primary and 0.0 or 0.15}):Play()
+			TweenService:Create(btnScale, TweenInfo.new(DUR.springFast, Enum.EasingStyle.Spring),
+				{Scale = 1.03}):Play()
 		end)
 		connect(btn.MouseLeave, function()
 			TweenService:Create(btn, TweenInfo.new(DUR.hover),
 				{BackgroundTransparency = opts.primary and 0.1 or 0.35}):Play()
+			TweenService:Create(btnScale, TweenInfo.new(DUR.springFast, Enum.EasingStyle.Spring),
+				{Scale = 1}):Play()
 		end)
 		return btn
 	end
@@ -849,7 +893,7 @@ local buildOk, buildErr = pcall(function()
 
 		local function set(s, silent)
 			state = s
-			TweenService:Create(knob, TweenInfo.new(DUR.knob, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			TweenService:Create(knob, TweenInfo.new(DUR.knob, Enum.EasingStyle.Spring),
 				{Position = s and UDim2.new(1, -11, 0.5, 0) or UDim2.new(0, 11, 0.5, 0)}):Play()
 			TweenService:Create(track, TweenInfo.new(DUR.knob),
 				{BackgroundColor3 = s and THEME_BLUE or C.panel,
@@ -1242,10 +1286,10 @@ local buildOk, buildErr = pcall(function()
 		nb.TextWrapped = true
 		nb.Parent = card
 
-		-- 滑入
+		-- 弹簧滑入（带过冲）
 		local target = card.Position
 		card.Position = UDim2.new(1, 20, target.Y.Scale, target.Y.Offset)
-		TweenService:Create(card, TweenInfo.new(DUR.notifyIn, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		TweenService:Create(card, TweenInfo.new(DUR.notifyIn, Enum.EasingStyle.Spring),
 			{Position = target}):Play()
 
 		task.delay(3.5, function()
@@ -1269,6 +1313,7 @@ local buildOk, buildErr = pcall(function()
 		currentTab = index
 		newBtn.stroke.Thickness = 2.5
 		newBtn.label.TextColor3 = THEME_BLUE
+		moveIndicator(index)
 		pageTitle.Text = tabs[index]
 		for i, page in pairs(pages) do
 			page.Visible = (i == index)
@@ -1495,6 +1540,18 @@ local buildOk, buildErr = pcall(function()
 			estroke.Parent = ecard
 			fxCardStrokes[def[1]] = estroke
 
+			-- 悬停轻微放大回弹 + 选中缩放脉冲
+			local escale = Instance.new("UIScale")
+			escale.Parent = ecard
+			connect(ecard.MouseEnter, function()
+				TweenService:Create(escale, TweenInfo.new(DUR.springFast, Enum.EasingStyle.Spring),
+					{Scale = 1.03}):Play()
+			end)
+			connect(ecard.MouseLeave, function()
+				TweenService:Create(escale, TweenInfo.new(DUR.springFast, Enum.EasingStyle.Spring),
+					{Scale = 1}):Play()
+			end)
+
 			-- 预览小窗：动画直接在框里跑
 			local preview = Instance.new("Frame")
 			preview.BackgroundColor3 = Color3.fromRGB(18, 22, 32)
@@ -1542,6 +1599,10 @@ local buildOk, buildErr = pcall(function()
 			addCorner(dot2, 999)
 
 			connect(ecard.MouseButton1Down, function()
+				-- 选中缩放脉冲：先顶到 1.04，再弹簧回 1
+				escale.Scale = 1.04
+				TweenService:Create(escale, TweenInfo.new(DUR.spring, Enum.EasingStyle.Spring),
+					{Scale = 1}):Play()
 				switchFx(def[1])
 			end)
 		end
