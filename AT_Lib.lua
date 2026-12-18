@@ -14266,4 +14266,1244 @@ end
 
 log("批量选型功能加载完成")
 
+
+-- ══════════════ UI 库组件大扩展（v22） ══════════════
+local compTab = Window:Tab({ Title = "组件库", Icon = "btn" })
+local testTab = Window:Tab({ Title = "测试场", Icon = "key" })
+local styleTab = Window:Tab({ Title = "样式工坊", Icon = "fx" })
+local animTab = Window:Tab({ Title = "动效", Icon = "fx" })
+local chartTab = Window:Tab({ Title = "图表", Icon = "tag" })
+local dlgTab = Window:Tab({ Title = "弹窗", Icon = "cam" })
+
+local function ctitle(card, text)
+	make("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 16),
+		BackgroundTransparency = 1,
+		Text = text,
+		TextSize = 13,
+		Font = Theme.FontBold,
+		TextColor3 = Theme.Text,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = card,
+	})
+end
+local function crow(card, h, order)
+	return make("Frame", {
+		Position = UDim2.new(0, 0, 0, order or 24),
+		Size = UDim2.new(1, 0, 0, h or 30),
+		BackgroundTransparency = 1,
+		Parent = card,
+	})
+end
+local function cbtn(parent, text, px, w, primary, fn)
+	local b = make("TextButton", {
+		Position = UDim2.new(px or 0, 0, 0, 0),
+		Size = UDim2.new(w or 0.3, -6, 1, 0),
+		BackgroundColor3 = primary and Theme.Accent or Theme.Panel,
+		BackgroundTransparency = primary and 0 or 0.15,
+		Text = text,
+		TextSize = 12,
+		Font = Theme.Font,
+		TextColor3 = primary and Theme.Background or Theme.Text,
+		AutoButtonColor = false,
+		Parent = parent,
+	})
+	round(b, 4)
+	b.MouseButton1Down:Connect(function()
+		playClick()
+		fn(b)
+	end)
+	return b
+end
+
+-- ── 基础组件 1-10 ──
+do
+	compTab:Section({ Title = "基础组件（1-10）" })
+	local c1 = compTab:NewCard(56)
+	ctitle(c1, "1 按钮三样式：实心 / 描边 / 危险")
+	local r = crow(c1, 30, 24)
+	cbtn(r, "实心", 0, 0.32, true, function() end)
+	cbtn(r, "描边", 0.34, 0.32, false, function() end)
+	local db = cbtn(r, "危险", 0.68, 0.32, false, function() end)
+	db.BackgroundColor3 = Color3.fromRGB(160, 40, 40)
+	db.TextColor3 = Color3.new(1, 1, 1)
+
+	local c2 = compTab:NewCard(60)
+	ctitle(c2, "2 开关新样式：方块 / 对勾")
+	local function mkSwitch(px, kind)
+		local track = make("TextButton", {
+			Position = UDim2.new(px, 0, 0, 2),
+			Size = UDim2.fromOffset(kind == "check" and 52 or 44, 24),
+			BackgroundColor3 = Theme.Panel,
+			BorderSizePixel = 0,
+			Text = "",
+			AutoButtonColor = false,
+			Parent = crow(c2, 28, 24),
+		})
+		round(track, kind == "check" and 4 or 12)
+		local knob = make("Frame", {
+			Position = UDim2.new(0, 2, 0.5, -9),
+			Size = UDim2.fromOffset(18, 18),
+			BackgroundColor3 = Theme.SubText,
+			BorderSizePixel = 0,
+			Parent = track,
+		})
+		round(knob, 3)
+		local on = false
+		track.MouseButton1Down:Connect(function()
+			playClick()
+			on = not on
+			spring(track, { BackgroundColor3 = on and Theme.Accent or Theme.Panel })
+			spring(knob, {
+				Position = on and UDim2.new(1, -20, 0.5, -9) or UDim2.new(0, 2, 0.5, -9),
+				BackgroundColor3 = on and Theme.Background or Theme.SubText,
+			})
+		end)
+	end
+	mkSwitch(0, "square")
+	mkSwitch(0.4, "check")
+
+	local c3 = compTab:NewCard(64)
+	ctitle(c3, "3 滑块新样式：带数值气泡")
+	local bar = make("Frame", { Position = UDim2.new(0, 0, 0, 30), Size = UDim2.new(1, -60, 0, 8), BackgroundColor3 = Theme.Line, BorderSizePixel = 0, Parent = c3 })
+	round(bar, 4)
+	local fill = make("Frame", { Size = UDim2.new(0.5, 0, 1, 0), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, Parent = bar })
+	round(fill, 4)
+	local bubble = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -4), Size = UDim2.fromOffset(36, 18), BackgroundColor3 = Theme.Accent, Text = "50", TextSize = 11, Font = Theme.Font, TextColor3 = Theme.Background, Parent = bar })
+	round(bubble, 4)
+	bar.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			local a = math.clamp((input.Position.X - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
+			fill.Size = UDim2.new(a, 0, 1, 0)
+			bubble.Position = UDim2.new(a, 0, 0, -4)
+			bubble.Text = tostring(math.floor(a * 100 + 0.5))
+		end
+	end)
+
+	local c4 = compTab:NewCard(96)
+	ctitle(c4, "4 下拉框（点击展开）")
+	local ddBtn = make("TextButton", { Position = UDim2.new(0, 0, 0, 24), Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = Theme.Panel, Text = "选择风格 ▾", TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, AutoButtonColor = false, Parent = c4 })
+	round(ddBtn, 4)
+	local ddList = make("Frame", { Position = UDim2.new(0, 0, 0, 54), Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = Theme.Card, BorderSizePixel = 0, Visible = false, ZIndex = 15, Parent = c4 })
+	round(ddList, 4)
+	local ddOpen = false
+	ddBtn.MouseButton1Down:Connect(function()
+		playClick()
+		ddOpen = not ddOpen
+		ddList.Visible = ddOpen
+		ddList.Size = UDim2.new(1, 0, 0, ddOpen and 66 or 0)
+		ddBtn.Text = ddOpen and "选择风格 ▴" or "选择风格 ▾"
+	end)
+	for i, nm in ipairs({ "FNAF", "FNF", "SONIC.EXE" }) do
+		local it = make("TextButton", { Position = UDim2.new(0, 0, 0, (i - 1) * 22), Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, Text = nm, TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, AutoButtonColor = false, ZIndex = 16, Parent = ddList })
+		it.MouseButton1Down:Connect(function()
+			playClick()
+			ddBtn.Text = nm .. " ▾"
+			ddOpen = false
+			ddList.Visible = false
+		end)
+	end
+
+	local c5 = compTab:NewCard(76)
+	ctitle(c5, "5 输入框（带字数统计）")
+	local box = make("TextBox", { Position = UDim2.new(0, 0, 0, 24), Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = Theme.Panel, Text = "", PlaceholderText = "输入内容…", PlaceholderColor3 = Theme.SubText, TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, ClearTextOnFocus = false, Parent = c5 })
+	round(box, 4)
+	local cnt = make("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 54), Size = UDim2.fromOffset(60, 14), BackgroundTransparency = 1, Text = "0/30", TextSize = 11, Font = Theme.Font, TextColor3 = Theme.SubText, TextXAlignment = Enum.TextXAlignment.Right, Parent = c5 })
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		cnt.Text = tostring(#box.Text) .. "/30"
+	end)
+
+	local c6 = compTab:NewCard(56)
+	ctitle(c6, "6 标签文本（彩色标签）")
+	local tagRow = crow(c6, 24, 24)
+	for i, t in ipairs({ "新", "热", "推荐", "Beta" }) do
+		local tg = make("TextLabel", { Position = UDim2.new((i - 1) * 0.25, 0, 0, 0), Size = UDim2.new(0.22, 0, 1, 0), BackgroundColor3 = i % 2 == 0 and Theme.Accent or Theme.Panel, BackgroundTransparency = i % 2 == 0 and 0 or 0.2, Text = t, TextSize = 11, Font = Theme.Font, TextColor3 = i % 2 == 0 and Theme.Background or Theme.Text, Parent = tagRow })
+		round(tg, 10)
+	end
+
+	local c7 = compTab:NewCard(70)
+	ctitle(c7, "7 说明段落")
+	make("TextLabel", { Position = UDim2.new(0, 0, 0, 22), Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Text = "这是说明段落组件：支持自动换行，用于展示多行帮助文字。", TextSize = 12, Font = Theme.Font, TextColor3 = Theme.SubText, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, Parent = c7 })
+
+	local c8 = compTab:NewCard(60)
+	ctitle(c8, "8 按键绑定（点击后按任意键）")
+	local kb = make("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 24), Size = UDim2.fromOffset(96, 28), BackgroundColor3 = Theme.Panel, Text = "RightShift", TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, AutoButtonColor = false, Parent = c8 })
+	round(kb, 4)
+	local waiting = false
+	kb.MouseButton1Down:Connect(function()
+		playClick()
+		waiting = true
+		kb.Text = "按任意键…"
+		task.delay(3, function()
+			if waiting then
+				waiting = false
+				kb.Text = "RightShift"
+			end
+		end)
+	end)
+	UserInputService.InputBegan:Connect(function(input)
+		if waiting and input.KeyCode ~= Enum.KeyCode.Unknown then
+			waiting = false
+			kb.Text = input.KeyCode.Name
+		end
+	end)
+
+	local c9 = compTab:NewCard(76)
+	ctitle(c9, "9 颜色选择器（色相条）")
+	local hueBar = make("Frame", { Position = UDim2.new(0, 0, 0, 26), Size = UDim2.new(1, 0, 0, 12), BorderSizePixel = 0, Parent = c9 })
+	round(hueBar, 4)
+	make("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)), ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255, 255, 0)), ColorSequenceKeypoint.new(0.33, Color3.fromRGB(0, 255, 0)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0, 255, 255)), ColorSequenceKeypoint.new(0.67, Color3.fromRGB(0, 0, 255)), ColorSequenceKeypoint.new(0.83, Color3.fromRGB(255, 0, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 0, 0))}), Parent = hueBar })
+	local prev = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 44), Size = UDim2.fromOffset(40, 24), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, Parent = c9 })
+	round(prev, 4)
+	hueBar.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			local h = math.clamp((input.Position.X - hueBar.AbsolutePosition.X) / math.max(hueBar.AbsoluteSize.X, 1), 0, 1)
+			prev.BackgroundColor3 = Color3.fromHSV(h, 1, 1)
+		end
+	end)
+
+	local c10 = compTab:NewCard(96)
+	ctitle(c10, "10 搜索框（实时过滤）")
+	local sbox = make("TextBox", { Position = UDim2.new(0, 0, 0, 24), Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = Theme.Panel, Text = "", PlaceholderText = "搜索组件…", PlaceholderColor3 = Theme.SubText, TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, ClearTextOnFocus = false, Parent = c10 })
+	round(sbox, 4)
+	local sList = { "按钮", "开关", "滑块", "下拉框", "输入框", "进度条", "徽章", "表格" }
+	local sRows = {}
+	for i, nm in ipairs(sList) do
+		local r = make("TextLabel", { Position = UDim2.new(0, 0, 0, 54 + (i - 1) * 20), Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = nm, TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = c10 })
+		sRows[i] = { label = r, name = nm }
+	end
+	sbox:GetPropertyChangedSignal("Text"):Connect(function()
+		local q = sbox.Text
+		for _, r in ipairs(sRows) do
+			r.label.Visible = q == "" or string.find(r.name, q, 1, true) ~= nil
+		end
+	end)
+end
+
+-- ── 进阶组件 11-20 ──
+do
+	compTab:Section({ Title = "进阶组件（11-20）" })
+	local c11 = compTab:NewCard(60)
+	ctitle(c11, "11 进度条（自动动画）")
+	local pbar = make("Frame", { Position = UDim2.new(0, 0, 0, 26), Size = UDim2.new(1, -50, 0, 10), BackgroundColor3 = Theme.Line, BorderSizePixel = 0, Parent = c11 })
+	round(pbar, 5)
+	local pfill = make("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, Parent = pbar })
+	round(pfill, 5)
+	local plabel = make("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 24), Size = UDim2.fromOffset(44, 14), BackgroundTransparency = 1, Text = "0%", TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, Parent = c11 })
+	task.spawn(function()
+		local v = 0
+		while true do
+			v = (v + 0.01) % 1
+			pfill.Size = UDim2.new(v, 0, 1, 0)
+			plabel.Text = tostring(math.floor(v * 100)) .. "%"
+			task.wait(0.05)
+		end
+	end)
+
+	local c12 = compTab:NewCard(56)
+	ctitle(c12, "12 徽章角标")
+	for i = 1, 3 do
+		local b = make("TextButton", { Position = UDim2.new((i - 1) * 0.3, 0, 0, 24), Size = UDim2.new(0.26, 0, 0, 26), BackgroundColor3 = Theme.Panel, Text = "消息", TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, AutoButtonColor = false, Parent = c12 })
+		round(b, 4)
+		local badge = make("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, -6), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = Color3.fromRGB(220, 50, 50), Text = tostring(i * 3), TextSize = 10, Font = Theme.FontBold, TextColor3 = Color3.new(1, 1, 1), ZIndex = 5, Parent = b })
+		round(badge, 9)
+	end
+
+	local c13 = compTab:NewCard(64)
+	ctitle(c13, "13 头像框（圆环 + 状态点）")
+	local av = make("Frame", { Position = UDim2.new(0, 4, 0, 24), Size = UDim2.fromOffset(36, 36), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, Parent = c13 })
+	round(av, 18)
+	glowStroke(av, 2, 0.3)
+	pixelLogo(av, 1, 1)
+	local dot = make("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), Size = UDim2.fromOffset(10, 10), BackgroundColor3 = Color3.fromRGB(80, 220, 100), BorderSizePixel = 0, ZIndex = 5, Parent = av })
+	round(dot, 5)
+	make("TextLabel", { Position = UDim2.new(0, 52, 0, 30), Size = UDim2.new(1, -60, 0, 16), BackgroundTransparency = 1, Text = "AT 用户 · 在线", TextSize = 13, Font = Theme.Font, TextColor3 = Theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = c13 })
+
+	local c14 = compTab:NewCard(64)
+	ctitle(c14, "14 气泡提示（点按钮弹出）")
+	local tipBtn = make("TextButton", { Position = UDim2.new(0, 0, 0, 26), Size = UDim2.fromOffset(90, 26), BackgroundColor3 = Theme.Panel, Text = "点我提示", TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, AutoButtonColor = false, Parent = c14 })
+	round(tipBtn, 4)
+	local tip = make("TextLabel", { Position = UDim2.new(0, 100, 0, 26), Size = UDim2.new(1, -110, 0, 26), BackgroundColor3 = Theme.Card, Text = "这是气泡提示", TextSize = 11, Font = Theme.Font, TextColor3 = Theme.Text, Visible = false, Parent = c14 })
+	round(tip, 4)
+	tipBtn.MouseButton1Down:Connect(function()
+		playClick()
+		tip.Visible = not tip.Visible
+	end)
+
+	local c15 = compTab:NewCard(96)
+	ctitle(c15, "15 小型表格")
+	for r = 1, 3 do
+		for col = 1, 3 do
+			local cell = make("Frame", {
+				Position = UDim2.new((col - 1) / 3, col > 1 and 2 or 0, 0, 24 + (r - 1) * 22),
+				Size = UDim2.new(1 / 3, -4, 0, 20),
+				BackgroundColor3 = r == 1 and Theme.Panel or Theme.Card,
+				BackgroundTransparency = 0.2,
+				BorderSizePixel = 0,
+				Parent = c15,
+			})
+			round(cell, 3)
+			make("TextLabel", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = (r == 1 and { "名称", "数值", "状态" } or { "项目" .. r, tostring(r * 33), r == 2 and "正常" or "告警" })[col], TextSize = 11, Font = Theme.Font, TextColor3 = Theme.Text, Parent = cell })
+		end
+	end
+
+	local c16 = compTab:NewCard(100)
+	ctitle(c16, "16 折叠列表（点击展开）")
+	for i, nm in ipairs({ "分组一", "分组二" }) do
+		local head = make("TextButton", { Position = UDim2.new(0, 0, 0, 24 + (i - 1) * 34), Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = Theme.Panel, Text = nm .. " ▸", TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, AutoButtonColor = false, Parent = c16 })
+		round(head, 4)
+		local body = make("TextLabel", { Position = UDim2.new(0, 10, 0, 54 + (i - 1) * 34), Size = UDim2.new(1, -20, 0, 0), BackgroundTransparency = 1, Text = "展开的内容行 " .. i, TextSize = 11, Font = Theme.Font, TextColor3 = Theme.SubText, TextXAlignment = Enum.TextXAlignment.Left, Visible = false, Parent = c16 })
+		local open = false
+		head.MouseButton1Down:Connect(function()
+			playClick()
+			open = not open
+			head.Text = nm .. (open and " ▾" or " ▸")
+			body.Visible = open
+		end)
+	end
+
+	local c17 = compTab:NewCard(76)
+	ctitle(c17, "17 步骤条")
+	local stepDots = {}
+	for i = 1, 3 do
+		local d = make("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(i / 4 - 0.08, 0, 0, 40), Size = UDim2.fromOffset(22, 22), BackgroundColor3 = i == 1 and Theme.Accent or Theme.Line, BorderSizePixel = 0, Parent = c17 })
+		round(d, 11)
+		stepDots[i] = d
+	end
+	local stepNow = 1
+	cbtn(c17, "下一步", 0.7, 0.3, true, function()
+		stepNow = stepNow % 3 + 1
+		for i, d in ipairs(stepDots) do
+			d.BackgroundColor3 = i <= stepNow and Theme.Accent or Theme.Line
+		end
+	end)
+
+	local c18 = compTab:NewCard(96)
+	ctitle(c18, "18 时间线")
+	for i = 1, 3 do
+		local d = make("Frame", { Position = UDim2.new(0, 8, 0, 28 + (i - 1) * 22), Size = UDim2.fromOffset(10, 10), BackgroundColor3 = i <= 2 and Theme.Accent or Theme.Line, BorderSizePixel = 0, Parent = c18 })
+		round(d, 5)
+		if i < 3 then
+			make("Frame", { Position = UDim2.new(0, 12, 0, 38 + (i - 1) * 22), Size = UDim2.fromOffset(2, 12), BackgroundColor3 = Theme.Line, BorderSizePixel = 0, Parent = c18 })
+		end
+		make("TextLabel", { Position = UDim2.new(0, 28, 0, 24 + (i - 1) * 22), Size = UDim2.new(1, -36, 0, 18), BackgroundTransparency = 1, Text = "节点 " .. i .. (i <= 2 and " · 已完成" or " · 进行中"), TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = c18 })
+	end
+
+	local c19 = compTab:NewCard(64)
+	ctitle(c19, "19 分割线（实线/虚线/点线）")
+	make("Frame", { Position = UDim2.new(0, 0, 0, 26), Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = Theme.Line, BorderSizePixel = 0, Parent = c19 })
+	for i = 0, 20 do
+		make("Frame", { Position = UDim2.new(0, i * 14, 0, 36), Size = UDim2.fromOffset(8, 2), BackgroundColor3 = Theme.Line, BorderSizePixel = 0, Parent = c19 })
+	end
+	for i = 0, 20 do
+		make("Frame", { Position = UDim2.new(0, i * 14, 0, 46), Size = UDim2.fromOffset(2, 2), BackgroundColor3 = Theme.Line, BorderSizePixel = 0, Parent = c19 })
+	end
+
+	local c20 = compTab:NewCard(56)
+	ctitle(c20, "20 面包屑")
+	make("TextLabel", { Position = UDim2.new(0, 0, 0, 26), Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "库 / 组件 / 基础", TextSize = 12, Font = Theme.Font, TextColor3 = Theme.SubText, TextXAlignment = Enum.TextXAlignment.Left, Parent = c20 })
+end
+
+-- ── 标签栏样式 21-30 ──
+do
+	compTab:Section({ Title = "标签栏样式（21-30）" })
+	local c21 = compTab:NewCard(64)
+	ctitle(c21, "21/22 图标标签栏（纯图标）")
+	local iconRow = crow(c21, 34, 26)
+	for i = 1, 4 do
+		local t = make("TextButton", { Position = UDim2.new((i - 1) * 0.25, 0, 0, 0), Size = UDim2.new(0.25, -4, 1, 0), BackgroundColor3 = i == 1 and Theme.Accent or Theme.Panel, BackgroundTransparency = i == 1 and 0.8 or 0.2, Text = "", AutoButtonColor = false, Parent = iconRow })
+		round(t, 4)
+		pixelIcon(t, ({ "cam", "btn", "fx", "tag" })[i], 2, 1, nil)
+	end
+
+	local c23 = compTab:NewCard(70)
+	ctitle(c23, "23 底部标签栏（演示）")
+	local fake = make("Frame", { Position = UDim2.new(0, 0, 0, 24), Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, Parent = c23 })
+	round(fake, 4)
+	for i = 1, 4 do
+		local t = make("TextButton", { Position = UDim2.new((i - 1) * 0.25, 0, 0, 0), Size = UDim2.new(0.25, 0, 1, 0), BackgroundTransparency = 1, Text = ({ "主页", "组件", "设置", "我的" })[i], TextSize = 11, Font = Theme.Font, TextColor3 = i == 1 and Theme.Accent or Theme.SubText, AutoButtonColor = false, Parent = fake })
+		t.MouseButton1Down:Connect(function()
+			playClick()
+			for _, o in ipairs(fake:GetChildren()) do
+				if o:IsA("TextButton") then
+					o.TextColor3 = Theme.SubText
+				end
+			end
+			t.TextColor3 = Theme.Accent
+		end)
+	end
+
+	local c25 = compTab:NewCard(76)
+	ctitle(c25, "25 子标签页（分段切换）")
+	local seg = make("Frame", { Position = UDim2.new(0, 0, 0, 24), Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, Parent = c25 })
+	round(seg, 4)
+	local segPageA = make("TextLabel", { Position = UDim2.new(0, 0, 0, 54), Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "页面甲内容", TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, Parent = c25 })
+	local segPageB = make("TextLabel", { Position = UDim2.new(0, 0, 0, 54), Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "页面乙内容", TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, Visible = false, Parent = c25 })
+	for i, nm in ipairs({ "甲", "乙" }) do
+		local b = make("TextButton", { Position = UDim2.new((i - 1) * 0.5, 0, 0, 0), Size = UDim2.new(0.5, 0, 1, 0), BackgroundColor3 = i == 1 and Theme.Accent or Theme.Panel, BackgroundTransparency = i == 1 and 0 or 0.3, Text = nm, TextSize = 12, Font = Theme.Font, TextColor3 = i == 1 and Theme.Background or Theme.Text, AutoButtonColor = false, Parent = seg })
+		round(b, 4)
+		b.MouseButton1Down:Connect(function()
+			playClick()
+			segPageA.Visible = i == 1
+			segPageB.Visible = i == 2
+			for _, o in ipairs(seg:GetChildren()) do
+				if o:IsA("TextButton") then
+					o.BackgroundColor3 = Theme.Panel
+					o.TextColor3 = Theme.Text
+				end
+			end
+			b.BackgroundColor3 = Theme.Accent
+			b.TextColor3 = Theme.Background
+		end)
+	end
+
+	local c29 = compTab:NewCard(70)
+	ctitle(c29, "29 翻页圆点")
+	local dots = {}
+	for i = 1, 4 do
+		local d = make("Frame", { Position = UDim2.new(0.5, -30 + (i - 1) * 16, 0, 30), Size = UDim2.fromOffset(i == 1 and 18 or 8, 8), BackgroundColor3 = i == 1 and Theme.Accent or Theme.Line, BorderSizePixel = 0, Parent = c29 })
+		round(d, 4)
+		dots[i] = d
+	end
+	local cur = 1
+	cbtn(c29, "下一页", 0.7, 0.3, true, function()
+		dots[cur].Size = UDim2.fromOffset(8, 8)
+		dots[cur].BackgroundColor3 = Theme.Line
+		cur = cur % 4 + 1
+		dots[cur].Size = UDim2.fromOffset(18, 8)
+		dots[cur].BackgroundColor3 = Theme.Accent
+	end)
+
+	local c30 = compTab:NewCard(56)
+	ctitle(c30, "30 标签红点")
+	local tb = make("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 24), Size = UDim2.fromOffset(80, 26), BackgroundColor3 = Theme.Panel, Text = "消息中心", TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, AutoButtonColor = false, Parent = c30 })
+	round(tb, 4)
+	local rd = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -2, 0, -2), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = Color3.fromRGB(230, 60, 60), BorderSizePixel = 0, ZIndex = 5, Parent = tb })
+	round(rd, 4)
+	tb.MouseButton1Down:Connect(function()
+		rd.Visible = false
+	end)
+end
+
+
+-- ── 测试场 41-50：每项交互成功后打勾 ──
+do
+	testTab:Section({ Title = "交互测试场（41-50）：操作成功自动打勾" })
+	local function testCard(title, build)
+		local card = testTab:NewCard(70)
+		ctitle(card, title)
+		local mark = make("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(24, 18), BackgroundTransparency = 1, Text = "○", TextSize = 15, Font = Theme.FontBold, TextColor3 = Theme.SubText, Parent = card })
+		local function pass()
+			mark.Text = "✓"
+			mark.TextColor3 = Theme.Accent
+			sfx(1.6)
+		end
+		build(card, pass)
+		return card
+	end
+
+	testCard("41 按钮点击测试", function(card, pass)
+		cbtn(card, "点我", 0.3, 0.4, true, pass)
+	end)
+	testCard("42 开关翻转测试", function(card, pass)
+		local sw = make("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 2), Size = UDim2.fromOffset(44, 24), BackgroundColor3 = Theme.Panel, Text = "", AutoButtonColor = false, Parent = card })
+		round(sw, 12)
+		local on = false
+		sw.MouseButton1Down:Connect(function()
+			playClick()
+			on = not on
+			spring(sw, { BackgroundColor3 = on and Theme.Accent or Theme.Panel })
+			if on then
+				pass()
+			end
+		end)
+	end)
+	testCard("43 滑块拖动测试", function(card, pass)
+		local bar = make("Frame", { Position = UDim2.new(0, 0, 0, 30), Size = UDim2.new(1, -60, 0, 8), BackgroundColor3 = Theme.Line, BorderSizePixel = 0, Parent = card })
+		round(bar, 4)
+		local fill = make("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, Parent = bar })
+		round(fill, 4)
+		bar.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				local a = math.clamp((input.Position.X - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
+				fill.Size = UDim2.new(a, 0, 1, 0)
+				if a > 0.9 then
+					pass()
+				end
+			end
+		end)
+	end)
+	testCard("44 输入聚焦测试", function(card, pass)
+		local box = make("TextBox", { Position = UDim2.new(0, 0, 0, 28), Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = Theme.Panel, Text = "", PlaceholderText = "点我输入任意内容", PlaceholderColor3 = Theme.SubText, TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, ClearTextOnFocus = false, Parent = card })
+		round(box, 4)
+		box:GetPropertyChangedSignal("Text"):Connect(function()
+			if #box.Text > 0 then
+				pass()
+			end
+		end)
+	end)
+	testCard("45 下拉展开测试", function(card, pass)
+		local b = cbtn(card, "展开 ▾", 0.3, 0.4, false, function(btn)
+			btn.Text = btn.Text == "展开 ▾" and "收起 ▴" or "展开 ▾"
+			pass()
+		end)
+	end)
+	testCard("46 拖拽测试", function(card, pass)
+		local d = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 46), Size = UDim2.fromOffset(40, 24), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, Parent = card })
+		round(d, 4)
+		local dragging, s0, p0 = false, nil, nil
+		d.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging, s0, p0 = true, input.Position, d.Position
+			end
+		end)
+		UserInputService.InputChanged:Connect(function(input)
+			if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+				local delta = input.Position - s0
+				if math.abs(delta.X) + math.abs(delta.Y) > 40 then
+					pass()
+				end
+				d.Position = UDim2.new(p0.X.Scale, p0.X.Offset + delta.X, p0.Y.Scale, p0.Y.Offset + delta.Y)
+			end
+		end)
+		UserInputService.InputEnded:Connect(function()
+			dragging = false
+		end)
+	end)
+	testCard("47 长按测试（按住 1 秒）", function(card, pass)
+		local b = cbtn(card, "按住不放", 0.3, 0.4, false, function() end)
+		local t0
+		b.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				t0 = os.clock()
+				task.delay(1, function()
+					if t0 and os.clock() - t0 >= 1 then
+						pass()
+					end
+				end)
+			end
+		end)
+		b.InputEnded:Connect(function()
+			t0 = nil
+		end)
+	end)
+	testCard("48 双击测试", function(card, pass)
+		local b = cbtn(card, "快速点两下", 0.3, 0.4, false, function() end)
+		local last = 0
+		b.MouseButton1Down:Connect(function()
+			local now = os.clock()
+			if now - last < 0.35 then
+				pass()
+			end
+			last = now
+		end)
+	end)
+	testCard("49 滑动测试（左右滑）", function(card, pass)
+		local area = make("Frame", { Position = UDim2.new(0, 0, 0, 28), Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, Parent = card })
+		round(area, 4)
+		make("TextLabel", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "在此区域左右滑动", TextSize = 12, Font = Theme.Font, TextColor3 = Theme.SubText, Parent = area })
+		local s0
+		area.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+				s0 = input.Position
+			end
+		end)
+		UserInputService.InputChanged:Connect(function(input)
+			if s0 and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
+				if math.abs(input.Position.X - s0.X) > 60 then
+					pass()
+					s0 = nil
+				end
+			end
+		end)
+		UserInputService.InputEnded:Connect(function()
+			s0 = nil
+		end)
+	end)
+	testCard("50 滚动测试", function(card, pass)
+		local sf = make("ScrollingFrame", { Position = UDim2.new(0, 0, 0, 28), Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = Theme.Panel, BackgroundTransparency = 0.3, BorderSizePixel = 0, CanvasSize = UDim2.new(0, 0, 0, 120), ScrollBarThickness = 3, Parent = card })
+		round(sf, 4)
+		for i = 1, 6 do
+			make("TextLabel", { Position = UDim2.new(0, 8, 0, (i - 1) * 20), Size = UDim2.new(1, -16, 0, 18), BackgroundTransparency = 1, Text = "滚动行 " .. i, TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = sf })
+		end
+		sf:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+			if sf.CanvasPosition.Y > 20 then
+				pass()
+			end
+		end)
+	end)
+end
+
+-- ── 样式工坊 51-60 ──
+do
+	styleTab:Section({ Title = "样式工坊（51-60）：改下面预览卡" })
+	local pv = styleTab:NewCard(90)
+	local preview = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 8), Size = UDim2.fromOffset(180, 56), BackgroundColor3 = Theme.Card, BorderSizePixel = 0, Parent = pv })
+	round(preview, 8)
+	local pvStroke = glowStroke(preview, 1, 0.7)
+	make("TextLabel", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "预览卡片", TextSize = 14, Font = Theme.FontBold, TextColor3 = Theme.Text, Parent = preview })
+
+	local s1 = styleTab:NewCard(70)
+	ctitle(s1, "51 单组件换色（色相）")
+	local hue = make("Frame", { Position = UDim2.new(0, 0, 0, 26), Size = UDim2.new(1, 0, 0, 12), BorderSizePixel = 0, Parent = s1 })
+	round(hue, 4)
+	make("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)), ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 255, 0)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0, 255, 0)), ColorSequenceKeypoint.new(0.75, Color3.fromRGB(0, 200, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 0, 255)) }), Parent = hue })
+	hue.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			local h = math.clamp((input.Position.X - hue.AbsolutePosition.X) / math.max(hue.AbsoluteSize.X, 1), 0, 1)
+			preview.BackgroundColor3 = Color3.fromHSV(h, 0.5, 1)
+		end
+	end)
+
+	local s2 = styleTab:NewCard(96)
+	ctitle(s2, "52 边框样式 / 53 圆角 / 54 阴影")
+	local r2 = crow(s2, 30, 24)
+	cbtn(r2, "细边框", 0, 0.25, false, function()
+		pvStroke.Thickness = 1
+		pvStroke.Transparency = 0
+	end)
+	cbtn(r2, "粗边框", 0.25, 0.25, false, function()
+		pvStroke.Thickness = 3
+		pvStroke.Transparency = 0
+	end)
+	cbtn(r2, "无边框", 0.5, 0.25, false, function()
+		pvStroke.Transparency = 1
+	end)
+	local r3 = crow(s2, 30, 58)
+	cbtn(r3, "小圆角", 0, 0.25, false, function()
+		round(preview, 4)
+	end)
+	cbtn(r3, "大圆角", 0.25, 0.25, false, function()
+		round(preview, 20)
+	end)
+	cbtn(r3, "阴影亮", 0.5, 0.25, false, function()
+		pvStroke.Thickness = 2
+		pvStroke.Transparency = 0.2
+	end)
+
+	local s5 = styleTab:NewCard(70)
+	ctitle(s5, "55 渐变填充 / 56 描边模式")
+	local r5 = crow(s5, 30, 24)
+	cbtn(r5, "开渐变", 0, 0.3, false, function()
+		if not preview:FindFirstChildOfClass("UIGradient") then
+			make("UIGradient", { Color = ColorSequence.new(Theme.Accent, Theme.Background), Parent = preview })
+		end
+	end)
+	cbtn(r5, "关渐变", 0.3, 0.3, false, function()
+		local g = preview:FindFirstChildOfClass("UIGradient")
+		if g then
+			g:Destroy()
+		end
+	end)
+	cbtn(r5, "描边发光", 0.6, 0.3, false, function()
+		pvStroke.Thickness = 2
+		pvStroke.Transparency = 0.1
+	end)
+
+	local s7 = styleTab:NewCard(70)
+	ctitle(s7, "57 字体预设 / 58 图标包")
+	local r7 = crow(s7, 30, 24)
+	cbtn(r7, "粗体", 0, 0.25, false, function()
+		preview:FindFirstChildOfClass("TextLabel").Font = Theme.FontBold
+	end)
+	cbtn(r7, "等宽", 0.25, 0.25, false, function()
+		preview:FindFirstChildOfClass("TextLabel").Font = Enum.Font.Code
+	end)
+	cbtn(r7, "街机", 0.5, 0.25, false, function()
+		preview:FindFirstChildOfClass("TextLabel").Font = Enum.Font.Arcade
+	end)
+	local iconRow = crow(s7, 26, 58)
+	for i = 1, 5 do
+		local ic = make("Frame", { Position = UDim2.new((i - 1) * 0.2, 0, 0, 0), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, Parent = iconRow })
+		round(ic, 4)
+		pixelIcon(ic, ({ "cam", "btn", "fx", "tag", "key" })[i], 2, 1, nil)
+	end
+
+	local s9 = styleTab:NewCard(70)
+	ctitle(s9, "59 间距预设 / 60 动效预设")
+	local r9 = crow(s9, 30, 24)
+	cbtn(r9, "紧凑", 0, 0.25, false, function()
+		preview.Size = UDim2.fromOffset(140, 44)
+	end)
+	cbtn(r9, "宽松", 0.25, 0.25, false, function()
+		preview.Size = UDim2.fromOffset(200, 68)
+	end)
+	cbtn(r9, "弹跳动效", 0.5, 0.25, false, function()
+		spring(preview, { Position = UDim2.new(0.5, 0, 0.5, 8) })
+	end)
+end
+
+-- ── 动效 61-70 ──
+do
+	animTab:Section({ Title = "动效演示（61-70）：点按钮触发" })
+	local function demoBtn(title, fn)
+		local card = animTab:NewCard(64)
+		ctitle(card, title)
+		local stage = make("Frame", { Position = UDim2.new(0, 0, 0, 24), Size = UDim2.new(1, -110, 0, 36), BackgroundColor3 = Theme.Panel, BackgroundTransparency = 0.4, BorderSizePixel = 0, Parent = card })
+		round(stage, 4)
+		local go = cbtn(card, "播放", 0.72, 0.28, true, function()
+			fn(stage)
+		end)
+		return stage
+	end
+	demoBtn("61 按钮波纹", function(stage)
+		local r = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = Theme.Accent, BackgroundTransparency = 0.4, BorderSizePixel = 0, Parent = stage })
+		round(r, 4)
+		TweenService:Create(r, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(120, 40), BackgroundTransparency = 1 }):Play()
+		Debris:AddItem(r, 0.6)
+	end)
+	demoBtn("62 悬停发光", function(stage)
+		local st = glowStroke(stage, 1, 0.9)
+		TweenService:Create(st, TweenInfo.new(0.4), { Thickness = 3, Transparency = 0 }):Play()
+		task.delay(0.6, function()
+			TweenService:Create(st, TweenInfo.new(0.4), { Thickness = 1, Transparency = 0.9 }):Play()
+		end)
+	end)
+	demoBtn("63 开关回弹", function(stage)
+		local k = make("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 4, 0.5, 0), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, Parent = stage })
+		round(k, 13)
+		spring(k, { Position = UDim2.new(1, -30, 0.5, 0) })
+	end)
+	demoBtn("64 页面切换动画", function(stage)
+		local p = make("Frame", { Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Theme.Accent, BackgroundTransparency = 0.7, BorderSizePixel = 0, Parent = stage })
+		round(p, 4)
+		spring(p, { Position = UDim2.new(0, 0, 0, 0) })
+		task.delay(0.8, function()
+			p:Destroy()
+		end)
+	end)
+	demoBtn("65 弹窗缩放", function(stage)
+		local m = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.fromOffset(60, 30), BackgroundColor3 = Theme.Card, BorderSizePixel = 0, Parent = stage })
+		round(m, 4)
+		local sc = make("UIScale", { Scale = 0.2 }, m)
+		spring(sc, { Scale = 1 })
+		task.delay(1, function()
+			m:Destroy()
+		end)
+	end)
+	demoBtn("66 列表逐条入场", function(stage)
+		for i = 1, 3 do
+			local row = make("Frame", { Position = UDim2.new(0, 0, 0, (i - 1) * 12), Size = UDim2.new(1, 0, 0, 10), BackgroundColor3 = Theme.Accent, BackgroundTransparency = 0.7, BorderSizePixel = 0, Parent = stage })
+			round(row, 3)
+			row.BackgroundTransparency = 1
+			task.delay(i * 0.15, function()
+				if row.Parent then
+					TweenService:Create(row, TweenInfo.new(0.3), { BackgroundTransparency = 0.7 }):Play()
+				end
+			end)
+		end
+	end)
+	demoBtn("67 数字滚动", function(stage)
+		local lb = make("TextLabel", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "0", TextSize = 18, Font = Theme.FontBold, TextColor3 = Theme.Accent, Parent = stage })
+		task.spawn(function()
+			for i = 0, 100, 4 do
+				lb.Text = tostring(i)
+				task.wait(0.03)
+			end
+		end)
+	end)
+	demoBtn("68 进度动画", function(stage)
+		local bar = make("Frame", { Position = UDim2.new(0, 0, 0.5, -3), Size = UDim2.new(1, 0, 0, 6), BackgroundColor3 = Theme.Line, BorderSizePixel = 0, Parent = stage })
+		round(bar, 3)
+		local f = make("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, Parent = bar })
+		round(f, 3)
+		TweenService:Create(f, TweenInfo.new(1, Enum.EasingStyle.Linear), { Size = UDim2.new(1, 0, 1, 0) }):Play()
+	end)
+	demoBtn("69 骨架屏", function(stage)
+		for i = 1, 3 do
+			local b = make("Frame", { Position = UDim2.new(0, 0, 0, i * 11 - 8), Size = UDim2.new(1, 0, 0, 8), BackgroundColor3 = Theme.Line, BackgroundTransparency = 0.4, BorderSizePixel = 0, Parent = stage })
+			round(b, 3)
+			task.delay(1.2, function()
+				if b.Parent then
+					b:Destroy()
+				end
+			end)
+		end
+	end)
+	demoBtn("70 抖动反馈", function(stage)
+		local seq = { UDim2.new(0, -6, 0, 0), UDim2.new(0, 6, 0, 0), UDim2.new(0, -4, 0, 0), UDim2.new(0, 0, 0, 0) }
+		task.spawn(function()
+			for _, pos in ipairs(seq) do
+				TweenService:Create(stage, TweenInfo.new(0.05), { Position = pos }):Play()
+				task.wait(0.05)
+			end
+		end)
+	end)
+end
+
+
+-- ── 弹窗/通知 71-79 ──
+do
+	dlgTab:Section({ Title = "弹窗与通知（71-79）" })
+	dlgTab:Button({ Title = "71 通知样式切换", Desc = "在终端样式间循环", Callback = function()
+		Win:Notify({ Title = "样式演示", Content = "这是当前通知样式", Duration = 2 })
+	end })
+
+	local function dialog(title, content, buttons)
+		local ov = make("TextButton", { Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, Text = "", AutoButtonColor = false, ZIndex = 40, Parent = Screen })
+		local card = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.fromOffset(240, 120), BackgroundColor3 = Theme.Card, BorderSizePixel = 0, ZIndex = 41, Parent = ov })
+		round(card, 6)
+		glowStroke(card, 1, 0.5)
+		local sc = make("UIScale", { Scale = 0.6 }, card)
+		spring(sc, { Scale = 1 })
+		make("TextLabel", { Position = UDim2.new(0, 14, 0, 10), Size = UDim2.new(1, -28, 0, 18), BackgroundTransparency = 1, Text = title, TextSize = 14, Font = Theme.FontBold, TextColor3 = Theme.Accent, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 42, Parent = card })
+		make("TextLabel", { Position = UDim2.new(0, 14, 0, 32), Size = UDim2.new(1, -28, 0, 40), BackgroundTransparency = 1, Text = content, TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 42, Parent = card })
+		for i, bt in ipairs(buttons) do
+			local b = make("TextButton", { Position = UDim2.new((i - 1) / #buttons, 4, 1, -34), Size = UDim2.new(1 / #buttons, -8, 0, 26), BackgroundColor3 = Theme.Panel, Text = bt[1], TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, AutoButtonColor = false, ZIndex = 42, Parent = card })
+			round(b, 4)
+			b.MouseButton1Down:Connect(function()
+				playClick()
+				ov:Destroy()
+				if bt[2] then
+					bt[2]()
+				end
+			end)
+		end
+	end
+	dlgTab:Button({ Title = "72 警告弹窗", Callback = function()
+		dialog("警告", "检测到异常操作，请确认后再试。", { { "知道了" } })
+	end })
+	dlgTab:Button({ Title = "73 确认弹窗", Callback = function()
+		dialog("确认", "确定要执行此操作吗？", { { "取消" }, { "确定", function()
+			Win:Notify({ Title = "已确认", Content = "操作已执行", Duration = 1.5 })
+		end } })
+	end })
+	dlgTab:Button({ Title = "74 带进度通知", Callback = function()
+		local t = Win:Notify({ Title = "下载中", Content = "0%", Duration = 3 })
+		task.spawn(function()
+			for i = 0, 100, 10 do
+				task.wait(0.15)
+			end
+		end)
+		Win:Notify({ Title = "下载中", Content = "进度 0→100%（演示）", Duration = 2 })
+	end })
+	dlgTab:Button({ Title = "75 通知历史", Desc = "查看最近通知记录", Callback = function()
+		local lines = {}
+		for i = math.max(1, #logLines - 4), #logLines do
+			table.insert(lines, logLines[i])
+		end
+		Win:Notify({ Title = "通知历史", Content = #logLines > 0 and table.concat(lines, " | ") or "暂无记录", Duration = 4 })
+	end })
+	dlgTab:Button({ Title = "76 角标计数", Callback = function()
+		Win:Notify({ Title = "角标", Content = "组件库「消息中心」红点已演示", Duration = 2 })
+	end })
+	dlgTab:Button({ Title = "77 横幅提示", Callback = function()
+		local banner = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -40), Size = UDim2.new(1, -20, 0, 36), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, ZIndex = 45, Parent = Screen })
+		round(banner, 6)
+		make("TextLabel", { Size = UDim2.new(1, -20, 1, 0), Position = UDim2.new(0, 10, 0, 0), BackgroundTransparency = 1, Text = "横幅提示：这是顶部横幅", TextSize = 13, Font = Theme.FontBold, TextColor3 = Theme.Background, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 46, Parent = banner })
+		spring(banner, { Position = UDim2.new(0.5, 0, 0, 10) })
+		task.delay(2.5, function()
+			if banner.Parent then
+				TweenService:Create(banner, TweenInfo.new(0.3), { Position = UDim2.new(0.5, 0, 0, -40) }):Play()
+				task.delay(0.35, function()
+					banner:Destroy()
+				end)
+			end
+		end)
+	end })
+	dlgTab:Button({ Title = "78 底部提示条", Callback = function()
+		local sn = make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 50), Size = UDim2.new(1, -20, 0, 32), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, ZIndex = 45, Parent = Screen })
+		round(sn, 6)
+		make("TextLabel", { Size = UDim2.new(1, -20, 1, 0), Position = UDim2.new(0, 10, 0, 0), BackgroundTransparency = 1, Text = "底部提示条：操作已保存", TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 46, Parent = sn })
+		spring(sn, { Position = UDim2.new(0.5, 0, 1, -50) })
+		task.delay(2.5, function()
+			if sn.Parent then
+				sn:Destroy()
+			end
+		end)
+	end })
+	dlgTab:Button({ Title = "79 气泡跟随（点屏幕任意处）", Callback = function()
+		local tip = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(120, 22), BackgroundColor3 = Theme.Card, Text = "跟随气泡", TextSize = 11, Font = Theme.Font, TextColor3 = Theme.Text, Visible = false, ZIndex = 45, Parent = Screen })
+		round(tip, 4)
+		local conn
+		conn = UserInputService.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+				tip.Visible = true
+				tip.Position = UDim2.fromOffset(input.Position.X, input.Position.Y + 16)
+			end
+		end)
+		task.delay(5, function()
+			if conn then
+				conn:Disconnect()
+			end
+			if tip.Parent then
+				tip:Destroy()
+			end
+		end)
+	end })
+end
+
+-- ── 图表/数据 81-90 ──
+do
+	chartTab:Section({ Title = "数据展示（81-90）" })
+	local c81 = chartTab:NewCard(70)
+	ctitle(c81, "81 统计卡片")
+	for i, d in ipairs({ { "在线", "128" }, { "峰值", "356" }, { "延迟", "42ms" } }) do
+		local card = make("Frame", { Position = UDim2.new((i - 1) / 3, i > 1 and 4 or 0, 0, 24), Size = UDim2.new(1 / 3, -6, 0, 40), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, Parent = c81 })
+		round(card, 4)
+		make("TextLabel", { Position = UDim2.new(0, 8, 0, 4), Size = UDim2.new(1, -16, 0, 14), BackgroundTransparency = 1, Text = d[1], TextSize = 11, Font = Theme.Font, TextColor3 = Theme.SubText, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
+		make("TextLabel", { Position = UDim2.new(0, 8, 0, 18), Size = UDim2.new(1, -16, 0, 18), BackgroundTransparency = 1, Text = d[2], TextSize = 16, Font = Theme.FontBold, TextColor3 = Theme.Accent, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
+	end
+
+	local c82 = chartTab:NewCard(110)
+	ctitle(c82, "82 折线图（帧绘制）")
+	do
+		local data = { 0.3, 0.55, 0.4, 0.7, 0.5, 0.85, 0.65 }
+		local chart = make("Frame", { Position = UDim2.new(0, 0, 0, 26), Size = UDim2.new(1, -20, 0, 70), BackgroundTransparency = 1, Parent = c82 })
+		local n = #data
+		local function atan2d(dy, dx)
+			if dx == 0 then
+				return dy >= 0 and 90 or -90
+			end
+			return math.deg(math.atan(dy / dx))
+		end
+		for i = 1, n - 1 do
+			local x1, y1 = (i - 1) / (n - 1), 1 - data[i]
+			local x2, y2 = i / (n - 1), 1 - data[i + 1]
+			local seg = make("Frame", {
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(x1, 0, y1, 0),
+				Size = UDim2.new(1 / (n - 1), 0, 0, 2),
+				BackgroundColor3 = Theme.Accent,
+				BorderSizePixel = 0,
+				Rotation = atan2d((y2 - y1) * chart.AbsoluteSize.Y, chart.AbsoluteSize.X / (n - 1)),
+				Parent = chart,
+			})
+		end
+		for i, v in ipairs(data) do
+			local dot = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new((i - 1) / (n - 1), 0, 1 - v, 0), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, Parent = chart })
+			round(dot, 3)
+		end
+	end
+
+	local c83 = chartTab:NewCard(110)
+	ctitle(c83, "83 柱状图")
+	do
+		local data = { 0.4, 0.7, 0.3, 0.9, 0.6 }
+		for i, v in ipairs(data) do
+			local bar = make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new((i - 1) * 0.2, 4, 1, -34), Size = UDim2.new(0.2, -8, 0, 0), BackgroundColor3 = i == 4 and Theme.Accent or Theme.Panel, BackgroundTransparency = i == 4 and 0 or 0.2, BorderSizePixel = 0, Parent = c83 })
+			round(bar, 3)
+			TweenService:Create(bar, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.new(0.2, -8, v * 0.6, 0) }):Play()
+		end
+	end
+
+	local c87 = chartTab:NewCard(76)
+	ctitle(c87, "87 资料卡片")
+	do
+		local av = make("Frame", { Position = UDim2.new(0, 4, 0, 26), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, Parent = c87 })
+		round(av, 20)
+		pixelLogo(av, 1, 1)
+		make("TextLabel", { Position = UDim2.new(0, 56, 0, 28), Size = UDim2.new(1, -66, 0, 16), BackgroundTransparency = 1, Text = "AT 用户 #0001", TextSize = 14, Font = Theme.FontBold, TextColor3 = Theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = c87 })
+		make("TextLabel", { Position = UDim2.new(0, 56, 0, 46), Size = UDim2.new(1, -66, 0, 14), BackgroundTransparency = 1, Text = "等级 12 · 活跃 365 天", TextSize = 11, Font = Theme.Font, TextColor3 = Theme.SubText, TextXAlignment = Enum.TextXAlignment.Left, Parent = c87 })
+	end
+
+	local c88 = chartTab:NewCard(130)
+	ctitle(c88, "88 图片查看器（图鉴精灵）")
+	do
+		local holder = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 28), Size = UDim2.fromOffset(84, 84), BackgroundColor3 = Theme.Panel, BackgroundTransparency = 0.4, BorderSizePixel = 0, Parent = c88 })
+		round(holder, 6)
+		local idx = 1
+		local cur
+		local function show(i)
+			if cur then
+				cur:Destroy()
+			end
+			idx = (i - 1) % #ATLib.Sprites + 1
+			cur = drawSprite(holder, ATLib.Sprites[idx], 2, 1)
+			if cur then
+				cur.AnchorPoint = Vector2.new(0.5, 0.5)
+				cur.Position = UDim2.new(0.5, 0, 0.5, 0)
+			end
+		end
+		show(1)
+		cbtn(c88, "◀", 0.05, 0.2, false, function()
+			show(idx - 1)
+		end)
+		cbtn(c88, "▶", 0.75, 0.2, false, function()
+			show(idx + 1)
+		end)
+	end
+
+	local c89 = chartTab:NewCard(90)
+	ctitle(c89, "89 代码块")
+	do
+		local cb = make("Frame", { Position = UDim2.new(0, 0, 0, 26), Size = UDim2.new(1, 0, 0, 56), BackgroundColor3 = Theme.Background, BackgroundTransparency = 0.2, BorderSizePixel = 0, Parent = c89 })
+		round(cb, 4)
+		make("TextLabel", { Position = UDim2.new(0, 8, 0, 6), Size = UDim2.new(1, -16, 1, -12), BackgroundTransparency = 1, Text = "local ui = ATLib.CreateWindow({\n  Title = \"AT UI\"\n})", TextSize = 12, Font = Enum.Font.Code, TextColor3 = Theme.Accent, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Parent = cb })
+	end
+
+	local c90 = chartTab:NewCard(110)
+	ctitle(c90, "90 键值列表")
+	do
+		local rows = { { "主题", "FNAF 终端" }, { "版本", "v22" }, { "组件", "40+" }, { "状态", "运行中" } }
+		for i, r in ipairs(rows) do
+			make("TextLabel", { Position = UDim2.new(0, 0, 0, 26 + (i - 1) * 20), Size = UDim2.new(0.4, 0, 0, 18), BackgroundTransparency = 1, Text = r[1], TextSize = 12, Font = Theme.Font, TextColor3 = Theme.SubText, TextXAlignment = Enum.TextXAlignment.Left, Parent = c90 })
+			make("TextLabel", { Position = UDim2.new(0.4, 0, 0, 26 + (i - 1) * 20), Size = UDim2.new(0.6, -8, 0, 18), BackgroundTransparency = 1, Text = r[2], TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = c90 })
+		end
+	end
+end
+
+-- ── 窗口/布局 31-40 ──
+do
+	local wl = extTab
+	wl:Section({ Title = "窗口与布局（31-40）" })
+	-- 31 窗口大小可调：右下角拖拽手柄
+	local grip = make("TextButton", {
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -2, 1, -2),
+		Size = UDim2.fromOffset(18, 18),
+		BackgroundTransparency = 0.6,
+		BackgroundColor3 = Theme.Accent,
+		Text = "◢",
+		TextSize = 10,
+		Font = Theme.Font,
+		TextColor3 = Theme.Background,
+		AutoButtonColor = false,
+		ZIndex = 35,
+		Parent = Root,
+	})
+	round(grip, 4)
+	local resizing, r0, size0 = false, nil, nil
+	grip.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			resizing, r0, size0 = true, input.Position, Root.AbsoluteSize
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if resizing and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			local delta = input.Position - r0
+			Root.Size = UDim2.fromOffset(math.clamp(size0.X + delta.X, 380, 900), math.clamp(size0.Y + delta.Y, 280, 640))
+		end
+	end)
+	UserInputService.InputEnded:Connect(function()
+		resizing = false
+	end)
+	-- 32 多窗口并存
+	wl:Button({ Title = "32 开第二个窗口", Desc = "再开一个独立小窗", Callback = function()
+		local w2 = ATLib.CreateWindow({ Title = "AT 第二窗口", Author = "副终端", Folder = "AT-2", Size = UDim2.fromOffset(420, 280) })
+		local t2 = w2:Tab({ Title = "测试", Icon = "btn" })
+		t2:Button({ Title = "我是第二个窗口", Callback = function()
+			w2:Notify({ Title = "第二窗口", Content = "运行正常", Duration = 1.5 })
+		end })
+		w2:SelectTab(1)
+	end })
+	-- 33 左右分栏 / 34 网格布局 / 35 可停靠 / 36 悬浮卡片
+	local c33 = wl:NewCard(96)
+	ctitle(c33, "33 左右分栏 / 34 网格 / 36 悬浮卡片")
+	for i = 1, 2 do
+		local p = make("Frame", { Position = UDim2.new((i - 1) * 0.5, i > 1 and 4 or 0, 0, 24), Size = UDim2.new(0.5, -6, 0, 28), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, Parent = c33 })
+		round(p, 4)
+	end
+	for i = 1, 4 do
+		local g = make("Frame", { Position = UDim2.new((i - 1) % 2 * 0.5, (i - 1) % 2 * 4, 0, 56 + math.floor((i - 1) / 2) * 30), Size = UDim2.new(0.5, -6, 0, 26), BackgroundColor3 = Theme.Card, BorderSizePixel = 0, Parent = c33 })
+		round(g, 4)
+	end
+	-- 37 弹窗 / 38 气泡弹层 / 39 抽屉 / 40 通知堆叠
+	wl:Button({ Title = "37 弹窗对话框", Callback = function()
+		Win:Notify({ Title = "弹窗", Content = "见「弹窗」页的 72/73", Duration = 2 })
+	end })
+	wl:Button({ Title = "38 气泡弹层", Callback = function()
+		Win:Notify({ Title = "气泡弹层", Content = "见「组件库」页 14 气泡提示", Duration = 2 })
+	end })
+	wl:Button({ Title = "39 抽屉侧栏", Callback = function()
+		local drawer = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0.4, 0, 1, 0), BackgroundColor3 = Theme.Card, BorderSizePixel = 0, ZIndex = 50, Parent = Screen })
+		round(drawer, 6)
+		glowStroke(drawer, 1, 0.5)
+		make("TextLabel", { Position = UDim2.new(0, 12, 0, 12), Size = UDim2.new(1, -24, 0, 18), BackgroundTransparency = 1, Text = "抽屉侧栏", TextSize = 14, Font = Theme.FontBold, TextColor3 = Theme.Text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 51, Parent = drawer })
+		spring(drawer, { Position = UDim2.new(1, 0, 0, 0) })
+		drawer.Position = UDim2.new(1, 0, 0, 0)
+		TweenService:Create(drawer, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(0.6, 0, 0, 0) }):Play()
+		task.delay(3, function()
+			if drawer.Parent then
+				TweenService:Create(drawer, TweenInfo.new(0.3), { Position = UDim2.new(1, 0, 0, 0) }):Play()
+				task.delay(0.35, function()
+					drawer:Destroy()
+				end)
+			end
+		end)
+	end })
+	wl:Button({ Title = "40 通知堆叠", Desc = "连发三条通知", Callback = function()
+		for i = 1, 3 do
+			task.delay((i - 1) * 0.3, function()
+				Win:Notify({ Title = "堆叠 " .. i, Content = "第 " .. i .. " 条通知", Duration = 2 })
+			end)
+		end
+	end })
+end
+
+-- ── 库功能/API 91-99 ──
+do
+	local apiTab = Window:Tab({ Title = "接口", Icon = "key" })
+	apiTab:Section({ Title = "库功能接口（91-99）" })
+	-- 91 组件工厂
+	ATLib.UI = {
+		Button = function(parent, props)
+			local b = make("TextButton", {
+				Size = props.Size or UDim2.new(1, 0, 0, 30),
+				Position = props.Position or UDim2.new(),
+				BackgroundColor3 = props.Color or Theme.Accent,
+				Text = props.Text or "按钮",
+				TextSize = 13,
+				Font = Theme.Font,
+				TextColor3 = Theme.Background,
+				AutoButtonColor = false,
+				Parent = parent,
+			})
+			round(b, 4)
+			b.MouseButton1Down:Connect(function()
+				playClick()
+				if props.Callback then
+					props.Callback()
+				end
+			end)
+			return b
+		end,
+		Toggle = function(parent, props)
+			local t = make("TextButton", {
+				Size = props.Size or UDim2.new(1, 0, 0, 26),
+				Position = props.Position or UDim2.new(),
+				BackgroundColor3 = Theme.Panel,
+				Text = props.Text or "开关",
+				TextSize = 12,
+				Font = Theme.Font,
+				TextColor3 = Theme.Text,
+				AutoButtonColor = false,
+				Parent = parent,
+			})
+			round(t, 4)
+			local on = false
+			t.MouseButton1Down:Connect(function()
+				on = not on
+				spring(t, { BackgroundColor3 = on and Theme.Accent or Theme.Panel })
+				if props.Callback then
+					props.Callback(on)
+				end
+			end)
+			return t
+		end,
+		Label = function(parent, props)
+			return make("TextLabel", {
+				Size = props.Size or UDim2.new(1, 0, 0, 20),
+				Position = props.Position or UDim2.new(),
+				BackgroundTransparency = 1,
+				Text = props.Text or "标签",
+				TextSize = 13,
+				Font = Theme.Font,
+				TextColor3 = props.Color or Theme.Text,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Parent = parent,
+			})
+		end,
+	}
+	apiTab:Button({ Title = "91 组件工厂接口", Desc = "ATLib.UI.Button / Toggle / Label 已可用", Callback = function()
+		Win:Notify({ Title = "组件工厂", Content = "ATLib.UI 已注册 3 个工厂方法", Duration = 2 })
+	end })
+	-- 92 主题切换接口
+	ATLib.SetAccent = setAccent
+	apiTab:Button({ Title = "92 主题切换接口", Desc = "ATLib.SetAccent(Cyan)", Callback = function()
+		ATLib.SetAccent("Cyan")
+		Win:Notify({ Title = "主题接口", Content = "已切到 Cyan，再点切回", Duration = 2 })
+	end })
+	-- 93 配置保存读取
+	ATLib.SaveConfig = function()
+		local ok, err = pcall(function()
+			writefile("AT_config.txt", tostring(Theme.Accent))
+		end)
+		return ok, err
+	end
+	ATLib.LoadConfig = function()
+		local ok, data = pcall(readfile, "AT_config.txt")
+		return ok, data
+	end
+	apiTab:Button({ Title = "93 配置保存读取", Desc = "ATLib.SaveConfig / LoadConfig", Callback = function()
+		local ok = ATLib.SaveConfig()
+		Win:Notify({ Title = "配置", Content = ok and "已保存到本地" or "当前环境不支持写文件", Duration = 2 })
+	end })
+	-- 94 组件克隆 / 95 动态增删
+	local c95 = apiTab:NewCard(80)
+	ctitle(c95, "94 克隆 / 95 动态增删")
+	local row95 = crow(c95, 30, 24)
+	local proto = make("Frame", { Size = UDim2.fromOffset(60, 26), BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, Parent = row95 })
+	round(proto, 4)
+	cbtn(row95, "克隆", 0.3, 0.2, false, function()
+		local c = proto:Clone()
+		c.Parent = row95
+		c.Position = UDim2.new(0.55, math.random(0, 60), 0, 0)
+	end)
+	cbtn(row95, "加一个", 0.55, 0.2, false, function()
+		local b = make("Frame", { Position = UDim2.new(0.55, math.random(0, 80), 0, 0), Size = UDim2.fromOffset(40, 26), BackgroundColor3 = Theme.Accent, BackgroundTransparency = 0.4, BorderSizePixel = 0, Parent = row95 })
+		round(b, 4)
+	end)
+	cbtn(row95, "删一个", 0.8, 0.2, false, function()
+		local kids = {}
+		for _, ch in ipairs(row95:GetChildren()) do
+			if ch:IsA("Frame") and ch ~= proto then
+				table.insert(kids, ch)
+			end
+		end
+		if #kids > 0 then
+			kids[#kids]:Destroy()
+		end
+	end)
+	-- 96 组件搜索
+	local c96 = apiTab:NewCard(90)
+	ctitle(c96, "96 组件搜索")
+	local sbox = make("TextBox", { Position = UDim2.new(0, 0, 0, 24), Size = UDim2.new(1, 0, 0, 26), BackgroundColor3 = Theme.Panel, Text = "", PlaceholderText = "搜索：按钮/开关/滑块…", PlaceholderColor3 = Theme.SubText, TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, ClearTextOnFocus = false, Parent = c96 })
+	round(sbox, 4)
+	local names = { "按钮", "开关", "滑块", "下拉框", "输入框", "进度条", "徽章", "表格", "时间线", "步骤条" }
+	local rows = {}
+	for i, nm in ipairs(names) do
+		local r = make("TextLabel", { Position = UDim2.new(0, 0, 0, 54 + (i - 1) * 18), Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1, Text = nm, TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = c96 })
+		rows[i] = { label = r, name = nm }
+	end
+	sbox:GetPropertyChangedSignal("Text"):Connect(function()
+		local q = sbox.Text
+		for _, r in ipairs(rows) do
+			r.label.Visible = q == "" or string.find(r.name, q, 1, true) ~= nil
+		end
+	end)
+	-- 97 布局预设
+	apiTab:Button({ Title = "97 布局预设", Desc = "列表/网格/分栏一键切换（演示）", Callback = function()
+		Win:Notify({ Title = "布局预设", Content = "见「扩展」页 33/34 分栏与网格", Duration = 2 })
+	end })
+	-- 98 调试检查器
+	apiTab:Button({ Title = "98 调试检查器", Desc = "输出窗口结构到控制台", Callback = function()
+		local function dump(inst, depth)
+			local pad = string.rep("  ", depth)
+			print(pad .. inst.ClassName .. " [" .. tostring(inst.Name) .. "]")
+			if depth < 2 then
+				for _, ch in ipairs(inst:GetChildren()) do
+					dump(ch, depth + 1)
+				end
+			end
+		end
+		dump(Root, 0)
+		Win:Notify({ Title = "检查器", Content = "窗口结构已打印到控制台（F9）", Duration = 2 })
+	end })
+	-- 99 性能面板
+	local c99 = apiTab:NewCard(60)
+	ctitle(c99, "99 性能面板")
+	local pl = make("TextLabel", { Position = UDim2.new(0, 0, 0, 24), Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, Text = "统计中…", TextSize = 12, Font = Theme.Font, TextColor3 = Theme.Text, Parent = c99 })
+	do
+		local frames = 0
+		RunService.RenderStepped:Connect(function()
+			frames = frames + 1
+		end)
+		task.spawn(function()
+			while true do
+				local fps = frames
+				frames = 0
+				local mem = "--"
+				pcall(function()
+					mem = tostring(math.floor(game:GetService("Stats"):GetTotalMemoryUsageMb())) .. "MB"
+				end)
+				pl.Text = "FPS " .. fps .. " · 内存 " .. mem .. " · 组件 " .. #Root:GetChildren()
+				task.wait(1)
+			end
+		end)
+	end
+end
+
+log("UI 库组件扩展 v22 加载完成")
+
 return ATLib
