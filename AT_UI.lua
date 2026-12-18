@@ -11,6 +11,7 @@
 	- 界面只放 PlayerGui，不含任何执行器专用入口
 	- v14 追加：雪花层（开界面飘雪，设置页可关）+ 灵动岛渐变文字
 	- v14 追加：防延迟点击（容器不挡点击，按钮按下即触发）
+	- v14 追加：特效页（关闭/代码雨/下雨/花瓣/星空/雪花/错误，卡片内实时预览，选中全屏生效）
 
 	-- 改这里就能调样式：
 	-- 1. C 颜色表：改整体配色
@@ -177,100 +178,233 @@ local buildOk, buildErr = pcall(function()
 	bgGrad.Rotation = 90
 	bgGrad.Parent = BG
 
-	-- ==================== 雪花层 ====================
-	-- 打开界面时飘雪，关闭时淡出；设置页可整体关闭
-	local snowLayer = Instance.new("CanvasGroup")
-	snowLayer.Name = "SnowLayer"
-	snowLayer.Size = UDim2.fromScale(1, 1)
-	snowLayer.BackgroundTransparency = 1
-	snowLayer.BorderSizePixel = 0
-	snowLayer.ZIndex = 200
-	snowLayer.Visible = false
-	snowLayer.GroupTransparency = 1
-	snowLayer.Active = false
-	snowLayer.Parent = Root
+	-- ==================== 环境特效层 ====================
+	-- 泛化的全屏特效层：特效页选中哪个，开界面就播哪个
+	local fxLayer = Instance.new("CanvasGroup")
+	fxLayer.Name = "FxLayer"
+	fxLayer.Size = UDim2.fromScale(1, 1)
+	fxLayer.BackgroundTransparency = 1
+	fxLayer.BorderSizePixel = 0
+	fxLayer.ZIndex = 200
+	fxLayer.Visible = false
+	fxLayer.GroupTransparency = 1
+	fxLayer.Active = false
+	fxLayer.Parent = Root
 
-	local SNOW_COUNT = 45
-	local snowflakes = {}
-	local snowEnabled = true
+	-- 特效主题色
+	local FX_COLORS = {
+		["代码雨"] = Color3.fromRGB(60, 220, 120),
+		["下雨"] = Color3.fromRGB(90, 170, 255),
+		["花瓣"] = Color3.fromRGB(255, 120, 180),
+		["星空"] = Color3.fromRGB(255, 210, 90),
+		["雪花"] = Color3.fromRGB(240, 245, 255),
+		["错误"] = Color3.fromRGB(255, 80, 90),
+	}
+	local FX_COUNTS = {
+		["代码雨"] = 40, ["下雨"] = 50, ["花瓣"] = 30,
+		["星空"] = 40, ["雪花"] = 45, ["错误"] = 12,
+	}
+	local RAIN_CHARS = {"0", "1", "A", "T", "#", "+"}
 
-	local function buildSnow()
-		for _, s in ipairs(snowflakes) do
-			if s.inst and s.inst.Parent then s.inst:Destroy() end
+	local fxParticles = {}
+	local miniParticles = {}
+	local currentFx = "雪花"
+
+	local function clearFxParticles()
+		for _, p in ipairs(fxParticles) do
+			if p.inst and p.inst.Parent then p.inst:Destroy() end
 		end
-		snowflakes = {}
-		for _ = 1, SNOW_COUNT do
-			local size = math.random(3, 7)
-			local flake = Instance.new("Frame")
-			flake.AnchorPoint = Vector2.new(0.5, 0.5)
-			flake.Size = UDim2.fromOffset(size, size)
-			flake.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-			flake.BackgroundTransparency = 0.15 + math.random() * 0.35
-			flake.BorderSizePixel = 0
-			flake.Position = UDim2.fromScale(math.random(), math.random())
-			flake.ZIndex = 201
-			flake.Active = false
-			flake.Parent = snowLayer
-			addCorner(flake, 999)
-			table.insert(snowflakes, {
-				inst = flake,
-				x = math.random(),
-				y = math.random(),
-				fall = 0.1 + math.random() * 0.15,
-				swayFreq = 1.2 + math.random() * 2.2,
-				swayAmp = 0.004 + math.random() * 0.018,
-				swayPhase = math.random() * math.pi * 2,
-				rot = (math.random() - 0.5) * 90,
-				rotSpeed = (math.random() - 0.5) * 60,
-			})
+		fxParticles = {}
+	end
+
+	-- 造一批粒子（全屏层和卡片预览窗共用同一套逻辑）
+	local function buildFxParticles(name, parent, count, zBase, bucket)
+		local color = FX_COLORS[name] or Color3.new(1, 1, 1)
+		for _ = 1, count do
+			local inst
+			if name == "代码雨" then
+				inst = Instance.new("TextLabel")
+				inst.BackgroundTransparency = 1
+				inst.Text = RAIN_CHARS[math.random(#RAIN_CHARS)]
+				inst.Font = Enum.Font.Code
+				inst.TextSize = math.random(10, 16)
+				inst.TextColor3 = color
+				inst.TextTransparency = 0.2 + math.random() * 0.4
+			elseif name == "错误" then
+				inst = Instance.new("Frame")
+				inst.Size = UDim2.fromOffset(math.random(40, 120), math.random(4, 8))
+				local errColors = {
+					Color3.fromRGB(255, 80, 90),
+					Color3.fromRGB(80, 220, 130),
+					Color3.fromRGB(90, 160, 255),
+				}
+				inst.BackgroundColor3 = errColors[math.random(#errColors)]
+			else
+				inst = Instance.new("Frame")
+				if name == "下雨" then
+					inst.Size = UDim2.fromOffset(2, 12)
+					inst.BackgroundColor3 = color
+					inst.BackgroundTransparency = 0.3
+				else
+					local size = math.random(3, 7)
+					inst.Size = UDim2.fromOffset(size, size)
+					inst.BackgroundColor3 = color
+					inst.BackgroundTransparency = 0.15 + math.random() * 0.35
+					addCorner(inst, 999)
+				end
+			end
+			inst.BorderSizePixel = 0
+			inst.AnchorPoint = Vector2.new(0.5, 0.5)
+			inst.Position = UDim2.fromScale(math.random(), math.random())
+			inst.ZIndex = zBase or 201
+			inst.Active = false
+			inst.Parent = parent
+
+			local p = {inst = inst, kind = name, x = math.random(), y = math.random()}
+			if name == "代码雨" then
+				p.fall = 0.25 + math.random() * 0.35
+			elseif name == "下雨" then
+				p.fall = 0.5 + math.random() * 0.4
+				p.drift = 0.04 + math.random() * 0.08
+			elseif name == "花瓣" then
+				p.fall = 0.08 + math.random() * 0.12
+				p.swayFreq = 1.2 + math.random() * 2.2
+				p.swayAmp = 0.01 + math.random() * 0.02
+				p.swayPhase = math.random() * math.pi * 2
+			elseif name == "星空" then
+				p.twFreq = 1 + math.random() * 3
+				p.twPhase = math.random() * math.pi * 2
+				p.baseT = 0.2 + math.random() * 0.5
+			elseif name == "雪花" then
+				p.fall = 0.1 + math.random() * 0.15
+				p.swayFreq = 1.2 + math.random() * 2.2
+				p.swayAmp = 0.004 + math.random() * 0.018
+				p.swayPhase = math.random() * math.pi * 2
+				p.rot = (math.random() - 0.5) * 90
+				p.rotSpeed = (math.random() - 0.5) * 60
+			elseif name == "错误" then
+				p.blinkFreq = 2 + math.random() * 6
+				p.blinkPhase = math.random() * math.pi * 2
+			end
+			table.insert(bucket, p)
 		end
 	end
 
-	local snowTweenToken = 0
-	local function setSnow(alpha, duration)
-		if not snowEnabled then return end
-		snowTweenToken = snowTweenToken + 1
-		local token = snowTweenToken
-		if alpha > 0 and not snowLayer.Visible then
-			buildSnow()
-			snowLayer.Visible = true
-			snowLayer.GroupTransparency = 1
+	-- 单个粒子每帧更新
+	local function stepParticle(p, dt)
+		local inst = p.inst
+		if not (inst and inst.Parent) then return end
+		local kind = p.kind
+		if kind == "代码雨" or kind == "下雨" then
+			p.y = p.y + p.fall * dt
+			if kind == "下雨" then
+				p.x = p.x + p.drift * dt * 0.3
+				if p.x > 1.1 then p.x = -0.1 end
+			end
+			if p.y > 1.1 then
+				p.y = -0.1
+				p.x = math.random()
+			end
+			inst.Position = UDim2.fromScale(p.x, p.y)
+		elseif kind == "花瓣" or kind == "雪花" then
+			p.y = p.y + p.fall * dt
+			p.swayPhase = p.swayPhase + p.swayFreq * dt
+			if p.y > 1.15 then
+				p.y = -0.15
+				p.x = math.random()
+				p.swayPhase = math.random() * math.pi * 2
+			end
+			inst.Position = UDim2.fromScale(p.x + math.sin(p.swayPhase) * p.swayAmp, p.y)
+			if p.rotSpeed then
+				p.rot = p.rot + p.rotSpeed * dt
+				inst.Rotation = p.rot
+			end
+		elseif kind == "星空" then
+			p.twPhase = p.twPhase + p.twFreq * dt
+			inst.BackgroundTransparency = math.clamp(p.baseT + (math.sin(p.twPhase) * 0.5 + 0.5) * 0.7, 0, 1)
+			-- 偶尔来一颗流星
+			if not p.meteor and math.random() < dt * 0.12 then
+				p.meteor = 0.5
+				p.mx = 0.5 + math.random() * 0.5
+				p.my = 0.25 + math.random() * 0.3
+			end
+			if p.meteor then
+				p.meteor = p.meteor - dt
+				p.x = p.x + p.mx * dt
+				p.y = p.y + p.my * dt
+				if p.x > 1.05 or p.y > 1.05 then
+					p.x = math.random() * 0.5
+					p.y = math.random() * 0.4
+					p.meteor = nil
+				end
+				inst.Position = UDim2.fromScale(p.x, p.y)
+			end
+		elseif kind == "错误" then
+			p.blinkPhase = p.blinkPhase + p.blinkFreq * dt
+			inst.BackgroundTransparency = (math.sin(p.blinkPhase) > 0.2) and 0.1 or 0.95
 		end
-		local tw = TweenService:Create(snowLayer,
+	end
+
+	connect(RunService.RenderStepped, function(dt)
+		if fxLayer.Visible then
+			for _, p in ipairs(fxParticles) do
+				stepParticle(p, dt)
+			end
+		end
+		for _, p in ipairs(miniParticles) do
+			stepParticle(p, dt)
+		end
+	end)
+
+	local fxTweenToken = 0
+	local function setFx(alpha, duration)
+		if alpha > 0 and currentFx == "关闭" then return end
+		fxTweenToken = fxTweenToken + 1
+		local token = fxTweenToken
+		if alpha > 0 and not fxLayer.Visible then
+			clearFxParticles()
+			buildFxParticles(currentFx, fxLayer, FX_COUNTS[currentFx] or 30, 201, fxParticles)
+			fxLayer.Visible = true
+			fxLayer.GroupTransparency = 1
+		end
+		local tw = TweenService:Create(fxLayer,
 			TweenInfo.new(duration or 0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 			{GroupTransparency = 1 - alpha})
 		tw:Play()
 		tw.Completed:Connect(function()
-			if token ~= snowTweenToken then return end
+			if token ~= fxTweenToken then return end
 			if alpha <= 0 then
-				snowLayer.Visible = false
-				for _, s in ipairs(snowflakes) do
-					if s.inst and s.inst.Parent then s.inst:Destroy() end
-				end
-				snowflakes = {}
+				fxLayer.Visible = false
+				clearFxParticles()
 			end
 		end)
 	end
 
-	-- 雪花每帧飘落：下落 + 左右摆动 + 缓慢旋转
-	connect(RunService.RenderStepped, function(dt)
-		if not snowLayer.Visible then return end
-		for _, s in ipairs(snowflakes) do
-			if s.inst and s.inst.Parent then
-				s.y = s.y + s.fall * dt
-				s.swayPhase = s.swayPhase + s.swayFreq * dt
-				if s.y > 1.15 then
-					s.y = -0.15
-					s.x = math.random()
-					s.swayPhase = math.random() * math.pi * 2
-				end
-				local sx = s.x + math.sin(s.swayPhase) * s.swayAmp
-				s.rot = s.rot + s.rotSpeed * dt
-				s.inst.Position = UDim2.fromScale(sx, s.y)
-				s.inst.Rotation = s.rot
-			end
+	-- 特效页点卡片时调用：切换全屏特效
+	local fxChangedCallback = nil
+	local function switchFx(name)
+		currentFx = name
+		fxTweenToken = fxTweenToken + 1
+		local token = fxTweenToken
+		if name ~= "关闭" and Root.Visible then
+			clearFxParticles()
+			buildFxParticles(name, fxLayer, FX_COUNTS[name] or 30, 201, fxParticles)
+			fxLayer.Visible = true
+			fxLayer.GroupTransparency = 1
+			TweenService:Create(fxLayer, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{GroupTransparency = 0}):Play()
+		else
+			local tw = TweenService:Create(fxLayer, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{GroupTransparency = 1})
+			tw:Play()
+			tw.Completed:Connect(function()
+				if token ~= fxTweenToken then return end
+				fxLayer.Visible = false
+				clearFxParticles()
+			end)
 		end
-	end)
+		if fxChangedCallback then fxChangedCallback(name) end
+	end
 
 	-- ==================== 点击音效 ====================
 	local sound1 = Instance.new("Sound")
@@ -502,7 +636,7 @@ local buildOk, buildErr = pcall(function()
 	end)
 
 	-- ==================== 左侧菜单 ====================
-	local tabs = {"主面板", "按钮", "滑块", "下拉式", "输入框", "标签", "按键绑定", "通知", "设置"}
+	local tabs = {"主面板", "按钮", "滑块", "下拉式", "输入框", "标签", "按键绑定", "通知", "特效", "设置"}
 
 	local menuCol = Instance.new("Frame")
 	menuCol.BackgroundTransparency = 1
@@ -1171,7 +1305,7 @@ local buildOk, buildErr = pcall(function()
 			ws.Parent = body
 		end
 		local card2, body2 = section(page, 80, "概览")
-		local chips = {"界面元素 120+", "页面 9", "版本 v14"}
+		local chips = {"界面元素 120+", "页面 10", "版本 v14"}
 		for i, c in ipairs(chips) do
 			local chip = Instance.new("Frame")
 			chip.BackgroundColor3 = C.panel
@@ -1329,16 +1463,129 @@ local buildOk, buildErr = pcall(function()
 		d.TextXAlignment = Enum.TextXAlignment.Left
 		d.Parent = body2
 
-		-- 9 设置
+		-- 9 特效
 		local page = makePage(9)
+		local card, body = section(page, 470, "选择界面效果")
+		local effectDefs = {
+			{"关闭", Color3.fromRGB(150, 155, 165)},
+			{"代码雨", Color3.fromRGB(60, 220, 120)},
+			{"下雨", Color3.fromRGB(90, 170, 255)},
+			{"花瓣", Color3.fromRGB(255, 120, 180)},
+			{"星空", Color3.fromRGB(255, 210, 90)},
+			{"雪花", Color3.fromRGB(240, 245, 255)},
+			{"错误", Color3.fromRGB(255, 80, 90)},
+		}
+		local fxCardStrokes = {}
+		for i, def in ipairs(effectDefs) do
+			local col = (i - 1) % 3
+			local row = math.floor((i - 1) / 3)
+			local ecard = Instance.new("TextButton")
+			ecard.Text = ""
+			ecard.AutoButtonColor = false
+			ecard.BackgroundColor3 = C.panel
+			ecard.BackgroundTransparency = 0.35
+			ecard.BorderSizePixel = 0
+			ecard.Size = UDim2.new(1/3, -8, 0, 130)
+			ecard.Position = UDim2.new(col / 3, 4, 0, row * 140)
+			ecard.Parent = body
+			addCorner(ecard, 12)
+			local estroke = Instance.new("UIStroke")
+			estroke.Color = C.divider
+			estroke.Thickness = 1
+			estroke.Parent = ecard
+			fxCardStrokes[def[1]] = estroke
+
+			-- 预览小窗：动画直接在框里跑
+			local preview = Instance.new("Frame")
+			preview.BackgroundColor3 = Color3.fromRGB(18, 22, 32)
+			preview.BorderSizePixel = 0
+			preview.ClipsDescendants = true
+			preview.Size = UDim2.new(1, -16, 0, 78)
+			preview.Position = UDim2.new(0, 8, 0, 8)
+			preview.Active = false
+			preview.Parent = ecard
+			addCorner(preview, 8)
+
+			if def[1] == "关闭" then
+				for k = 1, 3 do
+					dot = Instance.new("Frame")
+					dot.BackgroundColor3 = Color3.fromRGB(110, 115, 125)
+					dot.BorderSizePixel = 0
+					dot.Size = UDim2.fromOffset(4, 4)
+					dot.AnchorPoint = Vector2.new(0.5, 0.5)
+					dot.Position = UDim2.new(0.2 + k * 0.2, 0, 0.5, 0)
+					dot.Parent = preview
+					addCorner(dot, 999)
+				end
+			else
+				local counts = {["代码雨"] = 8, ["下雨"] = 10, ["花瓣"] = 6, ["星空"] = 8, ["雪花"] = 9, ["错误"] = 4}
+				buildFxParticles(def[1], preview, counts[def[1]] or 6, 1, miniParticles)
+			end
+
+			local nl = Instance.new("TextLabel")
+			nl.BackgroundTransparency = 1
+			nl.Text = def[1]
+			nl.Font = Enum.Font.GothamBold
+			nl.TextSize = 12
+			nl.TextColor3 = C.text
+			nl.Position = UDim2.new(0, 10, 1, -26)
+			nl.Size = UDim2.new(1, -20, 0, 18)
+			nl.TextXAlignment = Enum.TextXAlignment.Left
+			nl.Parent = ecard
+			local dot2 = Instance.new("Frame")
+			dot2.BackgroundColor3 = def[2]
+			dot2.BorderSizePixel = 0
+			dot2.Size = UDim2.fromOffset(6, 6)
+			dot2.AnchorPoint = Vector2.new(0.5, 0.5)
+			dot2.Position = UDim2.new(1, -16, 1, -21)
+			dot2.Parent = ecard
+			addCorner(dot2, 999)
+
+			connect(ecard.MouseButton1Down, function()
+				switchFx(def[1])
+			end)
+		end
+
+		-- 选中态描边刷新
+		local function refreshFxStrokes(selected)
+			for name, st in pairs(fxCardStrokes) do
+				if name == selected then
+					st.Color = FX_COLORS[name] or Color3.fromRGB(150, 155, 165)
+					st.Thickness = 2.5
+				else
+					st.Color = C.divider
+					st.Thickness = 1
+				end
+			end
+		end
+		fxChangedCallback = refreshFxStrokes
+		refreshFxStrokes(currentFx)
+
+		local card2, body2 = section(page, 70, "说明")
+		local d = Instance.new("TextLabel")
+		d.BackgroundTransparency = 1
+		d.Text = "点卡片切换特效，选中的全屏播放，预览窗里就是实际效果。"
+		d.Font = Enum.Font.Gotham
+		d.TextSize = 12
+		d.TextColor3 = C.dim
+		d.Size = UDim2.new(1, 0, 1, 0)
+		d.TextXAlignment = Enum.TextXAlignment.Left
+		d.Parent = body2
+
+		-- 10 设置
+		local page = makePage(10)
 		local card, body = section(page, 120, "常规")
 		toggle(body, "示例开关", true)
-		toggle(body, "雪花效果", true, function(s)
-			snowEnabled = s
-			if not s then
-				setSnow(0, 0.3)
-			end
-		end)
+		local fxHint = Instance.new("TextLabel")
+		fxHint.BackgroundTransparency = 1
+		fxHint.Text = "界面特效在「特效」页设置"
+		fxHint.Font = Enum.Font.Gotham
+		fxHint.TextSize = 12
+		fxHint.TextColor3 = C.dim
+		fxHint.Position = UDim2.new(0, 0, 0, 40)
+		fxHint.Size = UDim2.new(1, 0, 0, 18)
+		fxHint.TextXAlignment = Enum.TextXAlignment.Left
+		fxHint.Parent = body
 		local card2, body2 = section(page, 90, "关于")
 		local a1 = Instance.new("TextLabel")
 		a1.BackgroundTransparency = 1
@@ -1444,11 +1691,11 @@ local buildOk, buildErr = pcall(function()
 			BlurFX.Enabled = true
 			blurTweenIn:Play()
 			fab.Visible = false
-			setSnow(1, 0.5)
+			setFx(1, 0.5)
 		else
 			blurTweenOut:Play()
 			fab.Visible = true
-			setSnow(0, 0.5)
+			setFx(0, 0.5)
 			task.delay(DUR.blur, function()
 				if not visible then
 					Root.Visible = false
