@@ -629,6 +629,107 @@ function ATLib.CreateWindow(cfg)
 			}
 		end
 
+
+		function tabObj:Dropdown(t)
+			t = t or {}
+			local options = t.Options or {}
+			local card = newCard()
+			addTitle(card, t.Title)
+
+			local current = t.Default or (options[1] and tostring(options[1]) or "")
+			local selBtn = make("TextButton", {
+				Position = UDim2.new(0, 0, 0, 22),
+				Size = UDim2.new(1, 0, 0, 30),
+				BackgroundColor3 = Theme.Glass,
+				BackgroundTransparency = 0.2,
+				Text = current .. "  ▾",
+				TextSize = 13,
+				Font = Theme.Font,
+				TextColor3 = Theme.Text,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				AutoButtonColor = false,
+				Parent = card,
+			})
+			round(selBtn, 9)
+			make("UIPadding", { PaddingLeft = UDim.new(0, 8), Parent = selBtn })
+
+			local list = make("Frame", {
+				Position = UDim2.new(0, 0, 0, 56),
+				Size = UDim2.new(1, 0, 0, 0),
+				BackgroundTransparency = 1,
+				Visible = false,
+				Parent = card,
+			})
+			make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
+
+			local expanded = false
+			for i, opt in ipairs(options) do
+				local ob = make("TextButton", {
+					Size = UDim2.new(1, 0, 0, 26),
+					BackgroundColor3 = Theme.Glass,
+					BackgroundTransparency = 0.25,
+					Text = tostring(opt),
+					TextSize = 12,
+					Font = Theme.Font,
+					TextColor3 = Theme.Text,
+					AutoButtonColor = false,
+					LayoutOrder = i,
+					Parent = list,
+				})
+				round(ob, 8)
+				ob.MouseButton1Down:Connect(function()
+					playClick()
+					current = tostring(opt)
+					selBtn.Text = current .. "  ▾"
+					expanded = false
+					list.Visible = false
+					if t.Callback then
+						t.Callback(current)
+					end
+				end)
+			end
+
+			selBtn.MouseButton1Down:Connect(function()
+				playClick()
+				expanded = not expanded
+				list.Visible = expanded
+			end)
+
+			return { Get = function() return current end }
+		end
+
+		function tabObj:Input(t)
+			t = t or {}
+			local card = newCard()
+			addTitle(card, t.Title)
+
+			local box = make("TextBox", {
+				Position = UDim2.new(0, 0, 0, 22),
+				Size = UDim2.new(1, 0, 0, 30),
+				BackgroundColor3 = Theme.Glass,
+				BackgroundTransparency = 0.2,
+				Text = "",
+				PlaceholderText = t.Placeholder or "输入…",
+				PlaceholderColor3 = Theme.SubText,
+				TextSize = 13,
+				Font = Theme.Font,
+				TextColor3 = Theme.Text,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				ClearTextOnFocus = false,
+				Parent = card,
+			})
+			round(box, 9)
+			make("UIPadding", { PaddingLeft = UDim.new(0, 8), Parent = box })
+
+			box.FocusLost:Connect(function(enterPressed)
+				if enterPressed and t.Callback then
+					t.Callback(box.Text)
+				end
+			end)
+
+			return { Get = function() return box.Text end }
+		end
+
 		return tabObj
 	end
 
@@ -710,83 +811,185 @@ function ATLib.CreateWindow(cfg)
 end
 
 -- ══════════════════════════════════════════════
--- 演示界面：TX自动翻译器（纯展示，无真实功能）
+-- 演示界面：AT 脚本主界面（纯展示，无真实功能）
 -- ══════════════════════════════════════════════
 
 local Window = ATLib.CreateWindow({
-	Title = "TX自动翻译器",
-	Author = "轩本 V2.2",
-	Folder = "TX-HUB",
-	OpenTitle = "打开",
-	OpenIcon = "🌐",
+	Title = "AT脚本",
+	Author = "AT SCRIPT · v14",
+	Folder = "AT-HUB",
+	OpenTitle = "AT",
+	OpenIcon = "⚡",
 	Size = UDim2.fromOffset(560, 380),
 })
 
-local Tab = Window:Tab({ Title = "自动翻译", Icon = "🌐" })
+-- ── 主面板 ──
+local mainTab = Window:Tab({ Title = "主面板", Icon = "🏠" })
+mainTab:Section({ Title = "欢迎使用 AT 脚本 · 本界面为纯展示外壳，所有开关按钮只改界面本身" })
 
-Tab:Section({ Title = "注意:请先加载此脚本开启翻译 再加你需要翻译的脚本" })
-Tab:Section({ Title = "小部分特效UI无法翻译" })
-Tab:Section({ Title = "如果出现无法翻译情况请尝试切换加速器及加速器路线\n保证IP干净即可翻译" })
+local status = mainTab:Paragraph({
+	Title = "运行状态",
+	Desc = "版本: v14\n状态: 待机\n模式: 纯界面外壳",
+})
 
-Tab:Button({
-	Title = "缓存同步",
-	Desc = "如果翻译卡住请尝试点击此按键",
+mainTab:Button({
+	Title = "一键开始",
+	Desc = "演示按钮：点击只弹提示",
 	Callback = function()
-		Window:Notify({ Title = "缓存已同步", Content = "翻译数据已同步。", Duration = 3 })
+		Window:Notify({ Title = "已开始", Content = "演示：本界面无真实功能", Duration = 3 })
+		status:SetDesc("版本: v14\n状态: 运行中（演示）\n模式: 纯界面外壳")
 	end,
 })
 
-local progress = Tab:Paragraph({ Title = "翻译进度", Desc = "待翻译: 0 条\n已翻译: 0 条" })
-
-Tab:Toggle({
-	Title = "启用自动翻译",
-	Value = false,
-	Callback = function(state)
-		if state then
-			Window:Notify({ Title = "自动翻译已开启", Duration = 3 })
-		else
-			Window:Notify({ Title = "自动翻译已停止", Content = "本次已翻译 0 条", Duration = 5 })
-		end
-		progress:SetDesc("待翻译: 0 条\n已翻译: 0 条")
+mainTab:Button({
+	Title = "全部停止",
+	Callback = function()
+		Window:Notify({ Title = "已停止", Content = "演示：本次运行 0 秒", Duration = 3 })
+		status:SetDesc("版本: v14\n状态: 待机\n模式: 纯界面外壳")
 	end,
 })
 
-Tab:Toggle({
-	Title = "按行翻译",
-	Desc = "推荐开启 新按本 更加稳定速度更快",
-	Value = true,
+mainTab:Button({
+	Title = "刷新数据",
+	Callback = function()
+		Window:Notify({ Title = "数据已刷新", Duration = 2 })
+	end,
+})
+
+mainTab:Toggle({ Title = "自动瞄准", Desc = "纯展示开关", Value = false, Callback = function() end })
+mainTab:Toggle({ Title = "透视框", Desc = "纯展示开关", Value = false, Callback = function() end })
+mainTab:Toggle({ Title = "飞行", Desc = "纯展示开关", Value = false, Callback = function() end })
+
+-- ── 按钮页 ──
+local btnTab = Window:Tab({ Title = "按钮", Icon = "🔘" })
+btnTab:Section({ Title = "按钮样式展示：点击只弹通知" })
+btnTab:Button({
+	Title = "普通按钮",
+	Desc = "带说明文字的按钮",
+	Callback = function()
+		Window:Notify({ Title = "按钮触发", Content = "普通按钮被点击", Duration = 2 })
+	end,
+})
+btnTab:Button({
+	Title = "主要操作",
+	Desc = "常用的高频操作位",
+	Callback = function()
+		Window:Notify({ Title = "主要操作", Content = "已执行（演示）", Duration = 2 })
+	end,
+})
+btnTab:Button({
+	Title = "危险操作",
+	Desc = "确认类操作的样式",
+	Callback = function()
+		Window:Notify({ Title = "危险操作", Content = "已忽略（演示）", Duration = 2 })
+	end,
+})
+
+-- ── 滑块页 ──
+local sliderTab = Window:Tab({ Title = "滑块", Icon = "🎚" })
+sliderTab:Section({ Title = "滑块样式展示：只改界面数值" })
+sliderTab:Slider({ Title = "界面透明度", Value = { Default = 80, Min = 10, Max = 100 }, Callback = function() end })
+sliderTab:Slider({ Title = "动画速度", Value = { Default = 3, Min = 1, Max = 5 }, Callback = function() end })
+sliderTab:Slider({ Title = "音效音量", Value = { Default = 45, Min = 0, Max = 100 }, Callback = function() end })
+
+-- ── 下拉式页 ──
+local ddTab = Window:Tab({ Title = "下拉式", Icon = "📂" })
+ddTab:Section({ Title = "下拉选择样式展示" })
+ddTab:Dropdown({
+	Title = "主题风格",
+	Options = { "液态玻璃", "深空", "暖白" },
+	Default = "液态玻璃",
+	Callback = function() end,
+})
+ddTab:Dropdown({
+	Title = "语言",
+	Options = { "简体中文", "English", "日本語" },
+	Default = "简体中文",
 	Callback = function() end,
 })
 
-Tab:Slider({
-	Title = "翻译速度",
-	Value = { Default = 2, Min = 1, Max = 5 },
-	Callback = function() end,
-})
+-- ── 输入框页 ──
+local inputTab = Window:Tab({ Title = "输入框", Icon = "⌨" })
+inputTab:Section({ Title = "输入框样式展示：内容只留在界面内" })
+inputTab:Input({ Title = "昵称", Placeholder = "输入昵称…", Callback = function() end })
+inputTab:Input({ Title = "备注", Placeholder = "输入备注…", Callback = function() end })
 
-Tab:Button({
-	Title = "保存缓存到本地",
-	Desc = "下次翻译相同文本不用再请求API直接从本地匹配翻译",
+-- ── 标签页 ──
+local labelTab = Window:Tab({ Title = "标签", Icon = "🏷" })
+labelTab:Section({ Title = "使用提示" })
+labelTab:Section({ Title = "本界面为纯 UI 外壳，所有控件只改界面本身" })
+labelTab:Section({ Title = "加载后点屏幕边的 AT 按钮开合窗口" })
+labelTab:Section({ Title = "AT 按钮可以按住拖到顺手的位置" })
+
+-- ── 按键绑定页 ──
+local keyTab = Window:Tab({ Title = "按键绑定", Icon = "🎮" })
+keyTab:Section({ Title = "绑定展示：只显示按键名，不监听键盘" })
+keyTab:Button({
+	Title = "开合界面：RightShift",
+	Desc = "点击更换（演示）",
 	Callback = function()
-		Window:Notify({ Title = "缓存已保存", Content = "已写入 0 条翻译记录", Duration = 5 })
+		Window:Notify({ Title = "按键绑定", Content = "演示：不监听键盘", Duration = 2 })
+	end,
+})
+keyTab:Button({
+	Title = "特效开关：F",
+	Desc = "点击更换（演示）",
+	Callback = function()
+		Window:Notify({ Title = "按键绑定", Content = "演示：不监听键盘", Duration = 2 })
 	end,
 })
 
-Tab:Button({
-	Title = "清除本地缓存",
+-- ── 通知页 ──
+local notifyTab = Window:Tab({ Title = "通知", Icon = "🔔" })
+notifyTab:Section({ Title = "通知样式展示" })
+notifyTab:Button({
+	Title = "普通通知",
 	Callback = function()
-		Window:Notify({ Title = "缓存已清除", Content = "已清除 0 条翻译记录", Duration = 6 })
-		progress:SetDesc("待翻译: 0 条\n已翻译: 0 条")
+		Window:Notify({ Title = "普通通知", Content = "这是一条普通通知", Duration = 3 })
+	end,
+})
+notifyTab:Button({
+	Title = "带内容通知",
+	Callback = function()
+		Window:Notify({ Title = "带内容通知", Content = "标题下面可以带一段说明文字", Duration = 4 })
+	end,
+})
+notifyTab:Button({
+	Title = "长时通知",
+	Callback = function()
+		Window:Notify({ Title = "长时通知", Content = "这条会停留 6 秒", Duration = 6 })
 	end,
 })
 
-Tab:Button({
-	Title = "官方群聊",
-	Desc = "点击复制",
-	Callback = function()
-		Window:Notify({ Title = "群号已复制", Content = "官方群: 766691084", Duration = 3 })
-	end,
-})
+-- ── 特效页 ──
+local fxTab = Window:Tab({ Title = "特效", Icon = "✨" })
+fxTab:Section({ Title = "特效卡展示：选中卡描边变主题色" })
+
+local fxNames = { "关闭", "代码雨", "下雨", "花瓣", "星空", "雪花", "错误" }
+local selectedStroke = nil
+for _, fxName in ipairs(fxNames) do
+	local card = fxTab:Button({
+		Title = fxName,
+		Desc = "点击选中（演示：不做全屏特效）",
+		Callback = function()
+			if selectedStroke then
+				selectedStroke.Color = Theme.Line
+			end
+			selectedStroke = card:FindFirstChildOfClass("UIStroke")
+			if selectedStroke then
+				selectedStroke.Color = Theme.On
+			end
+			Window:Notify({ Title = "特效: " .. fxName, Content = "演示：仅界面提示", Duration = 2 })
+		end,
+	})
+end
+
+-- ── 设置页 ──
+local setTab = Window:Tab({ Title = "设置", Icon = "⚙" })
+setTab:Section({ Title = "界面设置" })
+setTab:Toggle({ Title = "雪花特效", Value = true, Callback = function() end })
+setTab:Toggle({ Title = "点击音效", Value = true, Callback = function() end })
+setTab:Toggle({ Title = "流动描边", Value = true, Callback = function() end })
 
 Window:SelectTab(1)
 
