@@ -881,45 +881,90 @@ end
 ----------------------------------------------------------------
 -- Pages · 特效
 ----------------------------------------------------------------
-local function PagesEffects()
-	local page = Win.addPage("特效", 3)
+----------------------------------------------------------------
+-- FX · 粒子引擎（供设置页特效面板调用）
+----------------------------------------------------------------
+local FX_STATE = { current = nil }
+local FX_DEFS = {
+	{ key = "coderain", name = "代码雨", color = { 80, 255, 120 } },
+	{ key = "rain",     name = "下雨",   color = { 170, 200, 255 } },
+	{ key = "petal",    name = "花瓣",   color = { 255, 160, 200 } },
+	{ key = "star",     name = "星空",   color = { 255, 255, 200 } },
+	{ key = "snow",     name = "雪花",   color = { 255, 255, 255 } },
+	{ key = "wave",     name = "暗波",   color = { 130, 130, 255 } },
+}
 
-	local fx = { rain = false, snow = false, firefly = false }
-
-	local function spawnParticle(kind)
+local function fxSpawn(def)
+	local kind = def.key
+	local col = Color3.fromRGB(def.color[1], def.color[2], def.color[3])
+	if kind == "star" then
 		local p = new("Frame", {
-			Size = UDim2.fromOffset(kind == "rain" and 2 or 4, kind == "rain" and 10 or 4),
-			Position = UDim2.new(math.random(), 0, -0.05, 0),
-			BackgroundColor3 = kind == "firefly" and Color3.fromRGB(255, 230, 130) or CONF.txtMain,
-			BackgroundTransparency = kind == "firefly" and 0.3 or 0.6, BorderSizePixel = 0,
+			Position = UDim2.new(math.random(), 0, math.random(10, 80) / 100, 0),
+			Size = UDim2.fromOffset(3, 3),
+			BackgroundColor3 = col, BackgroundTransparency = 0.2, BorderSizePixel = 0,
 		}, rootGui)
-		if kind ~= "rain" then corner(p, 4) end
-		local dur = kind == "rain" and math.random(6, 9) / 10 or math.random(25, 40) / 10
-		local drift = kind == "snow" and math.random(-40, 40) or (kind == "firefly" and math.random(-80, 80) or 0)
+		corner(p, 2)
+		tween(p, math.random(15, 30) / 10, CONF.easeIn, CONF.dirIn, { BackgroundTransparency = 1 })
+		task.delay(3, function() p:Destroy() end)
+		return
+	end
+	if kind == "wave" then
+		local p = new("Frame", {
+			Position = UDim2.new(math.random(-10, 10) / 100, 0, 1, 0),
+			Size = UDim2.fromOffset(math.random(30, 80), 2),
+			BackgroundColor3 = col, BackgroundTransparency = 0.5, BorderSizePixel = 0,
+		}, rootGui)
+		local dur = math.random(20, 35) / 10
 		tween(p, dur, CONF.easeIn, CONF.dirIn, {
-			Position = UDim2.new(math.clamp(p.Position.X.Scale + drift / 1000, 0, 1), 0, 1.05, 0),
+			Position = UDim2.new(p.Position.X.Scale, 0, -0.05, 0),
 		})
 		task.delay(dur, function() p:Destroy() end)
+		return
 	end
+	local falling = (kind == "coderain" or kind == "rain")
+	local p = new("Frame", {
+		Size = UDim2.fromOffset(falling and 2 or 4, falling and math.random(8, 14) or 4),
+		Position = UDim2.new(math.random(), 0, -0.05, 0),
+		BackgroundColor3 = col,
+		BackgroundTransparency = kind == "snow" and 0.4 or 0.55, BorderSizePixel = 0,
+	}, rootGui)
+	if not falling then corner(p, 4) end
+	local dur = falling and math.random(5, 8) / 10 or math.random(25, 40) / 10
+	local drift = (kind == "snow" or kind == "petal") and math.random(-40, 40) or 0
+	tween(p, dur, CONF.easeIn, CONF.dirIn, {
+		Position = UDim2.new(math.clamp(p.Position.X.Scale + drift / 1000, 0, 1), 0, 1.05, 0),
+	})
+	task.delay(dur, function() p:Destroy() end)
+end
 
-	task.spawn(function()
-		while rootGui.Parent do
-			if fx.rain then spawnParticle("rain") end
-			if fx.snow then spawnParticle("snow") end
-			if fx.firefly then spawnParticle("firefly") end
-			task.wait(0.12)
+task.spawn(function()
+	while rootGui.Parent do
+		if FX_STATE.current then fxSpawn(FX_STATE.current) end
+		task.wait(0.12)
+	end
+end)
+
+-- 迷你预览：在深色小窗里画出该效果的静态示意
+local function fxPreview(def, host)
+	for _, c in ipairs(host:GetChildren()) do
+		if c:IsA("Frame") then c:Destroy() end
+	end
+	local col = Color3.fromRGB(def.color[1], def.color[2], def.color[3])
+	math.randomseed(#def.key * 13 + 7)
+	for i = 1, 8 do
+		local dot = new("Frame", {
+			Position = UDim2.new(math.random(8, 80) / 100, 0, math.random(10, 70) / 100, 0),
+			BackgroundColor3 = col, BackgroundTransparency = math.random(1, 5) / 10,
+			BorderSizePixel = 0,
+		}, host)
+		if def.key == "coderain" or def.key == "rain" then
+			dot.Size = UDim2.fromOffset(2, math.random(6, 14))
+		elseif def.key == "wave" then
+			dot.Size = UDim2.fromOffset(math.random(20, 50), 2)
+		else
+			dot.Size = UDim2.fromOffset(math.random(3, 5), math.random(3, 5))
+			corner(dot, 3)
 		end
-	end)
-
-	local defs = {
-		{ key = "rain",    name = "雨天特效" },
-		{ key = "snow",    name = "雪花特效" },
-		{ key = "firefly", name = "萤火虫粒子" },
-	}
-	for i, d in ipairs(defs) do
-		local row = makeRow(page, i, d.name)
-		makeSwitch(row, false, function(on) fx[d.key] = on end)
-		pinRight(row)
 	end
 end
 
@@ -938,13 +983,13 @@ local function PagesSettings()
 	local segHost = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0) }, seg)
 	layout(segHost, 0, Enum.FillDirection.Horizontal)
 	local segMark = new("Frame", {
-		Size = UDim2.new(1/3, 0, 1, 0), BackgroundColor3 = CONF.txtMain,
+		Size = UDim2.new(1/4, 0, 1, 0), BackgroundColor3 = CONF.txtMain,
 		BackgroundTransparency = 0.85, BorderSizePixel = 0,
 	}, segHost)
 	corner(segMark, 10)
 
 	local segBodies = {}
-	for i = 1, 3 do
+	for i = 1, 4 do
 		segBodies[i] = new("Frame", {
 			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundTransparency = 1, Visible = (i == 1), LayoutOrder = i,
@@ -952,16 +997,16 @@ local function PagesSettings()
 		layout(segBodies[i], 8)
 	end
 
-	local segNames = { "界面", "主题", "关于" }
+	local segNames = { "界面", "主题", "特效", "关于" }
 	for i, nm in ipairs(segNames) do
 		local b = new("TextButton", {
-			Size = UDim2.new(1/3, 0, 1, 0), BackgroundTransparency = 1,
+			Size = UDim2.new(1/4, 0, 1, 0), BackgroundTransparency = 1,
 			Text = nm, TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13,
 			LayoutOrder = i,
 		}, segHost)
 		b.MouseButton1Click:Connect(function()
 			tween(segMark, 0.28, CONF.easeOut, CONF.dirOut, {
-				Position = UDim2.new((i - 1) / 3, 0, 0, 0),
+				Position = UDim2.new((i - 1) / 4, 0, 0, 0),
 			})
 			for j = 1, 3 do
 				if segBodies[j] then segBodies[j].Visible = (j == i) end
@@ -1063,8 +1108,55 @@ local function PagesSettings()
 		end)
 	end
 
+	-- 特效页：效果卡片网格（带迷你预览，点击即选）
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1,
+		Text = "选择界面效果", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 0,
+	}, segBodies[3])
+
+	local fxGrid = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1, LayoutOrder = 1,
+	}, segBodies[3])
+	new("UIGridLayout", {
+		CellSize = UDim2.new(1/3, -8, 0, 96), CellPadding = UDim2.new(0, 8, 0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, fxGrid)
+
+	for fi, def in ipairs(FX_DEFS) do
+		local fxCard = new("TextButton", {
+			BackgroundColor3 = CONF.card, Text = "", AutoButtonColor = false,
+			BorderSizePixel = 0, LayoutOrder = fi,
+		}, fxGrid)
+		corner(fxCard, 12)
+		local fxStroke = new("UIStroke", { Color = CONF.stroke, Thickness = 1.2, Transparency = 0.4 }, fxCard)
+		local preview = new("Frame", {
+			Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 52),
+			BackgroundColor3 = Color3.fromRGB(16, 16, 16), BorderSizePixel = 0,
+		}, fxCard)
+		corner(preview, 8)
+		fxPreview(def, preview)
+		new("TextLabel", {
+			Position = UDim2.fromOffset(8, 66), Size = UDim2.new(1, -16, 0, 18),
+			BackgroundTransparency = 1, Text = def.name,
+			TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, fxCard)
+		fxCard.MouseButton1Click:Connect(function()
+			FX_STATE.current = def
+			for _, other in ipairs(fxGrid:GetChildren()) do
+				if other:IsA("TextButton") and other:FindFirstChildOfClass("UIStroke") then
+					other:FindFirstChildOfClass("UIStroke").Color = CONF.stroke
+				end
+			end
+			fxStroke.Color = CONF.accent
+			Notify.show("特效设置", "已选择「" .. def.name .. "」")
+		end)
+	end
+
 	-- 关于页
-	makeRow(segBodies[3], 1, "AT Hub v42", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v42", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -1698,6 +1790,25 @@ local function PagesMarket()
 			}),
 			Rotation = 120,
 		}, card)
+		local barHost = new("Frame", {
+			Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 10),
+			BackgroundTransparency = 1, ZIndex = 3,
+		}, card)
+		layout(barHost, 3, Enum.FillDirection.Horizontal)
+		local packCols = {
+			{ pack.dark, pack.dark, pack.dark },
+			{ pack.mid, pack.mid, pack.mid },
+			{ pack.light, pack.light, pack.light },
+			pack.accent,
+		}
+		for ci, cc in ipairs(packCols) do
+			local chip = new("Frame", {
+				Size = UDim2.new(0.25, -3, 1, 0),
+				BackgroundColor3 = Color3.fromRGB(cc[1], cc[2], cc[3]),
+				BorderSizePixel = 0, LayoutOrder = ci, ZIndex = 3,
+			}, barHost)
+			corner(chip, 3)
+		end
 		new("TextLabel", {
 			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6),
 			Size = UDim2.new(1, -16, 0, 16), BackgroundTransparency = 1,
@@ -3078,7 +3189,6 @@ PagesClock()
 Win.build()
 PagesHome()
 PagesTools()
-PagesEffects()
 PagesSettings()
 Win.finishSidebar()
 
