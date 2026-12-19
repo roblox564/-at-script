@@ -11082,6 +11082,7 @@ function ATLib.CreateWindow(cfg)
 		task.defer(moveToTab, index, false)
 
 		local tabObj = {}
+		tabObj.Page = page
 
 		-- 通用卡片：终端面板（方角 + 磷光细框）
 		local function newCard(minHeight, interactive)
@@ -11566,32 +11567,402 @@ local Window = ATLib.CreateWindow({
 -- ── 主面板 ──
 local mainTab = Window:Tab({ Title = "主面板", Icon = "cam" })
 
--- 英雄卡：终端启动画面风格
-local hero = mainTab:NewCard(100)
+do -- Septus 主页：版本卡 + 状态卡 + 信息卡（收拢局部变量）
+-- ── Septus 版本卡：徽章 + 大版本号 + 状态胶囊 + 检查更新 ──
+local verCard = mainTab:NewCard(66)
+local verBadge = make("Frame", {
+	Position = UDim2.fromOffset(4, 12),
+	Size = UDim2.fromOffset(42, 42),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BackgroundTransparency = 0.92,
+	BorderSizePixel = 0,
+	Parent = verCard,
+})
+round(verBadge, 11)
 make("TextLabel", {
-	Position = UDim2.new(0, 4, 0, 12),
-	Size = UDim2.new(1, -8, 0, 26),
+	Size = UDim2.new(1, 0, 1, 0),
 	BackgroundTransparency = 1,
-	Text = "AT SCRIPT",
-	TextSize = 24,
+	Text = "AT",
+	TextSize = 15,
 	Font = Theme.FontBold,
-	TextColor3 = Theme.Accent,
-	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = hero,
+	TextColor3 = Theme.Text,
+	Parent = verBadge,
 })
 make("TextLabel", {
-	Position = UDim2.new(0, 4, 0, 44),
-	Size = UDim2.new(1, -8, 0, 0),
-	AutomaticSize = Enum.AutomaticSize.Y,
+	Position = UDim2.fromOffset(58, 11),
+	Size = UDim2.new(0, 160, 0, 14),
 	BackgroundTransparency = 1,
-	Text = "> FNAF 监控终端界面库\n> 纯界面外壳 · 仅供界面设计练习与展示\n> 背景全部代码绘制，无外部图片",
-	TextSize = 12,
+	Text = "脚本版本",
+	TextSize = 11,
 	Font = Theme.Font,
 	TextColor3 = Theme.SubText,
-	TextWrapped = true,
 	TextXAlignment = Enum.TextXAlignment.Left,
-	Parent = hero,
+	Parent = verCard,
 })
+make("TextLabel", {
+	Position = UDim2.fromOffset(58, 27),
+	Size = UDim2.new(0, 60, 0, 28),
+	BackgroundTransparency = 1,
+	Text = "v27",
+	TextSize = 22,
+	Font = Theme.FontBold,
+	TextColor3 = Theme.Text,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = verCard,
+})
+-- 状态胶囊：圆点 + 文字（检查中灰点脉冲 / 最新绿点）
+local verPill = make("Frame", {
+	Position = UDim2.fromOffset(118, 30),
+	Size = UDim2.fromOffset(96, 22),
+	BackgroundColor3 = Theme.Text,
+	BackgroundTransparency = 0.85,
+	BorderSizePixel = 0,
+	Parent = verCard,
+})
+round(verPill, 9)
+local verDot = make("Frame", {
+	Position = UDim2.fromOffset(8, 8),
+	Size = UDim2.fromOffset(6, 6),
+	BackgroundColor3 = Color3.fromRGB(96, 214, 128),
+	BorderSizePixel = 0,
+	Parent = verPill,
+})
+round(verDot, 9)
+local verPillText = make("TextLabel", {
+	Position = UDim2.fromOffset(20, 0),
+	Size = UDim2.new(1, -26, 1, 0),
+	BackgroundTransparency = 1,
+	Text = "已是最新",
+	TextSize = 11,
+	Font = Theme.Font,
+	TextColor3 = Theme.Text,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = verPill,
+})
+-- 检查更新按钮：悬停提亮 + 按压缩放回弹
+local verBtn = make("TextButton", {
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -4, 0.5, 0),
+	Size = UDim2.fromOffset(88, 30),
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BackgroundTransparency = 0.92,
+	Text = "检查更新",
+	TextSize = 11,
+	Font = Theme.Font,
+	TextColor3 = Theme.Text,
+	AutoButtonColor = false,
+	Parent = verCard,
+})
+round(verBtn, 8)
+local verBtnScale = make("UIScale", { Scale = 1 }, verBtn)
+verBtn.MouseEnter:Connect(function()
+	spring(verBtn, { BackgroundTransparency = 0.82 })
+end)
+verBtn.MouseLeave:Connect(function()
+	spring(verBtn, { BackgroundTransparency = 0.92 })
+	spring(verBtnScale, { Scale = 1 })
+end)
+verBtn.MouseButton1Down:Connect(function()
+	TweenService:Create(verBtnScale, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 0.94 }):Play()
+end)
+verBtn.MouseButton1Up:Connect(function()
+	TweenService:Create(verBtnScale, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+end)
+verBtn.MouseButton1Down:Connect(function()
+	playClick()
+	verDot.BackgroundColor3 = Color3.fromRGB(150, 150, 150)
+	verPillText.Text = "检查中…"
+	local pulse = TweenService:Create(verDot, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundTransparency = 0.75 })
+	pulse:Play()
+	task.delay(1.5, function()
+		if not verDot.Parent then
+			return
+		end
+		pulse:Cancel()
+		verDot.BackgroundTransparency = 0
+		verDot.BackgroundColor3 = Color3.fromRGB(96, 214, 128)
+		verPillText.Text = "已是最新"
+		Window:Notify({ Title = "检查更新", Content = "v27 已是最新版本", Duration = 2 })
+	end)
+end)
+
+-- ── Septus 状态卡片：FPS / 延迟 / 人数（迷你柱状图 + 均线 + 呼吸点） ──
+local statsRow = make("Frame", {
+	Size = UDim2.new(1, -8, 0, 118),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Parent = mainTab.Page,
+})
+make("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal,
+	Padding = UDim.new(0, 8),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	Parent = statsRow,
+})
+
+local graphVals = setmetatable({}, { __mode = "k" })
+local function graphCard(title, floorVal, order)
+	local card = make("Frame", {
+		Size = UDim2.new(1 / 3, -6, 1, 0),
+		BackgroundColor3 = Theme.Card,
+		BackgroundTransparency = 0.25,
+		BorderSizePixel = 0,
+		LayoutOrder = order,
+		Parent = statsRow,
+	})
+	round(card, 10)
+	local stroke = glowStroke(card, 1, 0.7)
+	card.MouseEnter:Connect(function()
+		spring(stroke, { Transparency = 0.4 })
+	end)
+	card.MouseLeave:Connect(function()
+		spring(stroke, { Transparency = 0.95 })
+	end)
+	make("TextLabel", {
+		Position = UDim2.fromOffset(12, 10),
+		Size = UDim2.new(0.5, 0, 0, 14),
+		BackgroundTransparency = 1,
+		Text = title,
+		TextSize = 11,
+		Font = Theme.Font,
+		TextColor3 = Theme.SubText,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = card,
+	})
+	local dot = make("Frame", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 13),
+		Size = UDim2.fromOffset(6, 6),
+		BackgroundColor3 = Theme.Text,
+		BorderSizePixel = 0,
+		Parent = card,
+	})
+	round(dot, 9)
+	TweenService:Create(dot, TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundTransparency = 0.8 }):Play()
+	local value = make("TextLabel", {
+		Position = UDim2.fromOffset(12, 26),
+		Size = UDim2.new(1, -24, 0, 26),
+		BackgroundTransparency = 1,
+		Text = "0",
+		TextSize = 20,
+		Font = Theme.FontBold,
+		TextColor3 = Theme.Text,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = card,
+	})
+	local holder = make("Frame", {
+		Position = UDim2.fromOffset(12, 60),
+		Size = UDim2.new(1, -24, 1, -70),
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		Parent = card,
+	})
+	make("Frame", {
+		Size = UDim2.new(1, 0, 0, 1),
+		Position = UDim2.new(0, 0, 1, -1),
+		BackgroundColor3 = Theme.Text,
+		BackgroundTransparency = 0.88,
+		BorderSizePixel = 0,
+		ZIndex = 2,
+		Parent = holder,
+	})
+	local avgLine = make("Frame", {
+		Size = UDim2.new(1, 0, 0, 1),
+		Position = UDim2.new(0, 0, 1, -8),
+		BackgroundColor3 = Theme.Text,
+		BackgroundTransparency = 0.78,
+		BorderSizePixel = 0,
+		ZIndex = 3,
+		Parent = holder,
+	})
+	local bars = {}
+	for i = 1, 15 do
+		local bar = make("Frame", {
+			AnchorPoint = Vector2.new(0, 1),
+			Size = UDim2.new(1 / 15, -4, 0.06, 0),
+			Position = UDim2.new((i - 2) / 15, 2, 1, -2),
+			BackgroundColor3 = Theme.Text,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Parent = holder,
+		})
+		round(bar, 3)
+		make("UIGradient", {
+			Rotation = 90,
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0.55) }),
+			Parent = bar,
+		})
+		bars[i] = bar
+	end
+	return { value = value, avgLine = avgLine, bars = bars, floor = floorVal }
+end
+
+local function graphPush(g, v, text)
+	g.value.Text = text
+	local bar = table.remove(g.bars, 1)
+	graphVals[bar] = v
+	g.bars[#g.bars + 1] = bar
+	local count = #g.bars
+	local sum, peak = 0, 0
+	for i = 2, count do
+		local val = graphVals[g.bars[i]] or 0
+		sum = sum + val
+		if val > peak then
+			peak = val
+		end
+	end
+	local avg = sum / (count - 1)
+	local top = math.max(g.floor, peak * 1.15)
+	TweenService:Create(g.avgLine, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Position = UDim2.new(0, 0, 1 - math.clamp(avg / top, 0.06, 1), -2),
+	}):Play()
+	for i = 1, count do
+		local b = g.bars[i]
+		local slot = i - 2
+		local h = math.clamp((graphVals[b] or 0) / top, 0.06, 1)
+		local fade = slot < 0 and 1 or 0.8 - 0.7 * (slot / 14)
+		if i == count then
+			b.Position = UDim2.new(1, 2, 1, -2)
+			b.Size = UDim2.new(1 / 15, -4, 0.06, 0)
+			b.BackgroundTransparency = 1
+		end
+		TweenService:Create(b, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Position = UDim2.new(slot / 15, 2, 1, -2),
+			Size = UDim2.new(1 / 15, -4, h, 0),
+			BackgroundTransparency = fade,
+		}):Play()
+	end
+end
+
+local fpsGraph = graphCard("FPS", 60, 1)
+local pingGraph = graphCard("延迟", 120, 2)
+local playersGraph = graphCard("人数", 8, 3)
+
+do
+	local frames = 0
+	RunService.RenderStepped:Connect(function()
+		frames = frames + 1
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local fps = frames
+			frames = 0
+			graphPush(fpsGraph, fps, tostring(fps))
+			local ping = 0
+			pcall(function()
+				ping = math.floor(Players.LocalPlayer:GetNetworkPing() * 1000)
+			end)
+			graphPush(pingGraph, ping, ping .. "ms")
+			local n = #Players:GetPlayers()
+			graphPush(playersGraph, n, tostring(n))
+		end
+	end)
+end
+
+-- ── Septus 信息卡：服务器 ID / 地图 ID（一键复制） ──
+local infoRow = make("Frame", {
+	Size = UDim2.new(1, -8, 0, 60),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Parent = mainTab.Page,
+})
+make("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal,
+	Padding = UDim.new(0, 8),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	Parent = infoRow,
+})
+local function copyCard(title, val, order)
+	local card = make("Frame", {
+		Size = UDim2.new(0.5, -4, 1, 0),
+		BackgroundColor3 = Theme.Card,
+		BackgroundTransparency = 0.25,
+		BorderSizePixel = 0,
+		LayoutOrder = order,
+		Parent = infoRow,
+	})
+	round(card, 10)
+	local stroke = glowStroke(card, 1, 0.7)
+	card.MouseEnter:Connect(function()
+		spring(stroke, { Transparency = 0.4 })
+	end)
+	card.MouseLeave:Connect(function()
+		spring(stroke, { Transparency = 0.95 })
+	end)
+	make("TextLabel", {
+		Position = UDim2.fromOffset(12, 9),
+		Size = UDim2.new(1, -100, 0, 13),
+		BackgroundTransparency = 1,
+		Text = title,
+		TextSize = 10,
+		Font = Theme.Font,
+		TextColor3 = Theme.SubText,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Parent = card,
+	})
+	make("TextLabel", {
+		Position = UDim2.fromOffset(12, 24),
+		Size = UDim2.new(1, -100, 0, 18),
+		BackgroundTransparency = 1,
+		Text = val,
+		TextSize = 13,
+		Font = Theme.FontBold,
+		TextColor3 = Theme.Text,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Parent = card,
+	})
+	local btn = make("TextButton", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -8, 0.5, 0),
+		Size = UDim2.fromOffset(64, 28),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 0.92,
+		Text = "复制",
+		TextSize = 11,
+		Font = Theme.Font,
+		TextColor3 = Theme.Text,
+		AutoButtonColor = false,
+		Parent = card,
+	})
+	round(btn, 8)
+	local btnScale = make("UIScale", { Scale = 1 }, btn)
+	btn.MouseEnter:Connect(function()
+		spring(btn, { BackgroundTransparency = 0.82 })
+	end)
+	btn.MouseLeave:Connect(function()
+		spring(btn, { BackgroundTransparency = 0.92 })
+		spring(btnScale, { Scale = 1 })
+	end)
+	btn.MouseButton1Down:Connect(function()
+		TweenService:Create(btnScale, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 0.93 }):Play()
+	end)
+	btn.MouseButton1Up:Connect(function()
+		TweenService:Create(btnScale, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end)
+	btn.MouseButton1Down:Connect(function()
+		playClick()
+		local copied = false
+		pcall(function()
+			local copy = setclipboard or toclipboard or set_clipboard
+			if copy then
+				copy(tostring(val))
+				copied = true
+			end
+		end)
+		btn.Text = copied and "已复制!" or "不可用"
+		task.delay(1.5, function()
+			if btn.Parent then
+				btn.Text = "复制"
+			end
+		end)
+	end)
+end
+copyCard("服务器 ID", game.JobId ~= "" and game.JobId or "单机 / 工作室", 1)
+copyCard("地图 ID", tostring(game.PlaceId), 2)
+end
 
 mainTab:Section({ Title = "欢迎使用 AT 脚本 · 本界面为纯展示外壳，所有开关按钮只改界面本身" })
 
