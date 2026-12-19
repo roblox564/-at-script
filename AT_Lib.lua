@@ -691,7 +691,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00060", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00061", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -701,7 +701,7 @@ local function PagesHome()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	local checkBtn = makeButton(verCard, "检查更新", function()
-		Notify.show("AT Hub", "当前已是最新版本 v1.00060")
+		Notify.show("AT Hub", "当前已是最新版本 v1.00061")
 		-- 脉冲一圈
 		task.spawn(function()
 			for _ = 1, 2 do
@@ -823,7 +823,12 @@ local function PagesHome()
 			for i = 1, 3 do
 				local s = stats[i]
 				if s and s.val.Parent then
-					s.val.Text = tostring(vals[i])
+					-- 数字变化时轻弹一下，滚动感
+					if s.val.Text ~= tostring(vals[i]) then
+						s.val.Text = tostring(vals[i])
+						s.val.Position = UDim2.fromOffset(0, 19)
+						tween(s.val, 0.25, CONF.easeBack, CONF.dirOut, { Position = UDim2.fromOffset(0, 16) })
+					end
 					local h = hist[i]
 					table.insert(h, vals[i])
 					if #h > 15 then table.remove(h, 1) end
@@ -1204,7 +1209,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00060", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00061", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -1320,6 +1325,17 @@ local function PagesMarket()
 		}, grid)
 		corner(card, 10)
 		hairline(card, 0.8)
+		-- 悬停放大 + 描边提亮
+		local cardStroke = card:FindFirstChildOfClass("UIStroke")
+		local cardScale = new("UIScale", { Scale = 1 }, card)
+		card.MouseEnter:Connect(function()
+			tween(cardScale, 0.15, CONF.easeOut, CONF.dirOut, { Scale = 1.04 })
+			if cardStroke then tween(cardStroke, 0.15, CONF.easeOut, CONF.dirOut, { Transparency = 0.1 }) end
+		end)
+		card.MouseLeave:Connect(function()
+			tween(cardScale, 0.2, CONF.easeOut, CONF.dirOut, { Scale = 1 })
+			if cardStroke then tween(cardStroke, 0.2, CONF.easeOut, CONF.dirOut, { Transparency = 0.8 }) end
+		end)
 		new("UIGradient", {
 			Color = ColorSequence.new({
 				ColorSequenceKeypoint.new(0, Color3.fromRGB(pack.dark, pack.dark, pack.dark)),
@@ -1927,5 +1943,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00060 加载完成")
+	Notify.show("AT Hub", "v1.00061 加载完成")
 end)
