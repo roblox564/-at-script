@@ -222,6 +222,12 @@ local function makeRow(parentCard, order, title, subtitle)
 		LayoutOrder = order or 0,
 	}, parentCard)
 	pad(row, 14, 8, 14, 8)
+	-- 顶部微高光：一条 1px 亮线让卡片有体积感
+	new("Frame", {
+		Size = UDim2.new(1, -8, 0, 1), Position = UDim2.new(0, 4, 0, 0),
+		BackgroundColor3 = CONF.txtMain, BackgroundTransparency = 0.88,
+		BorderSizePixel = 0, ZIndex = 2,
+	}, row)
 	local label = new("TextLabel", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, -70, 1, 0), Text = title or "",
@@ -257,6 +263,12 @@ local function makeButton(parent, text, onClick, w)
 	corner(btn, 10)
 	hoverable(btn, Color3.fromRGB(45, 45, 45), Color3.fromRGB(60, 60, 60))
 	btn.MouseButton1Click:Connect(function()
+		tween(btn, 0.08, CONF.easeIn, CONF.dirIn, { Size = UDim2.new(0, btn.Size.Width.Offset - 3, 0, btn.Size.Height.Offset - 2) })
+		task.delay(0.08, function()
+			if btn.Parent then
+				tween(btn, 0.16, CONF.easeBack, CONF.dirOut, { Size = UDim2.new(0, btn.Size.Width.Offset, 0, btn.Size.Height.Offset) })
+			end
+		end)
 		if onClick then onClick() end
 	end)
 	return btn
@@ -387,6 +399,11 @@ function Win.build()
 		Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1,
 	}, canvas)
 	pad(titleBar, 14, 0, 8, 0)
+	new("Frame", {
+		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0),
+		Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = CONF.txtMain,
+		BackgroundTransparency = 0.9, BorderSizePixel = 0,
+	}, titleBar)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 200, 1, 0),
 		Text = "AT HUB", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
@@ -441,6 +458,11 @@ function Win.build()
 	}, body)
 	pad(sideBar, 10, 10, 6, 10)
 	layout(sideBar, 4)
+	new("Frame", {
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0),
+		Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = CONF.txtMain,
+		BackgroundTransparency = 0.92, BorderSizePixel = 0,
+	}, sideBar)
 
 	-- 页面容器
 	pageHost = new("Frame", {
@@ -465,6 +487,20 @@ function Win.addPage(name, order)
 		LayoutOrder = order or #Win.pageOrder + 1,
 	}, sideBar)
 	pad(btn, 12, 0, 0, 0)
+	btn.MouseEnter:Connect(function()
+		if not marker or btn.TextColor3 ~= CONF.txtMain then
+			tween(btn, CONF.tFast, CONF.easeOut, CONF.dirOut, { TextColor3 = Color3.fromRGB(230, 230, 230) })
+		end
+	end)
+	btn.MouseLeave:Connect(function()
+		local isSel = false
+		for _, e in ipairs(Win.pageOrder) do
+			if e.btn == btn and e.page.Visible then isSel = true end
+		end
+		if not isSel then
+			tween(btn, CONF.tNorm, CONF.easeOut, CONF.dirOut, { TextColor3 = CONF.txtDim })
+		end
+	end)
 	local page = new("ScrollingFrame", {
 		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1,
 		CanvasSize = UDim2.new(), ScrollBarThickness = 3,
