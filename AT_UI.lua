@@ -1,18 +1,22 @@
+--[[
+	AT Hub · 界面布局基于开源项目 Septus Hub Redesign (github.com/CherryCalCor/Septus-HubRedesign) 修改，仅供个人学习使用。
+]]
+
 do
 	local env = type(getgenv) == "function" and getgenv() or _G
 	local ok, busy = pcall(function()
-		local prev = env.SeptusHubInstance
+		local prev = env.ATHubInstance
 		if not prev then return false end
 		if prev.Ready then return prev.Gui ~= nil and prev.Gui.Parent ~= nil end
 		return os.clock() - prev.Time < 60
 	end)
 	if ok and busy then
 		pcall(function()
-			game:GetService("StarterGui"):SetCore("SendNotification", { Title = "Septus Hub", Text = "Already running. Close the current UI first.", Duration = 4 })
+			game:GetService("StarterGui"):SetCore("SendNotification", { Title = "AT Hub", Text = "Already running. Close the current UI first.", Duration = 4 })
 		end)
 		return
 	end
-	env.SeptusHubInstance = { Time = os.clock() }
+	env.ATHubInstance = { Time = os.clock() }
 end
 
 local Services = {
@@ -221,8 +225,8 @@ Lib.Conns = {}
 Lib.Version = {
 	Current = "3.9",
 	Display = "V3.9",
-	Url = "https://raw.githubusercontent.com/CherryCalCor/Septus-HubRedesign/refs/heads/main/version.json",
-	Repo = "https://github.com/CherryCalCor/Septus-HubRedesign",
+	Url = "",
+	Repo = "https://github.com/roblox564/-at-script",
 	Status = "idle",
 	Listeners = {}
 }
@@ -712,12 +716,8 @@ function Lib.ApplyTheme(spec, instant)
 
 	local halloween = typeof(spec) == "table" and spec.Halloween == true
 
-	if UI.HeaderLogo then
-		UI.HeaderLogo.Image = halloween and Lib.HalloweenHeader.Logo or (light and "rbxassetid://105446913647633" or "rbxassetid://97808676894113")
-	end
-
-	if UI.HeaderIcon then
-		UI.HeaderIcon.Image = halloween and Lib.HalloweenHeader.Icon or Lib.DefaultHeaderIcon
+	if UI.HeaderLogo and UI.HeaderLogo:IsA("TextLabel") then
+		UI.HeaderLogo.TextColor3 = light and Color3.fromRGB(25, 25, 25) or Color3.fromRGB(255, 255, 255)
 	end
 
 	local animate = not instant and Lib.ThemeCount <= 150
@@ -852,7 +852,7 @@ function Lib.ApplyGlobalFont(regularFont, boldFont, regularFace, boldFace)
 end
 
 do
-	local LANG_FILE = "SeptusHub_Language.txt"
+	local LANG_FILE = "ATHub_Language.txt"
 	local Dict = {
 		["Window"] = "Окно",
 		["Interface"] = "Интерфейс",
@@ -2685,12 +2685,12 @@ do
 		["Every function is checked by its behaviour, not just its presence: files are written and read back, hooks are applied and restored, closures are compared with game functions, and Drawing, signals and cryptography are validated against known results."] = "Каждая функция проверяется по поведению, а не только по наличию: файлы записываются и читаются обратно, хуки ставятся и снимаются, замыкания сравниваются с игровыми функциями, а Drawing, сигналы и криптография сверяются с эталонными результатами.",
 		["Adding the Anti-Fake suite that catches stub executors: it checks closure identification, environment isolation, argument validation, hook transparency, real file storage and metatable access."] = "Добавлен набор Anti-Fake для защиты от фейковых инжекторов: проверяются определение типа замыканий, изоляция окружений, валидация аргументов, прозрачность хуков, реальное хранение файлов и доступ к метатаблицам.",
 		["Adding the Executor Test Results window: a sidebar with every suite and its pass rate, a large pass rate with Passed, Failed and Total tested counters, a progress bar, All, Passed and Issues filters, test search, and Copy and Re-run buttons."] = "Добавлено окно результатов теста: список наборов с процентом прохождения, крупный процент с счётчиками «Пройдено», «Ошибки» и «Всего проверено», полоса прогресса, фильтры «Все», «Пройдено» и «Проблемы», поиск по тестам и кнопки копирования и повторного запуска.",
-		["Septus Hub compatibility is now a suite of its own inside the results, listing every function the hub needs and what is affected when it is missing."] = "Совместимость с Septus Hub теперь отдельный набор в результатах: перечислены все нужные хабу функции и то, на что влияет их отсутствие.",
+		["AT Hub compatibility is now a suite of its own inside the results, listing every function the hub needs and what is affected when it is missing."] = "Совместимость с AT Hub теперь отдельный набор в результатах: перечислены все нужные хабу функции и то, на что влияет их отсутствие.",
 		["The Run Test button shows live progress, and optional functions are marked as Skipped and do not lower the pass rate."] = "Кнопка запуска показывает ход проверки в реальном времени, а необязательные функции помечаются как «Пропущено» и не снижают процент прохождения.",
 		["Executor Test"] = "Тест эксплойта",
 		["Executor Test Results"] = "Результаты теста эксплойта",
-		["Full executor test: behaviour checks, anti-fake probes and Septus Hub compatibility."] = "Полный тест инжектора: проверка поведения функций, защита от фейков и совместимость с Septus Hub.",
-		["Functions used by Septus Hub"] = "Функции, которые использует Septus Hub",
+		["Full executor test: behaviour checks, anti-fake probes and AT Hub compatibility."] = "Полный тест инжектора: проверка поведения функций, защита от фейков и совместимость с AT Hub.",
+		["Functions used by AT Hub"] = "Функции, которые использует AT Hub",
 		["Last Result"] = "Последний результат",
 		["View Results"] = "Открыть результаты",
 		["Pass rate"] = "Прохождение",
@@ -2706,7 +2706,7 @@ do
 		["Nothing to show"] = "Ничего не найдено",
 		["Overall"] = "Итого",
 		["All suites combined"] = "Все наборы вместе",
-		["Septus Hub"] = "Septus Hub",
+		["AT Hub"] = "AT Hub",
 		["Functions required by this hub"] = "Функции, необходимые хабу",
 		["Environment"] = "Окружение",
 		["Closures"] = "Замыкания",
@@ -3896,18 +3896,8 @@ do
 		V.Busy = true
 		Publish("checking")
 		task.spawn(function()
-			local status, latest = "failed", nil
-			local ok, body = API.HTTPRequest(V.Url .. "?t=" .. os.time(), "application/json")
-			if ok then
-				local decoded, data = pcall(HttpService.JSONDecode, HttpService, body)
-				local raw = decoded and type(data) == "table" and data.version
-				if raw then
-					latest = tostring(raw):gsub("^[vV]", "")
-					status = IsNewer(latest, V.Current) and "outdated" or "latest"
-				end
-			end
 			V.Busy = false
-			if not State.Unloaded then Publish(status, latest) end
+			if not State.Unloaded then Publish("latest", nil) end
 		end)
 	end
 
@@ -3918,7 +3908,7 @@ do
 end
 
 do
-	local ROOT, FOLDER = "SeptusHub", "SeptusHub/img"
+	local ROOT, FOLDER = "ATHub", "ATHub/img"
 	local PLACEHOLDER = "rbxassetid://113533839488998"
 	local ACCEPT = "image/png,image/jpeg;q=0.9,*/*;q=0.1"
 	local MAX_ACTIVE, MAX_FILES, RETRY_AFTER = 6, 400, 20
@@ -4085,9 +4075,9 @@ do
 end
 
 do
-	local PLAYTIME_FILE = "SeptusHub_Playtime.txt"
-	local ACH_FILE = "SeptusHub_Achievements.json"
-	local FIRST_FILE = "SeptusHub_FirstLaunch.txt"
+	local PLAYTIME_FILE = "ATHub_Playtime.txt"
+	local ACH_FILE = "ATHub_Achievements.json"
+	local FIRST_FILE = "ATHub_FirstLaunch.txt"
 
 	local SECRET_SALT = 8492019
 
@@ -4118,7 +4108,7 @@ do
 		return date
 	end
 
-	local ACTIVITY_FILE = "SeptusHub_Activity.json"
+	local ACTIVITY_FILE = "ATHub_Activity.json"
 	local Activity = { Days = {}, Dirty = false }
 	Lib.Activity = Activity
 	local activityKey, activityEntry
@@ -4294,7 +4284,7 @@ end
 function Lib.RejoinCurrentServer()
 	pcall(function()
 		if #Services.Players:GetPlayers() <= 1 then
-			App.Player:Kick("\n[Septus Hub] Rejoining server...")
+			App.Player:Kick("\n[AT Hub] Rejoining server...")
 			task.wait()
 			Services.Teleport:Teleport(game.PlaceId, App.Player)
 		else
@@ -4769,7 +4759,7 @@ Lib.C(App.Player.CharacterAdded, function(newChar)
 end)
 
 UI.Screen = Lib.Create("ScreenGui", {
-	Name = "SeptusHub",
+	Name = "ATHub",
 	ResetOnSpawn = false,
 	IgnoreGuiInset = true,
 	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
@@ -4789,7 +4779,7 @@ Lib.MountGui(UI.Screen)
 ClickSound.Parent = UI.Screen
 do
 	local env = type(getgenv) == "function" and getgenv() or _G
-	if env.SeptusHubInstance then env.SeptusHubInstance.Gui = UI.Screen end
+	if env.ATHubInstance then env.ATHubInstance.Gui = UI.Screen end
 end
 
 UI.NotifContainer = Lib.Create("Frame", {
@@ -4816,20 +4806,29 @@ end)
 
 UI.MainCorner = Lib.Create("UICorner", { CornerRadius = UDim.new(0, State.CornerRadius) })
 
-UI.HeaderIcon = Lib.Create("ImageLabel", {
-	Size = UDim2.fromOffset(45, 45),
-	Position = UDim2.fromOffset(14, 7),
-	BackgroundTransparency = 1,
-	Image = "rbxassetid://74736110237331",
-	ScaleType = Enum.ScaleType.Fit
+UI.HeaderIcon = Lib.Create("Frame", {
+	Size = UDim2.fromOffset(34, 34),
+	Position = UDim2.fromOffset(14, 12),
+	BackgroundColor3 = Color3.fromRGB(28, 28, 28),
+	BorderSizePixel = 0,
+	Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+	Lib.Create("UIStroke", { Color = Color3.fromRGB(255, 255, 255), Thickness = 1.5, Transparency = 0.65 }),
+	Lib.Create("TextLabel", {
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "AT",
+		TextColor3 = Color3.fromRGB(255, 255, 255), TextSize = 13, Font = Enum.Font.GothamBold
+	})
 })
 
-UI.HeaderLogo = Lib.Create("ImageLabel", {
+UI.HeaderLogo = Lib.Create("TextLabel", {
 	Size = UDim2.fromOffset(174, 39),
 	Position = UDim2.fromOffset(66, 10),
 	BackgroundTransparency = 1,
-	Image = "rbxassetid://97808676894113",
-	ScaleType = Enum.ScaleType.Fit
+	Text = "AT HUB",
+	TextColor3 = Color3.fromRGB(255, 255, 255),
+	TextSize = 22,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextYAlignment = Enum.TextYAlignment.Center
 })
 
 UI.BackgroundContainer = Lib.Create("CanvasGroup", {
@@ -6597,7 +6596,7 @@ function Lib.BuildUpdateLog(view)
 				"Every function is checked by its behaviour, not just its presence: files are written and read back, hooks are applied and restored, closures are compared with game functions, and Drawing, signals and cryptography are validated against known results.",
 				"Adding the Anti-Fake suite that catches stub executors: it checks closure identification, environment isolation, argument validation, hook transparency, real file storage and metatable access.",
 				"Adding the Executor Test Results window: a sidebar with every suite and its pass rate, a large pass rate with Passed, Failed and Total tested counters, a progress bar, All, Passed and Issues filters, test search, and Copy and Re-run buttons.",
-				"Septus Hub compatibility is now a suite of its own inside the results, listing every function the hub needs and what is affected when it is missing.",
+				"AT Hub compatibility is now a suite of its own inside the results, listing every function the hub needs and what is affected when it is missing.",
 				"The Run Test button shows live progress, and optional functions are marked as Skipped and do not lower the pass rate.",
 				"Home > Overview is now scrollable and the Projects cards got hover and press animations."
 			}
@@ -7096,7 +7095,7 @@ Lib.CompatCatalog = {
 }
 
 do
-	local CHECK_FILE, CHECK_DIR = "SeptusHub_compat.tmp", "SeptusHub_compat_dir"
+	local CHECK_FILE, CHECK_DIR = "ATHub_compat.tmp", "ATHub_compat_dir"
 	local Lighting = Services.Lighting
 
 	Lib.CompatTests = {
@@ -7125,9 +7124,9 @@ do
 		end,
 		getgenv = function(fn)
 			local env = fn()
-			env.__SeptusCompat = 1
-			local ok = env.__SeptusCompat == 1
-			env.__SeptusCompat = nil
+			env.__ATCompat = 1
+			local ok = env.__ATCompat == 1
+			env.__ATCompat = nil
 			return ok
 		end,
 		gethui = function(fn) return typeof(fn()) == "Instance" end,
@@ -7232,7 +7231,7 @@ end
 
 do
 	local Resolve = Lib.ResolveGlobal
-	local FILE, DIR = "SeptusHub_exec.tmp", "SeptusHub_exec_dir"
+	local FILE, DIR = "ATHub_exec.tmp", "ATHub_exec_dir"
 	local Lighting = Services.Lighting
 	local Suites, Current = {}, nil
 	Lib.ExecSuites = Suites
@@ -7303,10 +7302,10 @@ do
 		local env = fn()
 		Expect(type(env) == "table", "Must return a table")
 		Expect(env.game == game and env.print == print, "Standard globals are missing")
-		env.__SeptusProbe = 7
-		local reader = type(loadstring) == "function" and loadstring("return __SeptusProbe")
+		env.__ATProbe = 7
+		local reader = type(loadstring) == "function" and loadstring("return __ATProbe")
 		local seen = reader and reader()
-		env.__SeptusProbe = nil
+		env.__ATProbe = nil
 		Expect(not reader or seen == 7, "Globals are not visible to scripts")
 	end)
 
@@ -7556,10 +7555,10 @@ do
 		local probe = Instance.new("Folder")
 		local old
 		old = fn(probe, "__index", Wrap(function(self, key)
-			if key == "SeptusKey" and self == probe then return 42 end
+			if key == "ATKey" and self == probe then return 42 end
 			return old(self, key)
 		end))
-		local ok, value = pcall(function() return probe.SeptusKey end)
+		local ok, value = pcall(function() return probe.ATKey end)
 		fn(probe, "__index", old)
 		probe:Destroy()
 		Expect(ok and value == 42, "__index hook was not applied")
@@ -7592,7 +7591,7 @@ do
 			if self == probe then fn("Fire") end
 			return old(self, ...)
 		end))
-		pcall(function() probe:SeptusAlias(7) end)
+		pcall(function() probe:ATAlias(7) end)
 		task.wait(0.15)
 		hook(probe, "__namecall", old)
 		connection:Disconnect()
@@ -7719,8 +7718,8 @@ do
 	Test("cloneref", function(fn)
 		local original = Instance.new("Folder")
 		local reference = fn(original)
-		reference.Name = "SeptusRef"
-		local same = original.Name == "SeptusRef"
+		reference.Name = "ATRef"
+		local same = original.Name == "ATRef"
 		local distinct = reference ~= original
 		original:Destroy()
 		Expect(typeof(reference) == "Instance" and distinct, "Reference is not a distinct Instance")
@@ -8100,17 +8099,17 @@ do
 
 	Test("Drawing.new", function(fn)
 		local text = fn("Text")
-		text.Text = "Septus"
+		text.Text = "AT"
 		text.Size = 20
 		text.Position = Vector2.new(10, 20)
 		local content, size, position = text.Text, text.Size, text.Position
 		Dispose(text)
-		Expect(content == "Septus" and size == 20, "Text properties do not persist")
+		Expect(content == "AT" and size == 20, "Text properties do not persist")
 		Expect(typeof(position) == "Vector2" and position.X == 10 and position.Y == 20, "Position does not persist")
 	end, { label = "Drawing.new (Text properties)" })
 
 	Test("Drawing.new", function(fn)
-		Expect(not pcall(fn, "SeptusInvalid"), "Unknown drawing types are accepted")
+		Expect(not pcall(fn, "ATInvalid"), "Unknown drawing types are accepted")
 	end, { label = "Drawing.new (invalid type)" })
 
 	Test("Drawing.Fonts", function(fn)
@@ -8252,9 +8251,9 @@ do
 		local genv, renv = R("getgenv"), R("getrenv")
 		if not (genv and renv) then return Skip("Needs getgenv and getrenv") end
 		local executor, world = genv(), renv()
-		executor.__SeptusLeak = 1
-		local leaked = world.__SeptusLeak ~= nil
-		executor.__SeptusLeak = nil
+		executor.__ATLeak = 1
+		local leaked = world.__ATLeak ~= nil
+		executor.__ATLeak = nil
 		Expect(executor ~= world, "Environments are the same table")
 		Expect(not leaked, "Executor globals leak into the game environment")
 	end)
@@ -8402,7 +8401,7 @@ do
 			for _, record in ipairs(compat.bad) do
 				if not record.found then missing[record.entry] = true end
 			end
-			local hub = { name = "Septus Hub", tag = "SH", description = "Functions required by this hub", results = {}, passed = 0, failed = 0, skipped = 0 }
+			local hub = { name = "AT Hub", tag = "SH", description = "Functions required by this hub", results = {}, passed = 0, failed = 0, skipped = 0 }
 			for _, group in ipairs(Lib.CompatCatalog) do
 				for _, entry in ipairs(group[2]) do
 					local result = { name = entry.label or entry.names[1], reason = entry.desc }
@@ -8442,7 +8441,7 @@ do
 	function Lib.ExecutorReportText(report)
 		local rate = Lib.ExecRate(report.passed, report.failed)
 		local lines = {
-			"Septus Hub " .. Lib.Version.Display .. " - Executor Test",
+			"AT Hub " .. Lib.Version.Display .. " - Executor Test",
 			report.executor,
 			string.format("Pass rate %s | passed %d | failed %d | skipped %d | total %d | %.1fs", rate and (rate .. "%") or "n/a", report.passed, report.failed, report.skipped, report.total, report.elapsed),
 			""
@@ -8763,15 +8762,9 @@ function Lib.BuildDevelopers(view)
 	local FIELDS = { "Discord", "Telegram", "Roblox" }
 
 	local Devs = {
-		{ "CherryCalcor", "Main Developer | UI Designer | The ideologist", {
-			Discord = "@cherrycalcor", Telegram = "-", Roblox = "CherryCalcor", Note = "Lead Developer.", Creation = "By himself."
-		} },
-		{ "HiveMango", "Deputy Chief Developer | UI Designer | Functions Developer" },
-		{ "Adevihia", "Junior Developer | Functions Developer" },
-		{ "Kirzzzza", "Function Developer", {
-			Discord = "@den02110", Telegram = "-", Roblox = "@Kirzzzza", Note = "<b>Helped:</b> ESP and Combat feature developer.", Creation = "Ai, Claude-Opus 5.5"
-		} },
-		{ "GrenkiWaves", "Tester" }
+		{ "AT", "Personal UI Library", {
+			Discord = "-", Telegram = "-", Roblox = "-", Note = "For personal use only.", Creation = "-"
+		} }
 	}
 
 	local scroll = Lib.Create("ScrollingFrame", {
@@ -9187,7 +9180,7 @@ function Lib.BuildExecutorTest(view)
 
 	Lib.RegisterThemeText(Lib.Create("TextLabel", {
 		Size = UDim2.new(1, -220, 0, 28), Position = UDim2.fromOffset(68, 33), BackgroundTransparency = 1,
-		Text = "Full executor test: behaviour checks, anti-fake probes and Septus Hub compatibility.",
+		Text = "Full executor test: behaviour checks, anti-fake probes and AT Hub compatibility.",
 		TextColor3 = Color3.fromRGB(140, 140, 140), TextSize = 11, Font = Enum.Font.GothamMedium, TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Parent = header
 	}), "Secondary")
@@ -9255,7 +9248,7 @@ function Lib.BuildExecutorTest(view)
 
 	local heading = Lib.Create("Frame", { Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1, LayoutOrder = Next(), Parent = scroll })
 	Lib.RegisterThemeText(Lib.Create("TextLabel", {
-		Size = UDim2.new(1, -4, 1, 0), Position = UDim2.fromOffset(2, 0), BackgroundTransparency = 1, Text = "Functions used by Septus Hub", TextColor3 = Color3.fromRGB(140, 140, 140),
+		Size = UDim2.new(1, -4, 1, 0), Position = UDim2.fromOffset(2, 0), BackgroundTransparency = 1, Text = "Functions used by AT Hub", TextColor3 = Color3.fromRGB(140, 140, 140),
 		TextSize = 12, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = heading
 	}), "Secondary")
 
@@ -9456,7 +9449,7 @@ do
 	Lib.BuildDevelopers(MakeTab("Developers", 210))
 	Lib.BuildUpdateLog(MakeTab("Update Log", 250))
 	Lib.BuildExecutorTest(MakeTab("Executor Test", 290))
-	Lib.BuildDiscordButton(SideBar)
+	-- Lib.BuildDiscordButton(SideBar)
 	UI.HomeSearch = { SideBar, HomeTabs, HomeViews }
 
 	View_Overview = Lib.Create("ScrollingFrame", {
@@ -10607,7 +10600,7 @@ Lib.SearchShown = {}
 
 do
 	local Http, Workspace = Services.HttpService, Services.Workspace
-	local FILE, LIMIT = "SeptusHub_Waypoints.json", 50
+	local FILE, LIMIT = "ATHub_Waypoints.json", 50
 	local Quad, Quint, Back = Enum.EasingStyle.Quad, Enum.EasingStyle.Quint, Enum.EasingStyle.Back
 	local Out, In = Enum.EasingDirection.Out, Enum.EasingDirection.In
 	local KEY = tostring(game.PlaceId)
@@ -10683,7 +10676,7 @@ do
 	local function Container()
 		if folder and folder.Parent then return folder end
 		folder = Instance.new("Folder")
-		folder.Name = "SeptusWaypoints"
+		folder.Name = "ATWaypoints"
 		folder.Parent = Workspace.CurrentCamera or Workspace
 		return folder
 	end
@@ -11809,7 +11802,7 @@ do
 	end
 
 	local function Build()
-		local root = Lib.Create("Frame", { Name = "SeptusPalette", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 400, Parent = UI.Screen })
+		local root = Lib.Create("Frame", { Name = "ATPalette", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 400, Parent = UI.Screen })
 		local backdrop = Lib.Create("TextButton", {
 			Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 400, Parent = root
 		})
@@ -13024,7 +13017,7 @@ do
 	end
 	Lib.InstallBoostHide()
 	Refs.HoverBox = Lib.Create("SelectionBox", {
-		Name = "Septus_HoverSelection",
+		Name = "AT_HoverSelection",
 		LineThickness = 0.04,
 		Parent = UI.Screen
 	})
@@ -13141,8 +13134,8 @@ do
 			local root = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Torso"))
 			if not root or not hum then return end
 
-			Refs.FlyBV = Lib.Create("BodyVelocity", { Name = "Septus_FlyBV", MaxForce = Vector3.new(1e9, 1e9, 1e9), Velocity = Vector3.zero, Parent = root })
-			Refs.FlyBG = Lib.Create("BodyGyro", { Name = "Septus_FlyBG", MaxTorque = Vector3.new(1e9, 1e9, 1e9), P = 9e4, CFrame = App.Camera.CFrame, Parent = root })
+			Refs.FlyBV = Lib.Create("BodyVelocity", { Name = "AT_FlyBV", MaxForce = Vector3.new(1e9, 1e9, 1e9), Velocity = Vector3.zero, Parent = root })
+			Refs.FlyBG = Lib.Create("BodyGyro", { Name = "AT_FlyBG", MaxTorque = Vector3.new(1e9, 1e9, 1e9), P = 9e4, CFrame = App.Camera.CFrame, Parent = root })
 
 			if State.FlyAntiSit then
 				hum:SetStateEnabled(Enum.HumanoidStateType.Seated, false)
@@ -13242,7 +13235,7 @@ do
 		end
 	end)
 
-	Refs.ShaderFolder = Lib.Create("Folder", { Name = "Septus_Shaders", Parent = Services.Lighting })
+	Refs.ShaderFolder = Lib.Create("Folder", { Name = "AT_Shaders", Parent = Services.Lighting })
 	Refs.LightApplied = {}
 
 	local LightProps = { "Brightness", "ClockTime", "FogStart", "FogEnd", "FogColor", "GlobalShadows", "OutdoorAmbient", "Ambient", "ExposureCompensation", "EnvironmentDiffuseScale", "EnvironmentSpecularScale", "ShadowSoftness" }
@@ -13499,7 +13492,7 @@ do
 				if values and values.Enabled then
 					if not inst then
 						inst = Instance.new(class)
-						inst.Name = "Septus" .. group
+						inst.Name = "AT" .. group
 						inst.Parent = folder
 					end
 					for key, value in pairs(values) do
@@ -13547,7 +13540,7 @@ do
 		end
 
 		function Lib.BuildRTXShader(group)
-			local PRESET_FILE, PRESET_DIR, MAX_SAVED = "SeptusHub/RTXPresets.json", "SeptusHub", 50
+			local PRESET_FILE, PRESET_DIR, MAX_SAVED = "ATHub/RTXPresets.json", "ATHub", 50
 			local Data = Complete(Presets.Standard)
 			local Proxy = {}
 			local Saved = {}
@@ -13908,7 +13901,7 @@ do
 		local TweenService = Services.Tween
 
 		local gui = Lib.Create("ScreenGui", {
-			Name = "Septus_Dread", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 2147483646
+			Name = "AT_Dread", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 2147483646
 		})
 		Lib.MountGui(gui)
 
@@ -18810,7 +18803,7 @@ function Lib.BuildItemEsp(group)
 	local function Start()
 		active = true
 		holder = Instance.new("Folder")
-		holder.Name = "Septus_ItemEsp"
+		holder.Name = "AT_ItemEsp"
 		for _, resolve in ipairs({ function() return gethui() end, function() return game:GetService("CoreGui") end }) do
 			local ok = pcall(function() holder.Parent = resolve() end)
 			if ok and holder.Parent then break end
@@ -20583,7 +20576,7 @@ function Lib.BuildDevConsole()
 	local api = {}
 
 	local function IsPlaceMessage(text)
-		if text:find("SeptusHub", 1, true) then return false end
+		if text:find("ATHub", 1, true) then return false end
 		if text:find("^Stack Begin") or text:find("^Stack End") or text:find("^Script '") then return true end
 		for _, root in ipairs(Roots) do
 			if text:find("^" .. root .. "[%.:]") or text:find("%s" .. root .. "%.[%w_%.%s]*:%d+") then return true end
@@ -20660,7 +20653,7 @@ function Lib.BuildDevConsole()
 	end
 
 	local function Build()
-		window = Lib.CreateWindow({ Name = "SeptusDevConsole", Title = "Developer Console", Width = 580, Height = 340, Gear = true, OffsetX = 30, OffsetY = 20, OnVisibility = function(visible)
+		window = Lib.CreateWindow({ Name = "ATDevConsole", Title = "Developer Console", Width = 580, Height = 340, Gear = true, OffsetX = 30, OffsetY = 20, OnVisibility = function(visible)
 			if api.OnVisibility then api.OnVisibility(visible) end
 		end })
 		local body = window.Body
@@ -21331,7 +21324,7 @@ end))
 
 	local function Build()
 		window = Lib.CreateWindow({
-			Name = "SeptusRemoteSpy", Title = "Remote Spy", Width = 700, Height = 420, Gear = true, OffsetX = -20, OffsetY = 10,
+			Name = "ATRemoteSpy", Title = "Remote Spy", Width = 700, Height = 420, Gear = true, OffsetX = -20, OffsetY = 10,
 			OnVisibility = function(visible)
 				if visible then
 					for _, entry in ipairs(calls) do EnsureRow(entry) end
@@ -21606,8 +21599,8 @@ function Lib.BuildQoL(scroll)
 	local UIS = Services.UserInputService
 	local Run = Services.Run
 	local Http = Services.HttpService
-	local KEYBIND_FILE = "SeptusHub_Keybinds.json"
-	local MACRO_FOLDER = "SeptusHub_Macros"
+	local KEYBIND_FILE = "ATHub_Keybinds.json"
+	local MACRO_FOLDER = "ATHub_Macros"
 	local SAMPLE_INTERVAL = 1 / 30
 	local MAX_DURATION = 300
 	local WHITE, BLACK, RED = Color3.fromRGB(255, 255, 255), Color3.fromRGB(0, 0, 0), Color3.fromRGB(220, 50, 50)
@@ -23584,13 +23577,13 @@ do
 		Lib.Notify({ Title = "Fling", Text = "Applying fling on " .. State.FlingTarget.DisplayName })
 		local oldPos = myRoot.CFrame
 		local bv = Instance.new("BodyAngularVelocity")
-		bv.Name = "Septus_FlingBAV"
+		bv.Name = "AT_FlingBAV"
 		bv.Parent = myRoot
 		bv.AngularVelocity = Vector3.new(0, 99999, 0)
 		bv.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
 		bv.P = math.huge
 		local bt = Instance.new("BodyThrust")
-		bt.Name = "Septus_FlingBT"
+		bt.Name = "AT_FlingBT"
 		bt.Parent = myRoot
 		bt.Force = Vector3.new(9999, 9999, 9999)
 		if myChar:FindFirstChildOfClass("Humanoid") then myChar:FindFirstChildOfClass("Humanoid").Sit = true end
@@ -24678,7 +24671,7 @@ do
 	end
 
 	local Src = { Order = { "Rscripts", "ScriptBlox", "HaxHell", "Roblox Scripts" }, Off = {} }
-	Lib.ScriptStores = { Saved = Lib.MakeStore("SeptusHub_SavedScripts.json"), Recent = Lib.MakeStore("SeptusHub_RecentScripts.json", 40) }
+	Lib.ScriptStores = { Saved = Lib.MakeStore("ATHub_SavedScripts.json"), Recent = Lib.MakeStore("ATHub_RecentScripts.json", 40) }
 
 	local MakeScriptsTab
 	Lib.SwitchScriptsTab, MakeScriptsTab = Lib.CreateTabSystem(ScriptsSection, ScriptsSideBar, "CurrentScriptsTab", function(tabName)
@@ -24946,8 +24939,8 @@ do
 		local key = getgenv and getgenv().RscriptsKey
 		if type(key) ~= "string" or key == "" then
 			key = nil
-			if type(isfile) == "function" and type(readfile) == "function" and isfile("SeptusHub/rscripts.key") then
-				local ok, text = pcall(readfile, "SeptusHub/rscripts.key")
+			if type(isfile) == "function" and type(readfile) == "function" and isfile("ATHub/rscripts.key") then
+				local ok, text = pcall(readfile, "ATHub/rscripts.key")
 				key = ok and type(text) == "string" and text:match("%S+") or nil
 			end
 		end
@@ -25753,7 +25746,7 @@ do
 	do
 		local cell, gap = UDim2.fromOffset(190, 236), UDim2.fromOffset(15, 15)
 		local savedScroll, savedEmpty = Lib.MakeCardList(View_Saved, "No saved scripts yet\nTap the star on a script card to save it", cell, gap, 10)
-		Lib.ScriptCollections = Lib.BuildCollections(MakeScriptsTab("Collections", 170), "SeptusHub_ScriptCollections.json", cell, gap, 10, CreateScriptCard)
+		Lib.ScriptCollections = Lib.BuildCollections(MakeScriptsTab("Collections", 170), "ATHub_ScriptCollections.json", cell, gap, 10, CreateScriptCard)
 		local recentScroll, recentEmpty = Lib.MakeCardList(View_Recent, "No recent scripts yet\nScripts you copy will appear here", cell, gap, 10)
 
 		local function Fill(scroll, empty, store, onChange)
@@ -25809,8 +25802,8 @@ do
 		elseif State.CurrentEmotesTab == "Accessories" and Lib.LoadAccessoriesPage then Lib.LoadAccessoriesPage(1) end
 	end
 
-	Lib.EmoteStores = { Saved = Lib.MakeStore("SeptusHub_SavedEmotes.json"), Recent = Lib.MakeStore("SeptusHub_RecentEmotes.json", 40) }
-	Lib.AccessoryStores = { Saved = Lib.MakeStore("SeptusHub_SavedAccessories.json") }
+	Lib.EmoteStores = { Saved = Lib.MakeStore("ATHub_SavedEmotes.json"), Recent = Lib.MakeStore("ATHub_RecentEmotes.json", 40) }
+	Lib.AccessoryStores = { Saved = Lib.MakeStore("ATHub_SavedAccessories.json") }
 
 	local MakeEmotesTab
 	Lib.SwitchEmotesTab, MakeEmotesTab = Lib.CreateTabSystem(EmotesSection, EmotesSideBar, "CurrentEmotesTab", function(tabName)
@@ -26370,7 +26363,7 @@ do
 		Hover(tryBtn)
 		BindWear(wearBtn, assetId)
 	end
-	Lib.AccessoryCollections = Lib.BuildCollections(MakeEmotesTab("Accessory Folders", 250), "SeptusHub_AccessoryCollections.json", UDim2.fromOffset(185, 230), UDim2.fromOffset(12, 12), 8, CreateAccessoryCard)
+	Lib.AccessoryCollections = Lib.BuildCollections(MakeEmotesTab("Accessory Folders", 250), "ATHub_AccessoryCollections.json", UDim2.fromOffset(185, 230), UDim2.fromOffset(12, 12), 8, CreateAccessoryCard)
 	function Lib.LoadAccessoriesPage(page)
 		if State.AccessoriesLoading then return end
 		State.AccessoriesLoading = true
@@ -26453,7 +26446,7 @@ do
 	do
 		local cell, gap = UDim2.fromOffset(185, 230), UDim2.fromOffset(12, 12)
 		local savedScroll, savedEmpty = Lib.MakeCardList(View_EmotesSaved, "No saved emotes yet\nTap the star on an emote card to save it", cell, gap, 8)
-		Lib.EmoteCollections = Lib.BuildCollections(MakeEmotesTab("Collections", 210), "SeptusHub_EmoteCollections.json", cell, gap, 8, CreateEmoteCard)
+		Lib.EmoteCollections = Lib.BuildCollections(MakeEmotesTab("Collections", 210), "ATHub_EmoteCollections.json", cell, gap, 8, CreateEmoteCard)
 		local recentScroll, recentEmpty = Lib.MakeCardList(View_EmotesRecent, "No recent emotes yet\nEmotes you play will appear here", cell, gap, 8)
 
 		local function Fill(scroll, empty, store, onChange)
@@ -26659,7 +26652,7 @@ end
 function Lib.BuildMusic(group)
 	local Http, Run, UIS = Services.HttpService, Services.Run, Services.UserInputService
 	local Market = game:GetService("MarketplaceService")
-	local FILE, FOLDER, BARS = "SeptusHub_Music.json", "SeptusHub_Music", 14
+	local FILE, FOLDER, BARS = "ATHub_Music.json", "ATHub_Music", 14
 	local WHITE, BLACK = Color3.fromRGB(255, 255, 255), Color3.fromRGB(0, 0, 0)
 	local request = request or http_request or (syn and syn.request)
 	local playlists, order, rows = {}, {}, {}
@@ -26668,8 +26661,8 @@ function Lib.BuildMusic(group)
 	local Refresh, Play, Toggle, Step, Rebuild, RebuildPlaylists, SwitchPlaylist, FinishFade, StopAll
 
 	local sounds = {
-		Lib.Create("Sound", { Name = "SeptusMusic", Volume = 0, Parent = UI.Screen }),
-		Lib.Create("Sound", { Name = "SeptusMusicB", Volume = 0, Parent = UI.Screen })
+		Lib.Create("Sound", { Name = "ATMusic", Volume = 0, Parent = UI.Screen }),
+		Lib.Create("Sound", { Name = "ATMusicB", Volume = 0, Parent = UI.Screen })
 	}
 	local sound = sounds[1]
 	local gains = { [sounds[1]] = 1, [sounds[2]] = 0 }
@@ -27452,7 +27445,7 @@ function Lib.BuildMusic(group)
 		local HIDDEN, SHOWN = UDim2.new(1, -16, 1, 8), UDim2.new(1, -16, 1, -16)
 
 		local mini = Lib.Create("CanvasGroup", {
-			Name = "SeptusMiniPlayer", AnchorPoint = Vector2.new(1, 1), Position = HIDDEN, Size = UDim2.fromOffset(WIDTH, HEAD),
+			Name = "ATMiniPlayer", AnchorPoint = Vector2.new(1, 1), Position = HIDDEN, Size = UDim2.fromOffset(WIDTH, HEAD),
 			BackgroundColor3 = Color3.fromRGB(15, 15, 15), GroupTransparency = 1, Visible = false, ZIndex = 125, Parent = UI.Screen,
 			Lib.Create("UICorner", { CornerRadius = UDim.new(0, 14) }),
 			Lib.Create("UIStroke", { Color = Color3.new(1, 1, 1), Transparency = 0.9, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
@@ -28033,13 +28026,20 @@ function Lib.BuildUIPreview(parent, scale, layoutOrder, options)
 		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 2, Parent = bgc
 	})
 
-	local headerIcon = Lib.Create("ImageLabel", {
-		Size = UDim2.fromOffset(45, 45), Position = UDim2.fromOffset(14, 7), BackgroundTransparency = 1,
-		ScaleType = Enum.ScaleType.Fit, ZIndex = 3, Parent = win
+	local headerIcon = Lib.Create("Frame", {
+		Size = UDim2.fromOffset(34, 34), Position = UDim2.fromOffset(14, 12), BackgroundColor3 = Color3.fromRGB(28, 28, 28),
+		BorderSizePixel = 0, ZIndex = 3, Parent = win,
+		Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		Lib.Create("UIStroke", { Color = Color3.fromRGB(255, 255, 255), Thickness = 1.5, Transparency = 0.65 }),
+		Lib.Create("TextLabel", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "AT",
+			TextColor3 = Color3.fromRGB(255, 255, 255), TextSize = 13, Font = Enum.Font.GothamBold
+		})
 	})
-	local headerLogo = Lib.Create("ImageLabel", {
+	local headerLogo = Lib.Create("TextLabel", {
 		Size = UDim2.fromOffset(174, 39), Position = UDim2.fromOffset(66, 10), BackgroundTransparency = 1,
-		ScaleType = Enum.ScaleType.Fit, ZIndex = 3, Parent = win
+		Text = "AT HUB", TextColor3 = Color3.fromRGB(255, 255, 255), TextSize = 22, Font = Enum.Font.GothamBold,
+		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 3, Parent = win
 	})
 
 	local nav = Lib.Create("Frame", {
@@ -28138,7 +28138,7 @@ function Lib.BuildUIPreview(parent, scale, layoutOrder, options)
 		local hero = Panel(area, "card", 0, 0, 610, 92)
 		Panel(hero, "item", 18, 18, 56, 56, 28)
 		Label(hero, "Welcome back", 90, 20, 300, 24, 17, "primary", true)
-		Label(hero, "Septus Hub  \u{00B7}  V3.5", 90, 46, 300, 18, 12, "secondary")
+		Label(hero, "AT Hub  \u{00B7}  V3.5", 90, 46, 300, 18, 12, "secondary")
 		for i, stat in ipairs({ { "Playtime", "12h 40m" }, { "FPS", "60" }, { "Ping", "32 ms" } }) do
 			local card = Panel(area, "card", (i - 1) * 208, 108, 194, 84)
 			Label(card, stat[1], 16, 14, 160, 16, 12, "secondary")
@@ -28363,8 +28363,7 @@ function Lib.BuildUIPreview(parent, scale, layoutOrder, options)
 		winterDecor.Visible = c.Winter == true
 		gtaDecor.Visible = c.GTA == true
 
-		headerIcon.Image = c.Halloween and Lib.HalloweenHeader.Icon or Lib.DefaultHeaderIcon
-		headerLogo.Image = c.Halloween and Lib.HalloweenHeader.Logo or (c.Light and "rbxassetid://105446913647633" or "rbxassetid://97808676894113")
+		headerLogo.TextColor3 = c.Light and Color3.fromRGB(25, 25, 25) or Color3.fromRGB(255, 255, 255)
 		headerIcon.Visible = not State.HideLogo
 		headerLogo.Visible = not State.HideName
 		headerLogo.Position = UDim2.fromOffset(State.HideLogo and 14 or 66, 10)
@@ -28459,7 +28458,7 @@ function Lib.OpenUIStudio()
 	local SMOOTH = TweenInfo.new(0.34, Quint, Out)
 	local SMOOTH_SLOW = TweenInfo.new(0.45, Quint, Out)
 	local BACK = TweenInfo.new(0.36, Back, Out)
-	local FILE = "SeptusHub_UIStudio.json"
+	local FILE = "ATHub_UIStudio.json"
 	local KEYS = { "Background", "Surface", "Text", "Accent", "Item", "Muted", "SwitchOff" }
 	local KEY_NAMES = { Background = "Background", Surface = "Surface", Text = "Text", Accent = "Accent", Item = "Item", Muted = "Secondary Text", SwitchOff = "Switch Off" }
 	local SCALARS = { "FontIndex", "FontId", "CornerRadius", "WindowTransparency", "PanelTransparency", "HideLogo", "HideName", "CustomBg", "BgOpacity", "BgZoom", "BgSaturation", "Width", "Height", "Nav" }
@@ -28643,11 +28642,10 @@ function Lib.OpenUIStudio()
 	local function PaintHeader()
 		local c = cur
 		if P.headerIcon then
-			P.headerIcon.Image = c.Halloween and Lib.HalloweenHeader.Icon or Lib.DefaultHeaderIcon
 			P.headerIcon.Visible = not D.HideLogo
 		end
 		if P.headerLogo then
-			P.headerLogo.Image = c.Halloween and Lib.HalloweenHeader.Logo or (c.Light and "rbxassetid://105446913647633" or "rbxassetid://97808676894113")
+			P.headerLogo.TextColor3 = c.Light and Color3.fromRGB(25, 25, 25) or Color3.fromRGB(255, 255, 255)
 			P.headerLogo.Visible = not D.HideName
 			P.headerLogo.Position = UDim2.fromOffset(D.HideLogo and 14 or 66, 10)
 		end
@@ -29029,7 +29027,7 @@ function Lib.OpenUIStudio()
 		copy.Size = UDim2.fromOffset(State.OriginalSize.X.Offset, State.OriginalSize.Y.Offset)
 		copy.Visible = true
 		copy.ZIndex = 1
-		local scale = copy:FindFirstChild("SeptusScale")
+		local scale = copy:FindFirstChild("ATScale")
 		if not scale then
 			scale = Instance.new("UIScale")
 			scale.Parent = copy
@@ -29124,7 +29122,7 @@ function Lib.OpenUIStudio()
 	LoadPresets()
 
 	win = Lib.CreateWindow({
-		Name = "SeptusUIStudio", Title = "UI Studio", Width = W, Height = H,
+		Name = "ATUIStudio", Title = "UI Studio", Width = W, Height = H,
 		OnVisibility = function(visible)
 			if visible then
 				studio.Sync()
@@ -30342,7 +30340,7 @@ end
 function Lib.BuildBindManager(view)
 	local UIS = Services.UserInputService
 	local Http = Services.HttpService
-	local FILE, LEGACY = "SeptusHub_Binds.json", "SeptusHub_Keybinds.json"
+	local FILE, LEGACY = "ATHub_Binds.json", "ATHub_Keybinds.json"
 	local binds, tiles, held, entries, actionById = {}, {}, {}, {}, {}
 	local capturing, notifyOn = nil, true
 
@@ -30813,7 +30811,7 @@ function Lib.BuildHUD(view)
 	local cfg = { Enabled = false, FPS = true, Ping = true, Players = false, Time = false, Features = true, Binds = true, Style = "Classic", Position = "Bottom Left", Scale = 100, Opacity = 85 }
 
 	local hud = Lib.Create("Frame", {
-		Name = "SeptusHUD", AutomaticSize = Enum.AutomaticSize.XY, Size = UDim2.fromOffset(0, 0), BackgroundColor3 = Lib.Theme.Card,
+		Name = "ATHUD", AutomaticSize = Enum.AutomaticSize.XY, Size = UDim2.fromOffset(0, 0), BackgroundColor3 = Lib.Theme.Card,
 		BackgroundTransparency = 0.15, BorderSizePixel = 0, Visible = false, ZIndex = 5, Parent = UI.Screen,
 		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) }),
 		Lib.Create("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -30844,7 +30842,7 @@ function Lib.BuildHUD(view)
 	local Quint, Quad, Back, Out = Enum.EasingStyle.Quint, Enum.EasingStyle.Quad, Enum.EasingStyle.Back, Enum.EasingDirection.Out
 
 	local island = Lib.Create("TextButton", {
-		Name = "SeptusHUDIsland", Size = UDim2.fromOffset(96, 32), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.15,
+		Name = "ATHUDIsland", Size = UDim2.fromOffset(96, 32), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.15,
 		BorderSizePixel = 0, Text = "", AutoButtonColor = false, ClipsDescendants = true, Visible = false, ZIndex = 5, Parent = UI.Screen,
 		Lib.Create("UICorner", { CornerRadius = UDim.new(0, 16) }),
 		Lib.Create("UIStroke", { Color = Color3.fromRGB(46, 46, 52), Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
@@ -30966,7 +30964,7 @@ function Lib.BuildHUD(view)
 		if cfg.Ping then Add(Lib.Tr("Ping"), stats.Ping .. Lib.Tr("ms")) end
 		if cfg.Players then Add(Lib.Tr("Players"), tostring(stats.Players)) end
 		if cfg.Time then Add("", os.date("%H:%M")) end
-		if #rich == 0 then Add("", "Septus") end
+		if #rich == 0 then Add("", "AT") end
 		islandStats.Text = table.concat(rich, "  ·  ")
 
 		local fps = stats.FPS
@@ -31281,7 +31279,7 @@ do
 
 	for _, spec in ipairs({ { "Binds", 130, 74917927400316, Lib.BuildBindManager }, { "HUD", 170, 128407802503574, Lib.BuildHUD } }) do
 		local ok, err = pcall(spec[4], MakeSettingsTab(spec[1], spec[2], spec[3]))
-		if not ok then warn("[SeptusHub] " .. spec[1] .. ": " .. tostring(err)) end
+		if not ok then warn("[ATHub] " .. spec[1] .. ": " .. tostring(err)) end
 	end
 
 	Lib.BuildGlobalSearch(SettingsSection, SettingsSideBar, SettingsTabs, SettingsViews, "CurrentSettingsTab")
@@ -31291,7 +31289,7 @@ do
 
 	local Pages = Lib.BuildAppearanceTabs(View_Appearance)
 
-	local THEMES_FILE = "SeptusHub_Themes.json"
+	local THEMES_FILE = "ATHub_Themes.json"
 	local THEME_KEYS = { "Background", "Surface", "Text", "Accent", "Item", "Muted", "SwitchOff" }
 
 	local function SaveCustomThemes()
@@ -32232,7 +32230,7 @@ do
 		}
 
 		local fontBtns, customFonts = {}, {}
-		local FONT_FILE, FONT_DIR = "SeptusHub_Fonts.json", "SeptusHub_Fonts"
+		local FONT_FILE, FONT_DIR = "ATHub_Fonts.json", "ATHub_Fonts"
 		local Http, Market = Services.HttpService, game:GetService("MarketplaceService")
 		local selectedKey = State.SelectedFontIndex
 		local Select
@@ -32248,7 +32246,7 @@ do
 					if not isfolder(FONT_DIR) then makefolder(FONT_DIR) end
 					if not isfile(path) then
 						writefile(path, Http:JSONEncode({
-							name = "SeptusFont" .. entry.id,
+							name = "ATFont" .. entry.id,
 							faces = {
 								{ name = "Regular", weight = 400, style = "normal", assetId = family },
 								{ name = "Bold", weight = 700, style = "normal", assetId = family }
@@ -32669,7 +32667,7 @@ do
 	local CustomBgGroup = Lib.CreateFeatureGroup(Pages.Background, "Custom & Animated Background", 5)
 	local Quint, Quad, Out = Enum.EasingStyle.Quint, Enum.EasingStyle.Quad, Enum.EasingDirection.Out
 	local Http = Services.HttpService
-	local FILE, CACHE = "SeptusHub_Backgrounds.json", "SeptusHub_BgCache"
+	local FILE, CACHE = "ATHub_Backgrounds.json", "ATHub_BgCache"
 	local VIDEO_EXT = { mp4 = true, webm = true }
 	local FILE_EXT = { mp4 = true, webm = true, png = true, jpg = true, jpeg = true, webp = true }
 	local TILE, REVEAL_H = 58, 44
@@ -33388,7 +33386,7 @@ do
 	end
 
 do
-	local FILE = "SeptusHub_Sounds.json"
+	local FILE = "ATHub_Sounds.json"
 	local Http, Market, Debris = Services.HttpService, game:GetService("MarketplaceService"), game:GetService("Debris")
 	local Presets = {
 		{ "Default", "rbxassetid://6895079853", 1, 0.5 },
@@ -33818,8 +33816,8 @@ end
 		PlaceCfg.Filter()
 	end)))
 
-	local CONFIG_FOLDER = "SeptusHub_Configs"
-	local AUTO_FILE = "SeptusHub_AutoLoad.txt"
+	local CONFIG_FOLDER = "ATHub_Configs"
+	local AUTO_FILE = "ATHub_AutoLoad.txt"
 	local autoName
 	pcall(function()
 		if isfile and isfile(AUTO_FILE) then
@@ -33833,7 +33831,7 @@ end
 		end
 	end)
 
-	local PLACE_AUTO_FILE = "SeptusHub_PlaceAuto.json"
+	local PLACE_AUTO_FILE = "ATHub_PlaceAuto.json"
 	local placeAuto = {}
 	pcall(function()
 		if isfile and isfile(PLACE_AUTO_FILE) then
@@ -33921,7 +33919,7 @@ end
 	Lib.ApplyAppearance = ApplyStateDump
 	pcall(Lib.BuildShareGroup, ConfigScroll, 3, GetStateDump, ApplyStateDump)
 
-	local PINS_FILE, ICONS_FILE = "SeptusHub_ConfigPins.json", "SeptusHub_PlaceIcons.json"
+	local PINS_FILE, ICONS_FILE = "ATHub_ConfigPins.json", "ATHub_PlaceIcons.json"
 	local CARD_H, GAP = 162, 8
 	local GREEN, AMBER, MUTED, YELLOW = Color3.fromRGB(46, 213, 115), Color3.fromRGB(235, 170, 60), Color3.fromRGB(130, 130, 130), Color3.fromRGB(255, 205, 50)
 	local QUAD, QUINT, BACK, OUT = Enum.EasingStyle.Quad, Enum.EasingStyle.Quint, Enum.EasingStyle.Back, Enum.EasingDirection.Out
@@ -34458,7 +34456,7 @@ function Lib.ReleaseCharacter(wasFlying)
 	if root then
 		root.Anchored = false
 		for _, child in ipairs(root:GetChildren()) do
-			if child.Name:sub(1, 7) == "Septus_" then child:Destroy() end
+			if child.Name:sub(1, 7) == "AT_" then child:Destroy() end
 		end
 	end
 	if hum then
@@ -34608,7 +34606,7 @@ function Lib.FitMenuScale(cap)
 end
 
 local function StartLoadingSequence(Blur)
-	Blur = Blur or Lib.Create("BlurEffect", { Name = "RavenScall_IntroBlur", Size = 0, Parent = Services.Lighting })
+	Blur = Blur or Lib.Create("BlurEffect", { Name = "AT_IntroBlur", Size = 0, Parent = Services.Lighting })
 	Refs.IntroBlur = Blur
 	Lib.Tween(Blur, 0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Size = 28 })
 
@@ -34624,7 +34622,7 @@ local function StartLoadingSequence(Blur)
 	end
 
 	local SplashModal = Lib.Create("CanvasGroup", {
-		Name = "RavenScall_Splash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(6, 6, 6), BackgroundTransparency = 0.3,
+		Name = "AT_Splash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(6, 6, 6), BackgroundTransparency = 0.3,
 		GroupTransparency = 1, ZIndex = 50, Parent = UI.Screen
 	})
 
@@ -34702,7 +34700,7 @@ local function StartLoadingSequence(Blur)
 		Offset = Vector2.new(-1, 0)
 	})
 	Lib.Create("TextLabel", {
-		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "RAVENSCALL", TextColor3 = White, TextSize = 30, Font = Enum.Font.GothamBold,
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "AT", TextColor3 = White, TextSize = 30, Font = Enum.Font.GothamBold,
 		ZIndex = 56, Parent = TitleSlot, Shine
 	})
 	Loop(Shine, TweenInfo.new(2.4, Sine, InOut, -1, true), { Offset = Vector2.new(1, 0) })
@@ -34913,8 +34911,8 @@ local function StartLoadingSequence(Blur)
 			SplashModal:Destroy()
 			Blur:Destroy()
 
-			local scaleObj = UI.Main:FindFirstChild("SeptusScale") or Instance.new("UIScale")
-			scaleObj.Name = "SeptusScale"
+			local scaleObj = UI.Main:FindFirstChild("ATScale") or Instance.new("UIScale")
+			scaleObj.Name = "ATScale"
 			local scaleCap = isMobileVersion and (1 / 1.5) or nil
 			scaleObj.Scale = autoResolution and Lib.FitMenuScale(scaleCap) or scaleCap or 1
 			scaleObj.Parent = UI.Main
@@ -34949,7 +34947,7 @@ local function StartLoadingSequence(Blur)
 end
 
 local function PlayCinematicIntro(onComplete)
-	local IntroBlur = Lib.Create("BlurEffect", { Name = "RavenScall_IntroBlur", Size = 0, Parent = Services.Lighting })
+	local IntroBlur = Lib.Create("BlurEffect", { Name = "AT_IntroBlur", Size = 0, Parent = Services.Lighting })
 	Refs.IntroBlur = IntroBlur
 	Lib.Tween(IntroBlur, 1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Size = 30 })
 
@@ -34971,7 +34969,7 @@ local function PlayCinematicIntro(onComplete)
 	end
 
 	local IntroGui = Lib.Create("CanvasGroup", {
-		Name = "RavenScall_CinematicIntro", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(6, 6, 6), BackgroundTransparency = 0.3,
+		Name = "AT_CinematicIntro", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(6, 6, 6), BackgroundTransparency = 0.3,
 		GroupTransparency = 1, ZIndex = 100, Parent = UI.Screen
 	})
 	Lib.Tween(IntroGui, 0.5, Quad, Out, { GroupTransparency = 0 })
@@ -35039,7 +35037,7 @@ local function PlayCinematicIntro(onComplete)
 		})
 
 		local TextService = game:GetService("TextService")
-		local word, letterSize, letterGap, letterFont = "RAVENSCALL", 28, 7, Enum.Font.GothamBold
+		local word, letterSize, letterGap, letterFont = "AT", 28, 7, Enum.Font.GothamBold
 		local widths, offsets, total = {}, {}, 0
 		for i = 1, #word do
 			widths[i] = TextService:GetTextSize(word:sub(i, i), letterSize, letterFont, Vector2.new(200, 60)).X
@@ -35193,7 +35191,7 @@ local function PlayCinematicIntro(onComplete)
 end
 
 Lib.Version.Check()
-PlayCinematicIntro(StartLoadingSequence)
+StartLoadingSequence()
 
 do
 	local lastT, frames = tick(), 0
@@ -35547,5 +35545,5 @@ end
 
 do
 	local env = type(getgenv) == "function" and getgenv() or _G
-	if env.SeptusHubInstance then env.SeptusHubInstance.Ready = true end
+	if env.ATHubInstance then env.ATHubInstance.Ready = true end
 end
