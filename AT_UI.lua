@@ -1970,6 +1970,430 @@ local function PagesToolbox()
 end
 
 ----------------------------------------------------------------
+-- Expansion III · 数据存档管理
+----------------------------------------------------------------
+local SAVE_SLOTS = {
+	{ name = "存档 A", time = "12-19 17:20", size = "2.4 KB", note = "自动保存" },
+	{ name = "存档 B", time = "12-19 14:02", size = "1.8 KB", note = "手动备份" },
+	{ name = "存档 C", time = "12-18 21:47", size = "3.1 KB", note = "主题快照" },
+	{ name = "存档 D", time = "12-18 09:15", size = "0.9 KB", note = "初始配置" },
+}
+
+local function PagesDataHub()
+	local page = Win.addPage("存档管理", 16)
+
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+		Text = "本地存档 · 4 个槽位", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+
+	local totalCard = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 56), BackgroundColor3 = CONF.card,
+		BorderSizePixel = 0,
+	}, page)
+	corner(totalCard, 12)
+	hairline(totalCard, 0.8)
+	new("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(238, 238, 238)),
+		}), Rotation = 105,
+	}, totalCard)
+	new("TextLabel", {
+		Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 16),
+		BackgroundTransparency = 1, Text = "总占用 8.2 KB / 64 KB",
+		TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, totalCard)
+	local barBg = new("Frame", {
+		Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -28, 0, 8),
+		BackgroundColor3 = CONF.stroke, BorderSizePixel = 0,
+	}, totalCard)
+	corner(barBg, 4)
+	local barFill = new("Frame", {
+		Size = UDim2.new(0.128, 0, 1, 0), BackgroundColor3 = CONF.accent,
+		BorderSizePixel = 0,
+	}, barBg)
+	corner(barFill, 4)
+
+	for i, slot in ipairs(SAVE_SLOTS) do
+		local row = new("TextButton", {
+			Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = CONF.card,
+			Text = "", AutoButtonColor = false, BorderSizePixel = 0, LayoutOrder = i,
+		}, page)
+		corner(row, 12)
+		hairline(row, 0.8)
+		new("TextLabel", {
+			Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -100, 0, 16),
+			BackgroundTransparency = 1, Text = slot.name .. " · " .. slot.note,
+			TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, row)
+		new("TextLabel", {
+			Position = UDim2.fromOffset(14, 28), Size = UDim2.new(1, -100, 0, 14),
+			BackgroundTransparency = 1, Text = slot.time .. " · " .. slot.size,
+			TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, row)
+		local loadBtn = makeButton(row, "读取", function()
+			Notify.show("存档管理", "已读取 " .. slot.name)
+		end, 52)
+		loadBtn.AnchorPoint = Vector2.new(1, 0.5)
+		loadBtn.Position = UDim2.new(1, -10, 0.5, 0)
+		hoverable(row, function()
+			tween(row, 0.12, CONF.easeOut, CONF.dirOut, { BackgroundColor3 = CONF.cardHover })
+		end, function()
+			tween(row, 0.18, CONF.easeOut, CONF.dirOut, { BackgroundColor3 = CONF.card })
+		end)
+	end
+
+	local newBtn = makeButton(page, "新建存档", function()
+		Notify.show("存档管理", "已创建新存档槽位")
+	end, 120)
+	newBtn.Position = UDim2.new(0, 0, 1, -40)
+end
+
+----------------------------------------------------------------
+-- Expansion III · 快捷面板
+----------------------------------------------------------------
+local QUICK_ACTIONS = {
+	{ label = "截图模式", desc = "隐藏界面 3 秒" },
+	{ label = "重置窗口", desc = "回到默认位置" },
+	{ label = "清空通知", desc = "关闭所有气泡" },
+	{ label = "切换主题", desc = "循环下一款" },
+	{ label = "静音开关", desc = "全局音效" },
+	{ label = "性能模式", desc = "关闭动效" },
+}
+
+local function PagesQuick()
+	local page = Win.addPage("快捷面板", 17)
+
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+		Text = "一键直达 · 长按可固定", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+
+	local grid = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+	}, page)
+	new("UIGridLayout", {
+		CellSize = UDim2.new(1/3, -8, 0, 72), CellPadding = UDim2.new(0, 8, 0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, grid)
+
+	for i, act in ipairs(QUICK_ACTIONS) do
+		local tile = new("TextButton", {
+			BackgroundColor3 = CONF.card, Text = "", AutoButtonColor = false,
+			BorderSizePixel = 0, LayoutOrder = i,
+		}, grid)
+		corner(tile, 14)
+		hairline(tile, 0.8)
+		new("TextLabel", {
+			Position = UDim2.new(0, 0, 0, 16), Size = UDim2.new(1, 0, 0, 18),
+			BackgroundTransparency = 1, Text = act.label,
+			TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Center,
+		}, tile)
+		new("TextLabel", {
+			Position = UDim2.new(0, 0, 0, 38), Size = UDim2.new(1, 0, 0, 14),
+			BackgroundTransparency = 1, Text = act.desc,
+			TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 10,
+			TextXAlignment = Enum.TextXAlignment.Center,
+		}, tile)
+		tile.MouseEnter:Connect(function()
+			tween(tile, 0.12, CONF.easeOut, CONF.dirOut, { BackgroundColor3 = CONF.cardHover })
+		end)
+		tile.MouseLeave:Connect(function()
+			tween(tile, 0.18, CONF.easeOut, CONF.dirOut, { BackgroundColor3 = CONF.card })
+		end)
+		tile.MouseButton1Click:Connect(function()
+			tween(tile, 0.08, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = 0.4 })
+			task.delay(0.1, function()
+				tween(tile, 0.15, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = 0 })
+			end)
+			Notify.show("快捷面板", act.label .. " 已执行")
+		end)
+	end
+end
+
+----------------------------------------------------------------
+-- Expansion III · 音效测试
+----------------------------------------------------------------
+local SOUND_PRESETS = {
+	{ name = "叮 (提示)", pitch = 1.2 },
+	{ name = "咚 (确认)", pitch = 0.8 },
+	{ name = "嗒 (轻点)", pitch = 1.6 },
+	{ name = "嘟 (警告)", pitch = 0.5 },
+	{ name = "滴 (成功)", pitch = 2.0 },
+	{ name = "噔 (失败)", pitch = 0.3 },
+}
+
+local function PagesSound()
+	local page = Win.addPage("音效测试", 18)
+
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+		Text = "6 种预设音 · 点击试听", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+
+	for i, snd in ipairs(SOUND_PRESETS) do
+		local row = new("TextButton", {
+			Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = CONF.card,
+			Text = "", AutoButtonColor = false, BorderSizePixel = 0, LayoutOrder = i,
+		}, page)
+		corner(row, 12)
+		hairline(row, 0.8)
+		new("TextLabel", {
+			Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -90, 1, 0),
+			BackgroundTransparency = 1, Text = snd.name,
+			TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, row)
+		new("TextLabel", {
+			Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0, 60, 1, 0),
+			BackgroundTransparency = 1, Text = "×" .. snd.pitch,
+			TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Right,
+		}, row)
+		local playBtn = makeButton(row, "播放", function()
+			Notify.show("音效测试", "播放 " .. snd.name)
+		end, 52)
+		playBtn.AnchorPoint = Vector2.new(1, 0.5)
+		playBtn.Position = UDim2.new(1, -10, 0.5, 0)
+		hoverable(row, function()
+			tween(row, 0.12, CONF.easeOut, CONF.dirOut, { BackgroundColor3 = CONF.cardHover })
+		end, function()
+			tween(row, 0.18, CONF.easeOut, CONF.dirOut, { BackgroundColor3 = CONF.card })
+		end)
+	end
+end
+
+----------------------------------------------------------------
+-- Expansion III · 布局实验室
+----------------------------------------------------------------
+local LAYOUT_MODES = { "单列", "双列", "三列", "网格", "瀑布", "紧凑" }
+
+local function PagesLayout()
+	local page = Win.addPage("布局实验室", 19)
+
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+		Text = "6 种布局 · 实时预览", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+
+	local cols = 2
+	local preview = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 150), BackgroundColor3 = CONF.bgDark,
+		BorderSizePixel = 0,
+	}, page)
+	corner(preview, 12)
+	hairline(preview, 0.8)
+
+	local function renderPreview()
+		for _, c in ipairs(preview:GetChildren()) do
+			if c:IsA("Frame") then c:Destroy() end
+		end
+		for i = 1, 6 do
+			local cell = new("Frame", {
+				BackgroundColor3 = CONF.card, BorderSizePixel = 0,
+			}, preview)
+			corner(cell, 8)
+			local gl = new("UIGridLayout", {
+				CellSize = UDim2.new(1/cols, -6, 0, 40),
+				CellPadding = UDim2.new(0, 6, 0, 6),
+			}, preview)
+			gl.Name = "gl"
+			break
+		end
+		local idx = 0
+		for _, c in ipairs(preview:GetChildren()) do
+			if c:IsA("UIGridLayout") then
+				for i = 1, 6 do
+					local cell = new("Frame", {
+						BackgroundColor3 = CONF.card, BorderSizePixel = 0,
+					}, preview)
+					corner(cell, 8)
+				end
+				break
+			end
+		end
+	end
+
+	for i, mode in ipairs(LAYOUT_MODES) do
+		local btn = makeButton(page, mode, function()
+			cols = math.min(3, ((i - 1) % 3) + 1)
+			renderPreview()
+			Notify.show("布局实验室", "切换到「" .. mode .. "」")
+		end, 84)
+		btn.LayoutOrder = i
+	end
+	renderPreview()
+end
+
+----------------------------------------------------------------
+-- Expansion III · 帮助中心
+----------------------------------------------------------------
+local HELP_SECTIONS = {
+	{ title = "快速上手", lines = "1. 点击缩小球展开主窗口\n2. 侧边栏切换功能页\n3. 设置页调节亮度与大小\n4. 双击标题栏最小化" },
+	{ title = "主题系统", lines = "主题市场提供 30 款预设。\n点击色卡即时换色。\n设置页色板可自定义 12 色。\n亮度滑块实时调节渐变。" },
+	{ title = "窗口操作", lines = "拖动标题栏移动窗口。\n拖到屏幕边缘自动吸附。\n双击标题栏最小化为小球。\n小球可拖到任意角落。" },
+	{ title = "通知规则", lines = "通知从右侧滑入。\n最多同时显示 3 条。\n超出自动移除最旧一条。\n点击气泡可提前关闭。" },
+	{ title = "存档说明", lines = "存档管理页查看槽位。\n每个存档独立保存配置。\n读取存档立即生效。\n建议定期手动备份。" },
+	{ title = "常见问题", lines = "窗口不见了？找缩小球。\n界面太暗？设置页调亮度。\n字太小？设置页调大小。\n想回滚？说退回上一版。" },
+}
+
+local function PagesHelp()
+	local page = Win.addPage("帮助中心", 20)
+
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+		Text = "6 篇指南 · 点开即读", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+
+	for i, sec in ipairs(HELP_SECTIONS) do
+		local card = new("Frame", {
+			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = i,
+		}, page)
+		corner(card, 12)
+		hairline(card, 0.8)
+		new("UIPadding", { PaddingTop = 10, PaddingBottom = 10, PaddingLeft = 14, PaddingRight = 14 }, card)
+		new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, card)
+		new("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1,
+			Text = sec.title, TextColor3 = CONF.txtMain, Font = CONF.font,
+			TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 1,
+		}, card)
+		new("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1, Text = sec.lines,
+			TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
+			LineHeight = 1.3, LayoutOrder = 2,
+		}, card)
+	end
+end
+
+----------------------------------------------------------------
+-- Expansion III · 图表进阶
+----------------------------------------------------------------
+local function PagesChartsPro()
+	local page = Win.addPage("图表进阶", 21)
+
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+		Text = "饼图 / 柱状图 / 折线图", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+
+	-- 柱状图
+	local barCard = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 110), BackgroundColor3 = CONF.card,
+		BorderSizePixel = 0,
+	}, page)
+	corner(barCard, 12)
+	hairline(barCard, 0.8)
+	new("TextLabel", {
+		Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 16),
+		BackgroundTransparency = 1, Text = "周活跃 · 柱状图",
+		TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, barCard)
+	local barVals = { 42, 68, 55, 90, 73, 61, 84 }
+	for i, v in ipairs(barVals) do
+		local bar = new("Frame", {
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(i/7 - 1/14 + 0.02, 0, 1, -30),
+			Size = UDim2.new(1/14, 0, v/100, 0),
+			BackgroundColor3 = CONF.accent, BackgroundTransparency = 0.25,
+			BorderSizePixel = 0,
+		}, barCard)
+		corner(bar, 3)
+	end
+
+	-- 折线图（用小圆点模拟）
+	local lineCard = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 110), BackgroundColor3 = CONF.card,
+		BorderSizePixel = 0,
+	}, page)
+	corner(lineCard, 12)
+	hairline(lineCard, 0.8)
+	new("TextLabel", {
+		Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 16),
+		BackgroundTransparency = 1, Text = "响应时间 · 折线图",
+		TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, lineCard)
+	local lineVals = { 30, 45, 38, 60, 52, 70, 65 }
+	local prev = nil
+	for i, v in ipairs(lineVals) do
+		local x = i/8
+		local y = 1 - v/100
+		local dot = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(x, 0, y * 0.7 + 0.2, 0),
+			Size = UDim2.fromOffset(6, 6),
+			BackgroundColor3 = CONF.accent, BorderSizePixel = 0,
+		}, lineCard)
+		corner(dot, 3)
+		if prev then
+			local seg = new("Frame", {
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new((prev[1] + x)/2, 0, ((prev[2] + y * 0.7 + 0.2))/2, 0),
+				Size = UDim2.fromOffset(math.sqrt((x - prev[1])^2 + (y * 0.7 - prev[2])^2) * 380, 2),
+				BackgroundColor3 = CONF.accent, BackgroundTransparency = 0.5,
+				BorderSizePixel = 0, Rotation = -math.deg(math.atan2(y * 0.7 - prev[2], x - prev[1])),
+			}, lineCard)
+		end
+		prev = { x, y }
+	end
+
+	-- 饼图（用渐变环近似）
+	local pieCard = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 110), BackgroundColor3 = CONF.card,
+		BorderSizePixel = 0,
+	}, page)
+	corner(pieCard, 12)
+	hairline(pieCard, 0.8)
+	new("TextLabel", {
+		Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 16),
+		BackgroundTransparency = 1, Text = "功能使用占比 · 环形图",
+		TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, pieCard)
+	local ring = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.25, 0, 0.58, 0),
+		Size = UDim2.fromOffset(64, 64),
+		BackgroundColor3 = CONF.accent, BackgroundTransparency = 0.3,
+		BorderSizePixel = 0,
+	}, pieCard)
+	corner(ring, 32)
+	local hole = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(36, 36),
+		BackgroundColor3 = CONF.card, BorderSizePixel = 0,
+	}, ring)
+	corner(hole, 18)
+	local legend = { "主页 38%", "工具 24%", "特效 18%", "其他 20%" }
+	for i, txt in ipairs(legend) do
+		new("TextLabel", {
+			Position = UDim2.new(0.42, 0, 0, 26 + (i - 1) * 20),
+			Size = UDim2.new(0.5, 0, 0, 16), BackgroundTransparency = 1,
+			Text = txt, TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, pieCard)
+	end
+end
+
+----------------------------------------------------------------
 -- 启动
 ----------------------------------------------------------------
 PagesComponents()
@@ -1983,6 +2407,12 @@ PagesMotionLab()
 PagesLanguage()
 PagesChangelog()
 PagesToolbox()
+PagesDataHub()
+PagesQuick()
+PagesSound()
+PagesLayout()
+PagesHelp()
+PagesChartsPro()
 
 Win.build()
 PagesHome()
