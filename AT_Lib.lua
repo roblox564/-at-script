@@ -126,6 +126,7 @@ local Theme = {
 	Text       = Color3.fromRGB(245, 245, 245),
 	SubText    = Color3.fromRGB(145, 145, 145),
 	Line       = Color3.fromRGB( 38,  38,  38),
+	SwitchOn   = Color3.fromRGB( 46, 213, 115), -- Septus 标志绿：开关开启色，不随 Accent 变
 
 	-- 当前强调色（Accent 切换时整体更新）
 	Accent     = ACCENTS.SeptusRed,
@@ -10900,17 +10901,17 @@ function ATLib.CreateWindow(cfg)
 		Parent = root,
 	})
 
-	-- 选中高亮条
+	-- 选中高亮条：Septus TabMarker（白色低透明 + 圆角 7，Quint 滑动）
 	local highlight = make("Frame", {
 		Size = UDim2.new(1, -12, 0, 38),
 		Position = UDim2.new(0, 6, 0, 6),
-		BackgroundColor3 = Theme.Accent,
-		BackgroundTransparency = 0.88,
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 0.92,
 		BorderSizePixel = 0,
 		ZIndex = 10,
 		Parent = sidebar,
 	})
-	round(highlight, 4)
+	round(highlight, 7)
 
 	make("UIListLayout", {
 		Padding = UDim.new(0, 8),
@@ -10923,29 +10924,72 @@ function ATLib.CreateWindow(cfg)
 	local pages = {}
 	local tabBtns = {}
 	local tabLabels = {}
+	local activeTab = 1
+
+	-- Septus Cascade：切页时卡片按 0.04s 步进瀑布渐显
+	local function cascadeIn(page)
+		local idx = 0
+		for _, card in ipairs(page:GetChildren()) do
+			if card:IsA("GuiObject") and idx < 14 then
+				idx = idx + 1
+				local info = TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, (idx - 1) * 0.04)
+				if card:GetAttribute("cBG") == nil then
+					card:SetAttribute("cBG", card.BackgroundTransparency)
+				end
+				card.BackgroundTransparency = 1
+				TweenService:Create(card, info, { BackgroundTransparency = card:GetAttribute("cBG") }):Play()
+				for _, d in ipairs(card:GetChildren()) do
+					if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+						if d:GetAttribute("cTxt") == nil then
+							d:SetAttribute("cTxt", d.TextTransparency)
+						end
+						d.TextTransparency = 1
+						TweenService:Create(d, info, { TextTransparency = d:GetAttribute("cTxt") }):Play()
+					elseif d:IsA("Frame") or d:IsA("ImageLabel") then
+						if d:GetAttribute("cBG") == nil then
+							d:SetAttribute("cBG", d.BackgroundTransparency)
+						end
+						d.BackgroundTransparency = 1
+						TweenService:Create(d, info, { BackgroundTransparency = d:GetAttribute("cBG") }):Play()
+					end
+				end
+			end
+		end
+	end
 
 	local function moveToTab(i, animate)
 		local btn = tabBtns[i]
 		if not btn then
 			return
 		end
+		local direction = (i >= activeTab) and 1 or -1
 		local y = btn.AbsolutePosition.Y - sidebar.AbsolutePosition.Y + sidebar.CanvasPosition.Y
 		local target = UDim2.new(0, 6, 0, math.max(y, 6))
 		if animate then
-			spring(highlight, { Position = target })
+			TweenService:Create(highlight, TweenInfo.new(0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = target }):Play()
 		else
 			highlight.Position = target
 		end
 		for idx, b in ipairs(tabBtns) do
-			local col = (idx == i) and Theme.Accent or Theme.Text
+			local col = (idx == i) and Theme.Text or Theme.SubText
 			b.TextColor3 = col
 			if tabLabels[idx] then
 				tabLabels[idx].TextColor3 = col
 			end
 		end
 		for idx, p in ipairs(pages) do
-			p.Visible = (idx == i)
+			local show = (idx == i)
+			if show and animate and not p.Visible then
+				-- Septus 页面切换：方向感知滑入 + 瀑布渐显
+				p.Visible = true
+				p.Position = UDim2.new(0, 0, 0, 14 * direction)
+				TweenService:Create(p, TweenInfo.new(0.36, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.new(0, 0, 0, 0) }):Play()
+				cascadeIn(p)
+			else
+				p.Visible = show
+			end
 		end
+		activeTab = i
 	end
 
 	function win:Tab(t)
@@ -11011,9 +11055,26 @@ function ATLib.CreateWindow(cfg)
 		tabLabels[index] = label
 
 		hoverPop(btn)
+		-- Septus 侧栏动效：悬停提亮 + 按压缩放回弹
+		btn.MouseEnter:Connect(function()
+			if index ~= activeTab then
+				spring(label, { TextColor3 = Theme.Text })
+				spring(btn, { BackgroundTransparency = 0.96 })
+			end
+		end)
+		btn.MouseLeave:Connect(function()
+			if index ~= activeTab then
+				spring(label, { TextColor3 = Theme.SubText })
+				spring(btn, { BackgroundTransparency = 1 })
+			end
+		end)
 		btn.MouseButton1Down:Connect(function()
 			playClick()
+			TweenService:Create(btn, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.new(1, -18, 0, 36) }):Play()
 			moveToTab(index, true)
+		end)
+		btn.MouseButton1Up:Connect(function()
+			TweenService:Create(btn, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.new(1, -12, 0, 40) }):Play()
 		end)
 
 		pages[index] = page
@@ -11023,7 +11084,7 @@ function ATLib.CreateWindow(cfg)
 		local tabObj = {}
 
 		-- 通用卡片：终端面板（方角 + 磷光细框）
-		local function newCard(minHeight)
+		local function newCard(minHeight, interactive)
 			local card = make("Frame", {
 				BackgroundColor3 = Theme.Card,
 				BackgroundTransparency = 0.25,
@@ -11034,7 +11095,16 @@ function ATLib.CreateWindow(cfg)
 				Parent = page,
 			})
 			round(card, 4)
-			glowStroke(card, 1, 0.7)
+			local stroke = glowStroke(card, 1, 0.7)
+			if interactive then
+				-- Septus HoverStroke：悬停时描边提亮
+				card.MouseEnter:Connect(function()
+					spring(stroke, { Transparency = 0.4 })
+				end)
+				card.MouseLeave:Connect(function()
+					spring(stroke, { Transparency = 0.95 })
+				end)
+			end
 			make("UIPadding", {
 				PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14),
 				PaddingTop = UDim.new(0, 11), PaddingBottom = UDim.new(0, 11),
@@ -11098,7 +11168,7 @@ function ATLib.CreateWindow(cfg)
 
 		function tabObj:Button(t)
 			t = t or {}
-			local card = newCard()
+			local card = newCard(nil, true)
 			addTitle(card, t.Title)
 			addDesc(card, t.Desc)
 			hoverPop(card)
@@ -11115,7 +11185,7 @@ function ATLib.CreateWindow(cfg)
 
 		function tabObj:Toggle(t)
 			t = t or {}
-			local card = newCard()
+			local card = newCard(nil, true)
 			addTitle(card, t.Title)
 			addDesc(card, t.Desc)
 
@@ -11124,7 +11194,7 @@ function ATLib.CreateWindow(cfg)
 				AnchorPoint = Vector2.new(1, 0),
 				Position = UDim2.new(1, 0, 0, 1),
 				Size = UDim2.fromOffset(44, 24),
-				BackgroundColor3 = state and Theme.Accent or Theme.Line,
+				BackgroundColor3 = state and Theme.SwitchOn or Theme.Line,
 				BorderSizePixel = 0,
 				ZIndex = 12,
 				Parent = card,
@@ -11141,12 +11211,19 @@ function ATLib.CreateWindow(cfg)
 			})
 			round(knob, 3)
 
+			local SW_MOVE = TweenInfo.new(0.46, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			local SW_SHAPE = TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			local SW_COLOR = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
 			local function set(state2)
 				state = state2
-				spring(knob, {
+				-- Septus 开关：滑块横向拉长后回弹，Back 缓动
+				knob.Size = UDim2.fromOffset(22, 16)
+				TweenService:Create(knob, SW_MOVE, {
 					Position = state2 and UDim2.new(1, -13, 0.5, 0) or UDim2.new(0, 13, 0.5, 0),
-				})
-				spring(track, { BackgroundColor3 = state2 and Theme.Accent or Theme.Line })
+				}):Play()
+				TweenService:Create(knob, SW_SHAPE, { Size = UDim2.fromOffset(18, 18) }):Play()
+				TweenService:Create(track, SW_COLOR, { BackgroundColor3 = state2 and Theme.SwitchOn or Theme.Line }):Play()
 				if t.Callback then
 					t.Callback(state2)
 				end
@@ -11417,15 +11494,16 @@ function ATLib.CreateWindow(cfg)
 
 	function win:Notify(t)
 		t = t or {}
+		-- Septus 通知：深色卡片 + 白标题 + 灰正文 + Back 弹出
 		local toast = make("Frame", {
-			BackgroundColor3 = Theme.Panel,
+			BackgroundColor3 = Theme.Card,
 			BackgroundTransparency = 0.05,
 			Size = UDim2.new(1, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			BorderSizePixel = 0,
 			Parent = holder,
 		})
-		round(toast, 4)
+		round(toast, 8)
 		glowStroke(toast, 1, 0.4)
 		make("UIPadding", {
 			PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12),
@@ -11435,10 +11513,10 @@ function ATLib.CreateWindow(cfg)
 		make("TextLabel", {
 			Size = UDim2.new(1, 0, 0, 16),
 			BackgroundTransparency = 1,
-			Text = "» " .. (t.Title or "通知"),
-			TextSize = 14,
+			Text = t.Title or "通知",
+			TextSize = 12,
 			Font = Theme.FontBold,
-			TextColor3 = Theme.Accent,
+			TextColor3 = Theme.Text,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Parent = toast,
 		})
@@ -11449,7 +11527,7 @@ function ATLib.CreateWindow(cfg)
 				AutomaticSize = Enum.AutomaticSize.Y,
 				BackgroundTransparency = 1,
 				Text = t.Content,
-				TextSize = 12,
+				TextSize = 11,
 				Font = Theme.Font,
 				TextColor3 = Theme.SubText,
 				TextWrapped = true,
@@ -11458,8 +11536,8 @@ function ATLib.CreateWindow(cfg)
 			})
 		end
 
-		local sc = make("UIScale", { Scale = 0.7 }, toast)
-		spring(sc, { Scale = 1 })
+		local sc = make("UIScale", { Scale = 0.55 }, toast)
+		TweenService:Create(sc, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 
 		task.delay(t.Duration or 3, function()
 			local tw = TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.7 })
@@ -12162,7 +12240,7 @@ local function panelToggle(page, order, label, default, callback)
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -8, 0.5, 0),
 		Size = UDim2.fromOffset(40, 22),
-		BackgroundColor3 = state and Theme.Accent or Theme.Line,
+		BackgroundColor3 = state and Theme.SwitchOn or Theme.Line,
 		BorderSizePixel = 0,
 		Parent = row,
 	})
@@ -12188,7 +12266,7 @@ local function panelToggle(page, order, label, default, callback)
 		playClick()
 		state = not state
 		spring(knob, { Position = state and UDim2.new(1, -12, 0.5, 0) or UDim2.new(0, 12, 0.5, 0) })
-		spring(track, { BackgroundColor3 = state and Theme.Accent or Theme.Line })
+		spring(track, { BackgroundColor3 = state and Theme.SwitchOn or Theme.Line })
 		if callback then
 			callback(state)
 		else
