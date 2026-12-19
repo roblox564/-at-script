@@ -1151,7 +1151,14 @@ local function PagesComponents()
 	end
 	ddBtn.MouseButton1Click:Connect(function()
 		ddOpen = not ddOpen
-		ddList.Visible = ddOpen
+		if ddOpen then
+			ddList.Visible = true
+			ddList.Size = UDim2.new(0, 160, 0, 0)
+			tween(ddList, 0.22, CONF.easeOut, CONF.dirOut, { Size = UDim2.new(0, 160, 0, 4 * 32 + 6) })
+		else
+			tween(ddList, 0.15, CONF.easeIn, CONF.dirIn, { Size = UDim2.new(0, 160, 0, 0) })
+			task.delay(0.16, function() if not ddOpen then ddList.Visible = false end end)
+		end
 	end)
 
 	-- 输入框
@@ -1160,6 +1167,13 @@ local function PagesComponents()
 	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "输入框", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, inCard)
 	local box = new("TextBox", { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, -100, 0, 34), BackgroundColor3 = Color3.fromRGB(40, 40, 40), Text = "", PlaceholderText = "输入点什么…", PlaceholderColor3 = CONF.txtFaint, TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13, ClearTextOnFocus = false, BorderSizePixel = 0 }, inCard)
 	corner(box, 10)
+	local boxStroke = hairline(box, 0.85)
+	box.Focused:Connect(function()
+		tween(boxStroke, CONF.tFast, CONF.easeOut, CONF.dirOut, { Transparency = 0.4 })
+	end)
+	box.FocusLost:Connect(function()
+		tween(boxStroke, CONF.tNorm, CONF.easeOut, CONF.dirOut, { Transparency = 0.85 })
+	end)
 	makeButton(inCard, "提交", function()
 		local t = box.Text
 		Notify.show("输入框", t ~= "" and ("你输入了：" .. t) or "还没输入内容")
@@ -1174,8 +1188,14 @@ local function PagesComponents()
 	local tagColors = { Color3.fromRGB(255, 99, 99), Color3.fromRGB(120, 220, 140), Color3.fromRGB(120, 170, 255), Color3.fromRGB(255, 200, 100) }
 	local tagNames = { "热门", "新品", "推荐", "置顶" }
 	for i, c in ipairs(tagColors) do
-		local tg = new("TextLabel", { Size = UDim2.fromOffset(56, 24), BackgroundColor3 = c, BackgroundTransparency = 0.75, Text = tagNames[i], TextColor3 = c, Font = CONF.font, TextSize = 12 }, tagHost)
+		local tg = new("TextButton", { Size = UDim2.fromOffset(56, 24), BackgroundColor3 = c, BackgroundTransparency = 0.75, Text = tagNames[i], TextColor3 = c, Font = CONF.font, TextSize = 12, AutoButtonColor = false, BorderSizePixel = 0 }, tagHost)
 		corner(tg, 12)
+		tg.MouseEnter:Connect(function()
+			tween(tg, 0.12, CONF.easeBack, CONF.dirOut, { Size = UDim2.fromOffset(62, 27) })
+		end)
+		tg.MouseLeave:Connect(function()
+			tween(tg, 0.15, CONF.easeOut, CONF.dirOut, { Size = UDim2.fromOffset(56, 24) })
+		end)
 	end
 
 	-- 进度条
@@ -1223,7 +1243,14 @@ local function PagesComponents()
 		head.MouseButton1Click:Connect(function()
 			open = not open
 			head.Text = sec.t .. (open and "  ▾" or "  ▸")
-			body.Visible = open
+			if open then
+				body.Visible = true
+				body.TextTransparency = 1
+				tween(body, 0.25, CONF.easeOut, CONF.dirOut, { TextTransparency = 0 })
+			else
+				tween(body, 0.15, CONF.easeIn, CONF.dirIn, { TextTransparency = 1 })
+				task.delay(0.16, function() if not open then body.Visible = false end end)
+			end
 			clCard.Size = UDim2.new(1, 0, 0, 0)
 		end)
 	end
@@ -1470,6 +1497,13 @@ local function PagesSocial()
 	layout(msgHost, 6)
 	local msgBox = new("TextBox", { Position = UDim2.fromOffset(0, 130), Size = UDim2.new(1, -80, 0, 30), BackgroundColor3 = Color3.fromRGB(40, 40, 40), Text = "", PlaceholderText = "说点什么…", PlaceholderColor3 = CONF.txtFaint, TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13, ClearTextOnFocus = false, BorderSizePixel = 0 }, chatCard)
 	corner(msgBox, 10)
+	local msgStroke = hairline(msgBox, 0.85)
+	msgBox.Focused:Connect(function()
+		tween(msgStroke, CONF.tFast, CONF.easeOut, CONF.dirOut, { Transparency = 0.4 })
+	end)
+	msgBox.FocusLost:Connect(function()
+		tween(msgStroke, CONF.tNorm, CONF.easeOut, CONF.dirOut, { Transparency = 0.85 })
+	end)
 	makeButton(chatCard, "发送", function()
 		local t = msgBox.Text
 		if t == "" then return end
