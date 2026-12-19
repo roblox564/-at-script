@@ -2736,6 +2736,316 @@ local function PagesFeedback()
 end
 
 ----------------------------------------------------------------
+-- Expansion V · 组件画廊 II
+----------------------------------------------------------------
+local function PagesGallery2()
+	local page = Win.addPage("组件画廊II", 28)
+
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+		Text = "进阶控件 · 可交互", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+
+	-- 步进器
+	local stepCard = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = CONF.card,
+		BorderSizePixel = 0,
+	}, page)
+	corner(stepCard, 12)
+	hairline(stepCard, 0.8)
+	new("TextLabel", {
+		Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0.4, 0, 1, 0),
+		BackgroundTransparency = 1, Text = "步进器",
+		TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, stepCard)
+	local stepVal = 5
+	local stepLbl = new("TextLabel", {
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -70, 0.5, 0),
+		Size = UDim2.fromOffset(40, 24), BackgroundTransparency = 1,
+		Text = tostring(stepVal), TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 14,
+		TextXAlignment = Enum.TextXAlignment.Center,
+	}, stepCard)
+	local minusBtn = makeButton(stepCard, "−", function()
+		stepVal = math.max(0, stepVal - 1)
+		stepLbl.Text = tostring(stepVal)
+	end, 36)
+	minusBtn.AnchorPoint = Vector2.new(1, 0.5)
+	minusBtn.Position = UDim2.new(1, -58, 0.5, 0)
+	local plusBtn = makeButton(stepCard, "+", function()
+		stepVal = math.min(99, stepVal + 1)
+		stepLbl.Text = tostring(stepVal)
+	end, 36)
+	plusBtn.AnchorPoint = Vector2.new(1, 0.5)
+	plusBtn.Position = UDim2.new(1, -14, 0.5, 0)
+
+	-- 进度条
+	local progCard = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = CONF.card,
+		BorderSizePixel = 0,
+	}, page)
+	corner(progCard, 12)
+	hairline(progCard, 0.8)
+	new("TextLabel", {
+		Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0.4, 0, 1, 0),
+		BackgroundTransparency = 1, Text = "进度条",
+		TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, progCard)
+	local progTrack = new("Frame", {
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0),
+		Size = UDim2.new(1, -180, 0, 8), BackgroundColor3 = CONF.stroke,
+		BorderSizePixel = 0,
+	}, progCard)
+	corner(progTrack, 4)
+	local progFill = new("Frame", {
+		Size = UDim2.new(0.6, 0, 1, 0), BackgroundColor3 = CONF.accent,
+		BorderSizePixel = 0,
+	}, progTrack)
+	corner(progFill, 4)
+	local progVal = 60
+	local minus2 = makeButton(progCard, "−", function()
+		progVal = math.max(0, progVal - 10)
+		progFill:TweenSize(UDim2.new(progVal/100, 0, 1, 0), CONF.dirOut, CONF.easeOut, 0.2, true)
+	end, 36)
+	minus2.AnchorPoint = Vector2.new(1, 0.5)
+	minus2.Position = UDim2.new(1, -58, 0.5, 0)
+	local plus2 = makeButton(progCard, "+", function()
+		progVal = math.min(100, progVal + 10)
+		progFill:TweenSize(UDim2.new(progVal/100, 0, 1, 0), CONF.dirOut, CONF.easeOut, 0.2, true)
+	end, 36)
+	plus2.AnchorPoint = Vector2.new(1, 0.5)
+	plus2.Position = UDim2.new(1, -14, 0.5, 0)
+
+	-- 徽章
+	local badgeCard = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = CONF.card,
+		BorderSizePixel = 0,
+	}, page)
+	corner(badgeCard, 12)
+	hairline(badgeCard, 0.8)
+	new("TextLabel", {
+		Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0.4, 0, 1, 0),
+		BackgroundTransparency = 1, Text = "徽章",
+		TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, badgeCard)
+	local badges = { "NEW", "HOT", "v52", "PRO" }
+	for i, txt in ipairs(badges) do
+		local badge = new("TextLabel", {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -14 - (i - 1) * 62, 0.5, 0),
+			Size = UDim2.fromOffset(54, 24), BackgroundColor3 = CONF.accent,
+			BackgroundTransparency = i % 2 == 0 and 0.6 or 0,
+			Text = txt, TextColor3 = Color3.fromRGB(255, 255, 255),
+			Font = CONF.font, TextSize = 11, BorderSizePixel = 0,
+		}, badgeCard)
+		corner(badge, 12)
+	end
+
+	-- 分隔线 + 标签页
+	local tabCard = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = CONF.card,
+		BorderSizePixel = 0,
+	}, page)
+	corner(tabCard, 12)
+	hairline(tabCard, 0.8)
+	new("TextLabel", {
+		Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0.3, 0, 1, 0),
+		BackgroundTransparency = 1, Text = "标签页",
+		TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, tabCard)
+	local tabs = { "A", "B", "C" }
+	local tabBtns = {}
+	for i, t in ipairs(tabs) do
+		local tb = new("TextButton", {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -14 - (i - 1) * 52, 0.5, 0),
+			Size = UDim2.fromOffset(44, 28), BackgroundColor3 = CONF.accent,
+			BackgroundTransparency = i == 1 and 0 or 1,
+			Text = t, TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 12,
+			AutoButtonColor = false, BorderSizePixel = 0,
+		}, tabCard)
+		corner(tb, 8)
+		table.insert(tabBtns, tb)
+		tb.MouseButton1Click:Connect(function()
+			for j, other in ipairs(tabBtns) do
+				other.BackgroundTransparency = j == i and 0 or 1
+			end
+		end)
+	end
+end
+
+----------------------------------------------------------------
+-- Expansion V · 色彩实验室
+----------------------------------------------------------------
+local function PagesColorLab()
+	local page = Win.addPage("色彩实验室", 29)
+
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+		Text = "12 阶灰阶 · 点色即预览", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+
+	local preview = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = CONF.card,
+		BorderSizePixel = 0,
+	}, page)
+	corner(preview, 12)
+	hairline(preview, 0.8)
+	local previewTxt = new("TextLabel", {
+		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1,
+		Text = "点击下方色块预览", TextColor3 = CONF.txtMain,
+		Font = CONF.font, TextSize = 14,
+	}, preview)
+
+	local swatchGrid = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+	}, page)
+	new("UIGridLayout", {
+		CellSize = UDim2.new(1/6, -5, 0, 40), CellPadding = UDim2.new(0, 5, 0, 5),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, swatchGrid)
+
+	for i = 1, 12 do
+		local v = math.floor(255 * (i - 1) / 11)
+		local swatch = new("TextButton", {
+			BackgroundColor3 = Color3.fromRGB(v, v, v), Text = "",
+			AutoButtonColor = false, BorderSizePixel = 0, LayoutOrder = i,
+		}, swatchGrid)
+		corner(swatch, 8)
+		hairline(swatch, 0.6)
+		swatch.MouseButton1Click:Connect(function()
+			previewTxt.Text = string.format("RGB(%d, %d, %d) · 第 %d 阶", v, v, v, i)
+			previewTxt.TextColor3 = Color3.fromRGB(v, v, v)
+			Notify.show("色彩实验室", string.format("已选 RGB(%d,%d,%d)", v, v, v))
+		end)
+	end
+
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1,
+		Text = "对比度参考", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+
+	local contrastRows = {
+		{ bg = 20, fg = 240, label = "深底浅字 · AAA" },
+		{ bg = 105, fg = 255, label = "中灰底白字 · AA" },
+		{ bg = 240, fg = 30, label = "浅底深字 · AAA" },
+	}
+	for i, cr in ipairs(contrastRows) do
+		local row = new("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 40),
+			BackgroundColor3 = Color3.fromRGB(cr.bg, cr.bg, cr.bg),
+			Text = cr.label, TextColor3 = Color3.fromRGB(cr.fg, cr.fg, cr.fg),
+			Font = CONF.font, TextSize = 13, BorderSizePixel = 0, LayoutOrder = i,
+		}, page)
+		corner(row, 10)
+	end
+end
+
+----------------------------------------------------------------
+-- Expansion V · 时钟工具
+----------------------------------------------------------------
+local function PagesClock()
+	local page = Win.addPage("时钟工具", 30)
+
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+		Text = "本地时间 · 实时刷新", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+
+	local clockCard = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 88), BackgroundColor3 = CONF.card,
+		BorderSizePixel = 0,
+	}, page)
+	corner(clockCard, 12)
+	hairline(clockCard, 0.8)
+	new("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(238, 238, 238)),
+		}), Rotation = 105,
+	}, clockCard)
+	local timeLbl = new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 14),
+		BackgroundTransparency = 1, Text = "--:--:--",
+		TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 30,
+		TextXAlignment = Enum.TextXAlignment.Center,
+	}, clockCard)
+	local dateLbl = new("TextLabel", {
+		Position = UDim2.fromOffset(0, 56), Size = UDim2.new(1, 0, 0, 16),
+		BackgroundTransparency = 1, Text = "----",
+		TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Center,
+	}, clockCard)
+
+	task.spawn(function()
+		while clockCard.Parent do
+			local ok, t = pcall(function() return os.date("*t") end)
+			if ok and t then
+				timeLbl.Text = string.format("%02d:%02d:%02d", t.hour, t.min, t.sec)
+				dateLbl.Text = string.format("%04d-%02d-%02d", t.year, t.month, t.day)
+			end
+			task.wait(1)
+		end
+	end)
+
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1,
+		Text = "秒表", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+
+	local swCard = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = CONF.card,
+		BorderSizePixel = 0,
+	}, page)
+	corner(swCard, 12)
+	hairline(swCard, 0.8)
+	local swLbl = new("TextLabel", {
+		Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -120, 1, 0),
+		BackgroundTransparency = 1, Text = "00:00.0",
+		TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 22,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, swCard)
+	local swRunning = false
+	local swStart = 0
+	local swElapsed = 0
+	local startBtn = makeButton(swCard, "开始", function()
+		swRunning = not swRunning
+		if swRunning then
+			swStart = os.clock() - swElapsed
+			startBtn.Text = "暂停"
+			task.spawn(function()
+				while swRunning do
+					swElapsed = os.clock() - swStart
+					swLbl.Text = string.format("%02d:%04.1f", math.floor(swElapsed/60), swElapsed % 60)
+					task.wait(0.1)
+				end
+			end)
+		else
+			startBtn.Text = "继续"
+		end
+	end, 56)
+	startBtn.AnchorPoint = Vector2.new(1, 0.5)
+	startBtn.Position = UDim2.new(1, -66, 0.5, 0)
+	local resetBtn = makeButton(swCard, "重置", function()
+		swRunning = false
+		swElapsed = 0
+		swLbl.Text = "00:00.0"
+		startBtn.Text = "开始"
+	end, 48)
+	resetBtn.AnchorPoint = Vector2.new(1, 0.5)
+	resetBtn.Position = UDim2.new(1, -10, 0.5, 0)
+end
+
+----------------------------------------------------------------
 -- 启动
 ----------------------------------------------------------------
 PagesComponents()
@@ -2761,6 +3071,9 @@ PagesNetwork()
 PagesAbout()
 PagesShortcuts()
 PagesFeedback()
+PagesGallery2()
+PagesColorLab()
+PagesClock()
 
 Win.build()
 PagesHome()
