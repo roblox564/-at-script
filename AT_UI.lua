@@ -297,6 +297,12 @@ end
 
 function Notify.show(title, body)
 	if not Notify.holder then return end
+	-- 最多同时 3 条，超出移除最旧
+	local kids = {}
+	for _, c in ipairs(Notify.holder:GetChildren()) do
+		if c:IsA("Frame") then table.insert(kids, c) end
+	end
+	if #kids >= 3 then kids[1]:Destroy() end
 	local card = new("Frame", {
 		Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = Color3.fromRGB(26, 26, 26),
 		BorderSizePixel = 0, BackgroundTransparency = 1,
@@ -362,11 +368,45 @@ function Win.bindDrag()
 			dragging = false
 		end
 	end)
+	-- 双击标题栏最小化/还原
+	local lastClick = 0
+	titleBar.InputBegan:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
+			local now = os.clock()
+			if now - lastClick < 0.3 then
+				minimized = not minimized
+				local goal2 = minimized and UDim2.new(1, 0, 0, 36) or UDim2.fromOffset(440, 320)
+				tween(canvas, CONF.tSlide, CONF.easeOut, CONF.dirOut, { Size = goal2 })
+			end
+			lastClick = now
+		end
+	end)
 	RunService.RenderStepped:Connect(function()
 		if dragging and dragStart then
 			local d = Mouse:GetLocation() - dragStart
 			local goal = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
 			canvas.Position = canvas.Position:Lerp(goal, 0.35)
+		end
+	end)
+	-- 拖动结束：靠近屏幕边缘自动吸附
+	RunService.RenderStepped:Connect(function()
+		if not dragging and startPos and canvas.Position ~= startPos and not dragging then
+			local cam = workspace.CurrentCamera
+			if cam then
+				local vp = cam.ViewportSize
+				local pos = canvas.Position
+				local snapX, snapY = nil, nil
+				if pos.X.Offset < 60 then snapX = 10 end
+				if pos.X.Offset > vp.X - 60 then snapX = vp.X - 450 end
+				if pos.Y.Offset < 60 then snapY = 10 end
+				if pos.Y.Offset > vp.Y - 60 then snapY = vp.Y - 330 end
+				if snapX or snapY then
+					tween(canvas, 0.25, CONF.easeBack, CONF.dirOut, {
+						Position = UDim2.new(0, snapX or pos.X.Offset, 0, snapY or pos.Y.Offset),
+					})
+					startPos = nil
+				end
+			end
 		end
 	end)
 end
@@ -385,7 +425,7 @@ function Win.build()
 	hairline(canvas)
 
 	-- 对角黑→白渐变背景（签名视觉）
-	new("UIGradient", {
+	Win.grad = new("UIGradient", {
 		Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, Color3.fromRGB(105, 105, 105)),
 			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(175, 175, 175)),
@@ -894,6 +934,65 @@ local function PagesSettings()
 		end)
 		pinRight(row)
 	end
+
+	-- 亮度滑块：调背景渐变整体明暗
+	local brightRow = makeRow(segBodies[1], 4, "背景亮度", "拖动调整整体明暗")
+	local bTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(90, 90, 90), BorderSizePixel = 0, ZIndex = 3 }, brightRow)
+	corner(bTrack, 3)
+	local bFill = new("Frame", { Size = UDim2.new(0.5, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, bTrack)
+	corner(bFill, 3)
+	local bKnob = new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = CONF.txtMain, Text = "", BorderSizePixel = 0, ZIndex = 4 }, bTrack)
+	corner(bKnob, 8)
+	local bDrag = false
+	bKnob.InputBegan:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then bDrag = true end
+	end)
+	UserInput.InputEnded:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then bDrag = false end
+	end)
+	RunService.RenderStepped:Connect(function()
+		if bDrag and Win.grad then
+			local rel = math.clamp((Mouse.X - bTrack.AbsolutePosition.X) / math.max(bTrack.AbsoluteSize.X, 1), 0, 1)
+			bFill.Size = UDim2.new(rel, 0, 1, 0)
+			bKnob.Position = UDim2.new(rel, 0, 0.5, 0)
+			local dark = math.floor(30 + rel * 140)
+			local mid = math.floor(90 + rel * 130)
+			local light = math.floor(180 + rel * 75)
+			Win.grad.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(dark, dark, dark)),
+				ColorSequenceKeypoint.new(0.55, Color3.fromRGB(mid, mid, mid)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(light, light, light)),
+			})
+		end
+	end)
+
+	-- 窗口大小滑块
+	local sizeRow = makeRow(segBodies[1], 5, "窗口大小", "拖动调整窗口尺寸")
+	local sTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(90, 90, 90), BorderSizePixel = 0, ZIndex = 3 }, sizeRow)
+	corner(sTrack, 3)
+	local sFill2 = new("Frame", { Size = UDim2.new(0.5, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, sTrack)
+	corner(sFill2, 3)
+	local sKnob = new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = CONF.txtMain, Text = "", BorderSizePixel = 0, ZIndex = 4 }, sTrack)
+	corner(sKnob, 8)
+	local sDrag2 = false
+	sKnob.InputBegan:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then sDrag2 = true end
+	end)
+	UserInput.InputEnded:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then sDrag2 = false end
+	end)
+	RunService.RenderStepped:Connect(function()
+		if sDrag2 then
+			local rel = math.clamp((Mouse.X - sTrack.AbsolutePosition.X) / math.max(sTrack.AbsoluteSize.X, 1), 0, 1)
+			sFill2.Size = UDim2.new(rel, 0, 1, 0)
+			sKnob.Position = UDim2.new(rel, 0, 0.5, 0)
+			local w = math.floor(360 + rel * 280)
+			local h = math.floor(w * 320 / 440)
+			if not minimized then
+				canvas.Size = UDim2.fromOffset(w, h)
+			end
+		end
+	end)
 
 	-- 主题页：12 色色板网格
 	local grid = new("Frame", {
