@@ -623,7 +623,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00056", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00057", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -633,7 +633,7 @@ local function PagesHome()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	local checkBtn = makeButton(verCard, "检查更新", function()
-		Notify.show("AT Hub", "当前已是最新版本 v1.00056")
+		Notify.show("AT Hub", "当前已是最新版本 v1.00057")
 		-- 脉冲一圈
 		task.spawn(function()
 			for _ = 1, 2 do
@@ -1473,45 +1473,74 @@ local function PagesPlayer()
 	end)
 	pinRight(flyRow)
 
-	-- 全图变亮
-	local fbSaved = nil
-	local fbRow = makeRow(page, 8, "全图变亮", "地图瞬间亮如白天")
-	makeSwitch(fbRow, false, function(on)
+	-- 夜视
+	local nvFx = nil
+	local nvRow = makeRow(page, 8, "夜视", "黑暗中看得清，画面带夜视绿")
+	makeSwitch(nvRow, false, function(on)
 		pcall(function()
-			local light = game:GetService("Lighting")
 			if on then
-				fbSaved = {
-					bright = light.Brightness, clock = light.ClockTime,
-					fog = light.FogEnd, amb = light.Ambient,
-				}
-				light.Brightness = 3
-				light.ClockTime = 14
-				light.FogEnd = 1e6
-				light.Ambient = Color3.fromRGB(200, 200, 200)
+				nvFx = Instance.new("ColorCorrectionEffect")
+				nvFx.Name = "ATNightVision"
+				nvFx.Brightness = 0.2
+				nvFx.Contrast = 0.3
+				nvFx.Saturation = -0.4
+				nvFx.TintColor = Color3.fromRGB(160, 255, 160)
+				nvFx.Parent = game:GetService("Lighting")
 			else
-				if fbSaved then
-					light.Brightness = fbSaved.bright
-					light.ClockTime = fbSaved.clock
-					light.FogEnd = fbSaved.fog
-					light.Ambient = fbSaved.amb
-					fbSaved = nil
-				end
+				if nvFx then nvFx:Destroy() nvFx = nil end
 			end
 		end)
-		Notify.show("玩家", "全图变亮" .. (on and " 已开启" or " 已关闭"))
+		Notify.show("玩家", "夜视" .. (on and " 已开启" or " 已关闭"))
 	end)
-	pinRight(fbRow)
+	pinRight(nvRow)
 
-	-- 瞬间回满
-	local healRow = makeRow(page, 9, "瞬间回满", "血量直接拉满")
-	local healBtn = makeButton(healRow, "回血", function()
+	-- X 光
+	local xrConn, xrConns, xrMarks = nil, {}, {}
+	local xrRow = makeRow(page, 9, "X 光", "隔墙看见其他玩家轮廓")
+	local function xrClear()
+		for _, h in pairs(xrMarks) do
+			pcall(function() h:Destroy() end)
+		end
+		xrMarks = {}
+	end
+	local function xrMark(char)
+		if char and not xrMarks[char] then
+			local h = Instance.new("Highlight")
+			h.FillTransparency = 1
+			h.OutlineColor = Color3.fromRGB(255, 60, 60)
+			h.OutlineTransparency = 0
+			h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+			h.Parent = char
+			xrMarks[char] = h
+		end
+	end
+	makeSwitch(xrRow, false, function(on)
 		pcall(function()
-			local hum = getHuman()
-			if hum then hum.Health = hum.MaxHealth end
+			if on then
+				for _, plr in ipairs(Players:GetPlayers()) do
+					if plr ~= LP then
+						xrMark(plr.Character)
+						table.insert(xrConns, plr.CharacterAdded:Connect(function(char)
+							xrMark(char)
+						end))
+					end
+				end
+				xrConn = Players.PlayerAdded:Connect(function(plr)
+					xrMark(plr.Character)
+					table.insert(xrConns, plr.CharacterAdded:Connect(function(char)
+						xrMark(char)
+					end))
+				end)
+			else
+				if xrConn then xrConn:Disconnect() xrConn = nil end
+				for _, c in ipairs(xrConns) do c:Disconnect() end
+				xrConns = {}
+				xrClear()
+			end
 		end)
-		Notify.show("玩家", "血量已回满")
-	end, 64)
-	pinRight(healRow)
+		Notify.show("玩家", "X 光" .. (on and " 已开启" or " 已关闭"))
+	end)
+	pinRight(xrRow)
 end
 
 ----------------------------------------------------------------
@@ -1583,5 +1612,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00056 加载完成")
+	Notify.show("AT Hub", "v1.00057 加载完成")
 end)
