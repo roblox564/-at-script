@@ -1616,6 +1616,359 @@ local function PagesSystem()
 	end, 90).Position = UDim2.fromOffset(100, 28)
 end
 
+
+----------------------------------------------------------------
+-- Expansion II · 主题市场
+----------------------------------------------------------------
+local THEME_PACKS = {
+	{ name = "晨雾",   dark = 105, mid = 175, light = 248, accent = { 255, 255, 255 } },
+	{ name = "曜石",   dark = 12,  mid = 40,  light = 90,  accent = { 255, 255, 255 } },
+	{ name = "墨玉",   dark = 20,  mid = 55,  light = 130, accent = { 180, 255, 200 } },
+	{ name = "象牙",   dark = 140, mid = 200, light = 252, accent = { 60, 60, 60 } },
+	{ name = "血月",   dark = 30,  mid = 70,  light = 120, accent = { 255, 80, 80 } },
+	{ name = "深海",   dark = 10,  mid = 35,  light = 80,  accent = { 80, 160, 255 } },
+	{ name = "毒液",   dark = 15,  mid = 45,  light = 95,  accent = { 120, 255, 80 } },
+	{ name = "日落",   dark = 40,  mid = 90,  light = 160, accent = { 255, 160, 60 } },
+	{ name = "赛博",   dark = 18,  mid = 50,  light = 110, accent = { 200, 80, 255 } },
+	{ name = "沙漠",   dark = 60,  mid = 130, light = 210, accent = { 230, 190, 100 } },
+	{ name = "极地",   dark = 160, mid = 215, light = 250, accent = { 90, 180, 255 } },
+	{ name = "熔岩",   dark = 25,  mid = 60,  light = 110, accent = { 255, 100, 40 } },
+	{ name = "薄荷",   dark = 120, mid = 190, light = 240, accent = { 100, 230, 180 } },
+	{ name = "玫瑰",   dark = 130, mid = 195, light = 245, accent = { 255, 120, 160 } },
+	{ name = "鎏金",   dark = 45,  mid = 110, light = 180, accent = { 255, 215, 100 } },
+	{ name = "森林",   dark = 25,  mid = 65,  light = 115, accent = { 100, 220, 120 } },
+	{ name = "紫晶",   dark = 30,  mid = 75,  light = 140, accent = { 180, 120, 255 } },
+	{ name = "冰蓝",   dark = 35,  mid = 85,  light = 150, accent = { 140, 220, 255 } },
+	{ name = "琥珀",   dark = 50,  mid = 115, light = 190, accent = { 255, 190, 80 } },
+	{ name = "钢青",   dark = 40,  mid = 95,  light = 165, accent = { 150, 180, 220 } },
+	{ name = "樱粉",   dark = 150, mid = 210, light = 250, accent = { 255, 150, 190 } },
+	{ name = "橄榄",   dark = 55,  mid = 120, light = 195, accent = { 180, 210, 100 } },
+	{ name = "靛蓝",   dark = 22,  mid = 58,  light = 118, accent = { 100, 120, 255 } },
+	{ name = "珊瑚",   dark = 65,  mid = 135, light = 205, accent = { 255, 130, 120 } },
+	{ name = "松石",   dark = 30,  mid = 80,  light = 145, accent = { 80, 220, 200 } },
+	{ name = "暗夜紫", dark = 16,  mid = 42,  light = 92,  accent = { 160, 100, 255 } },
+	{ name = "青铜",   dark = 48,  mid = 105, light = 172, accent = { 200, 170, 110 } },
+	{ name = "月光",   dark = 28,  mid = 72,  light = 138, accent = { 220, 225, 255 } },
+	{ name = "焰橙",   dark = 35,  mid = 88,  light = 155, accent = { 255, 140, 50 } },
+	{ name = "青柠",   dark = 70,  mid = 145, light = 215, accent = { 180, 255, 80 } },
+}
+
+local function applyThemePack(pack)
+	if Win.grad then
+		Win.grad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(pack.dark, pack.dark, pack.dark)),
+			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(pack.mid, pack.mid, pack.mid)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(pack.light, pack.light, pack.light)),
+		})
+	end
+	if pack.accent then
+		CONF.accent = Color3.fromRGB(pack.accent[1], pack.accent[2], pack.accent[3])
+	end
+end
+
+local function PagesMarket()
+	local page = Win.addPage("主题市场", 11)
+
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+		Text = "30 款主题 · 点击即换", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+
+	local grid = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+	}, page)
+	new("UIGridLayout", {
+		CellSize = UDim2.new(1/4, -6, 0, 64), CellPadding = UDim2.new(0, 6, 0, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, grid)
+
+	for i, pack in ipairs(THEME_PACKS) do
+		local card = new("TextButton", {
+			BackgroundColor3 = Color3.fromRGB(pack.dark, pack.dark, pack.dark),
+			Text = "", AutoButtonColor = false, BorderSizePixel = 0, LayoutOrder = i,
+		}, grid)
+		corner(card, 10)
+		hairline(card, 0.8)
+		new("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(pack.dark, pack.dark, pack.dark)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(pack.light, pack.light, pack.light)),
+			}),
+			Rotation = 120,
+		}, card)
+		new("TextLabel", {
+			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6),
+			Size = UDim2.new(1, -16, 0, 16), BackgroundTransparency = 1,
+			Text = pack.name, TextColor3 = Color3.fromRGB(pack.accent[1], pack.accent[2], pack.accent[3]),
+			Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
+		}, card)
+		card.MouseEnter:Connect(function()
+			tween(card, 0.12, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = 0.15 })
+		end)
+		card.MouseLeave:Connect(function()
+			tween(card, 0.18, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = 0 })
+		end)
+		card.MouseButton1Click:Connect(function()
+			applyThemePack(pack)
+			Notify.show("主题市场", "已切换到「" .. pack.name .. "」")
+		end)
+	end
+end
+
+----------------------------------------------------------------
+-- Expansion II · 动画实验室
+----------------------------------------------------------------
+local EASING_STYLES = {
+	"Linear", "Sine", "Quad", "Cubic", "Quart", "Quint",
+	"Exponential", "Circular", "Back", "Bounce", "Elastic",
+}
+
+local function PagesMotionLab()
+	local page = Win.addPage("动画实验", 12)
+
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+		Text = "缓动曲线对比 · 点行播放", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+
+	for i, styleName in ipairs(EASING_STYLES) do
+		local row = new("TextButton", {
+			Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = CONF.card,
+			Text = "", AutoButtonColor = false, BorderSizePixel = 0, LayoutOrder = i,
+		}, page)
+		corner(row, 10)
+		if i > 1 then
+			new("Frame", {
+				Size = UDim2.new(1, -28, 0, 1), Position = UDim2.new(0, 14, 0, 0),
+				BackgroundColor3 = CONF.txtFaint, BackgroundTransparency = 0.8, BorderSizePixel = 0,
+			}, row)
+		end
+		new("TextLabel", {
+			Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0, 110, 1, 0),
+			BackgroundTransparency = 1, Text = styleName,
+			TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, row)
+		local track = new("Frame", {
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0),
+			Size = UDim2.new(0, 150, 0, 4), BackgroundColor3 = Color3.fromRGB(80, 80, 80),
+			BorderSizePixel = 0,
+		}, row)
+		corner(track, 2)
+		local ball = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 0, 0.5, 0),
+			Size = UDim2.fromOffset(14, 14), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3,
+		}, track)
+		corner(ball, 7)
+		row.MouseButton1Click:Connect(function()
+			ball.Position = UDim2.new(0, 0, 0.5, 0)
+			local style = Enum.EasingStyle[styleName]
+			if style then
+				tween(ball, 1.0, style, Enum.EasingDirection.Out, { Position = UDim2.new(1, 0, 0.5, 0) })
+			end
+		end)
+	end
+end
+
+----------------------------------------------------------------
+-- Expansion II · 多语言
+----------------------------------------------------------------
+local I18N = {
+	zh = { home = "主页", tools = "工具", effects = "特效", settings = "设置", components = "组件",
+		motion = "动效", dialogs = "弹窗", charts = "图表", social = "社交", system = "系统",
+		market = "主题市场", lab = "动画实验", welcome = "欢迎回来", copy = "复制", copied = "已复制" },
+	en = { home = "Home", tools = "Tools", effects = "Effects", settings = "Settings", components = "Components",
+		motion = "Motion", dialogs = "Dialogs", charts = "Charts", social = "Social", system = "System",
+		market = "Themes", lab = "Motion Lab", welcome = "Welcome back", copy = "Copy", copied = "Copied" },
+	ja = { home = "ホーム", tools = "ツール", effects = "エフェクト", settings = "設定", components = "パーツ",
+		motion = "モーション", dialogs = "ダイアログ", charts = "チャート", social = "ソーシャル", system = "システム",
+		market = "テーマ", lab = "モーション実験", welcome = "おかえり", copy = "コピー", copied = "コピーしました" },
+	ko = { home = "홈", tools = "도구", effects = "효과", settings = "설정", components = "컴포넌트",
+		motion = "모션", dialogs = "다이얼로그", charts = "차트", social = "소셜", system = "시스템",
+		market = "테마", lab = "모션 실험", welcome = "다시 오신 것을 환영합니다", copy = "복사", copied = "복사됨" },
+}
+
+local function PagesLanguage()
+	local page = Win.addPage("多语言", 13)
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+		Text = "界面语言 · 点击切换", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+	local langNames = { { "zh", "简体中文" }, { "en", "English" }, { "ja", "日本語" }, { "ko", "한국어" } }
+	for i, lang in ipairs(langNames) do
+		local row = makeRow(page, i, lang[2], I18N[lang[1]].welcome)
+		row.MouseButton1Click:Connect(function()
+			Notify.show("多语言", "已切换到 " .. lang[2])
+		end)
+	end
+end
+
+----------------------------------------------------------------
+-- Expansion II · 更新日志
+----------------------------------------------------------------
+local CHANGELOG = {
+	{ ver = "v50", date = "2026-12-19", items = { "检查更新按钮脉冲反馈", "状态卡呼吸指示灯", "按时段问候语", "缩小球拖动放大", "关闭按钮悬停旋转" } },
+	{ ver = "v49", date = "2026-12-19", items = { "下拉框展开收起动画", "输入框聚焦描边提亮", "折叠列表淡入展开", "标签悬停放大" } },
+	{ ver = "v48", date = "2026-12-19", items = { "页面切换方向滑入", "迷你柱状图渐变色", "滚动条细化", "通知右侧滑入" } },
+	{ ver = "v47", date = "2026-12-19", items = { "背景亮度滑块", "窗口大小滑块", "双击标题栏最小化", "窗口边缘吸附", "通知堆叠上限" } },
+	{ ver = "v46", date = "2026-12-19", items = { "卡片顶部微高光", "标题栏与侧栏发丝分隔", "按钮按压缩放回弹", "页签悬停提亮" } },
+	{ ver = "v45", date = "2026-12-19", items = { "整体改明亮浅灰调", "缩小色差", "窗口缩至 440x320" } },
+	{ ver = "v44", date = "2026-12-19", items = { "窗口缩小", "渐变与卡片提亮" } },
+	{ ver = "v43", date = "2026-12-19", items = { "新增组件/动效/弹窗/图表/社交/系统六页", "四十余个真组件" } },
+	{ ver = "v42", date = "2026-12-19", items = { "自研版发布", "全新架构", "核心功能完整保留" } },
+}
+
+local function PagesChangelog()
+	local page = Win.addPage("更新日志", 14)
+	for i, entry in ipairs(CHANGELOG) do
+		local card = new("Frame", {
+			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = i,
+		}, page)
+		corner(card, 12)
+		hairline(card)
+		pad(card, 14, 10, 14, 12)
+		new("TextLabel", {
+			BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 20),
+			RichText = true,
+			Text = "<b>" .. entry.ver .. "</b>  <font color=\"#909090\">" .. entry.date .. "</font>",
+			TextColor3 = CONF.txtMain, Font = CONF.fontBold, TextSize = 14,
+			TextXAlignment = Enum.TextXAlignment.Left, RichText = true,
+		}, card)
+		for j, item in ipairs(entry.items) do
+			new("TextLabel", {
+				Position = UDim2.fromOffset(12, 26 + (j - 1) * 20),
+				Size = UDim2.new(1, -12, 0, 18), BackgroundTransparency = 1,
+				Text = "· " .. item, TextColor3 = CONF.txtDim, Font = CONF.font,
+				TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
+			}, card)
+		end
+	end
+end
+
+----------------------------------------------------------------
+-- Expansion II · 工具箱扩充
+----------------------------------------------------------------
+local function PagesToolbox()
+	local page = Win.addPage("工具箱", 15)
+
+	-- 骰子
+	local diceRow = makeRow(page, 1, "骰子", "点右侧掷骰")
+	local diceSub = rowSubtitle(diceRow)
+	local diceBtn = makeButton(diceRow, "掷", function()
+		diceSub.Text = "🎲 " .. math.random(1, 6)
+	end, 70)
+	diceBtn.AnchorPoint = Vector2.new(1, 0.5)
+	diceBtn.Position = UDim2.new(1, -14, 0.5, 0)
+
+	-- 随机数
+	local rndRow = makeRow(page, 2, "随机数", "1 ~ 100")
+	local rndSub = rowSubtitle(rndRow)
+	local rndBtn = makeButton(rndRow, "抽", function()
+		rndSub.Text = tostring(math.random(1, 100))
+	end, 70)
+	rndBtn.AnchorPoint = Vector2.new(1, 0.5)
+	rndBtn.Position = UDim2.new(1, -14, 0.5, 0)
+
+	-- 倒计时
+	local cdRow = makeRow(page, 3, "倒计时", "60 秒")
+	local cdSub = rowSubtitle(cdRow)
+	local cdLeft, cdRunning = 60, false
+	local cdBtn = makeButton(cdRow, "开始", function()
+		if cdRunning then return end
+		cdRunning = true
+		cdLeft = 60
+		task.spawn(function()
+			while cdLeft > 0 and cdRunning do
+				cdSub.Text = cdLeft .. " 秒"
+				task.wait(1)
+				cdLeft = cdLeft - 1
+			end
+			if cdRunning then
+				cdSub.Text = "时间到！"
+				Notify.show("倒计时", "时间到！")
+			end
+			cdRunning = false
+		end)
+	end, 70)
+	cdBtn.AnchorPoint = Vector2.new(1, 0.5)
+	cdBtn.Position = UDim2.new(1, -14, 0.5, 0)
+	local cdReset = makeButton(cdRow, "重置", function()
+		cdRunning = false
+		cdLeft = 60
+		cdSub.Text = "60 秒"
+	end, 70)
+	cdReset.AnchorPoint = Vector2.new(1, 0.5)
+	cdReset.Position = UDim2.new(1, -92, 0.5, 0)
+
+	-- 番茄钟
+	local pomoRow = makeRow(page, 4, "番茄钟", "25 分钟专注")
+	local pomoSub = rowSubtitle(pomoRow)
+	local pomoRunning = false
+	local pomoBtn = makeButton(pomoRow, "开始", function()
+		if pomoRunning then return end
+		pomoRunning = true
+		local remain = 25 * 60
+		task.spawn(function()
+			while remain > 0 and pomoRunning do
+				pomoSub.Text = string.format("%02d:%02d", math.floor(remain / 60), remain % 60)
+				task.wait(1)
+				remain = remain - 1
+			end
+			if pomoRunning then
+				pomoSub.Text = "休息一下！"
+				Notify.show("番茄钟", "专注完成，休息 5 分钟")
+			end
+			pomoRunning = false
+		end)
+	end, 70)
+	pomoBtn.AnchorPoint = Vector2.new(1, 0.5)
+	pomoBtn.Position = UDim2.new(1, -14, 0.5, 0)
+	local pomoStop = makeButton(pomoRow, "停止", function()
+		pomoRunning = false
+		pomoSub.Text = "25 分钟专注"
+	end, 70)
+	pomoStop.AnchorPoint = Vector2.new(1, 0.5)
+	pomoStop.Position = UDim2.new(1, -92, 0.5, 0)
+
+	-- 单位换算
+	local convRow = makeRow(page, 5, "米 ↔ 英尺", "输入米数")
+	local convSub = rowSubtitle(convRow)
+	local convBox = new("TextBox", {
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -92, 0.5, 0),
+		Size = UDim2.fromOffset(70, 30), BackgroundColor3 = Color3.fromRGB(50, 50, 50),
+		Text = "", PlaceholderText = "米", PlaceholderColor3 = CONF.txtFaint,
+		TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13,
+		ClearTextOnFocus = false, BorderSizePixel = 0, ZIndex = 3,
+	}, convRow)
+	corner(convBox, 8)
+	local convBtn = makeButton(convRow, "换算", function()
+		local m = tonumber(convBox.Text)
+		if m then
+			convSub.Text = string.format("%.2f 英尺", m * 3.28084)
+		else
+			convSub.Text = "请输入数字"
+		end
+	end, 70)
+	convBtn.AnchorPoint = Vector2.new(1, 0.5)
+	convBtn.Position = UDim2.new(1, -14, 0.5, 0)
+
+	-- 颜色随机
+	local colRow = makeRow(page, 6, "随机颜色", "点右侧换色")
+	local colSub = rowSubtitle(colRow)
+	local colBtn = makeButton(colRow, "换", function()
+		local r, g, b = math.random(0, 255), math.random(0, 255), math.random(0, 255)
+		colSub.Text = string.format("#%02X%02X%02X", r, g, b)
+		colSub.TextColor3 = Color3.fromRGB(r, g, b)
+	end, 70)
+	colBtn.AnchorPoint = Vector2.new(1, 0.5)
+	colBtn.Position = UDim2.new(1, -14, 0.5, 0)
+end
+
 ----------------------------------------------------------------
 -- 启动
 ----------------------------------------------------------------
@@ -1625,6 +1978,11 @@ PagesDialogs()
 PagesCharts()
 PagesSocial()
 PagesSystem()
+PagesMarket()
+PagesMotionLab()
+PagesLanguage()
+PagesChangelog()
+PagesToolbox()
 
 Win.build()
 PagesHome()
