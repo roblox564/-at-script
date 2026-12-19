@@ -1,5 +1,5 @@
 --[[
-	AT Hub · 界面布局基于开源项目 Septus Hub Redesign (github.com/CherryCalCor/Septus-HubRedesign) 修改，仅供个人学习使用。
+	AT Hub
 ]]
 
 do
@@ -72,7 +72,7 @@ local App = {
 		MenuAnim = "Standard",
 		SHStyle = "Classic",
 		NavStyle = "Classic",
-		CornerRadius = 10,
+		CornerRadius = 14,
 		SelectedThemeIndex = 1,
 		SelectedFontIndex = 1,
 		ThemeColor = Color3.fromRGB(18, 18, 18),
@@ -394,7 +394,7 @@ Lib.Theme = {
 Lib.Palette = {
 	Primary = Color3.fromRGB(245, 245, 245),
 	Secondary = Color3.fromRGB(145, 145, 145),
-	SwitchOn = Color3.fromRGB(46, 213, 115),
+	SwitchOn = Color3.fromRGB(240, 240, 240),
 	SwitchOff = Color3.fromRGB(38, 38, 38)
 }
 
@@ -678,7 +678,7 @@ function Lib.ApplyTheme(spec, instant)
 		palette.Primary = light and Color3.fromRGB(15, 15, 15) or Color3.fromRGB(245, 245, 245)
 		palette.Secondary = light and Color3.fromRGB(85, 85, 85) or Color3.fromRGB(145, 145, 145)
 		palette.SwitchOff = light and Color3.fromRGB(205, 205, 210) or Color3.fromRGB(38, 38, 38)
-		palette.SwitchOn = light and Color3.fromRGB(20, 20, 20) or (isDefaultBlack and Color3.fromRGB(46, 213, 115) or spec)
+		palette.SwitchOn = light and Color3.fromRGB(20, 20, 20) or (isDefaultBlack and Color3.fromRGB(240, 240, 240) or spec)
 	else
 		light = Lib.Luma(spec.Background) > 0.6
 
@@ -3450,13 +3450,13 @@ function Lib.CreateTabSystem(section, sideBar, stateKey, onSwitch)
 			end)
 		end
 		if animate and marker.Visible then
-			Lib.Tween(marker, 0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, { Position = button.Position })
+			Lib.Tween(marker, 0.34, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, { Position = button.Position })
 		else
 			marker.Position = button.Position
 			marker.Visible = true
 		end
 	end
-	local SHOW = TweenInfo.new(0.36, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, 0, false, 0.05)
+	local SHOW = TweenInfo.new(0.36, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, 0, false, 0.05)
 	local HIDE = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	local REST = UDim2.new(0, 180, 0, 10)
 
@@ -4206,13 +4206,6 @@ do
 			end)
 		end
 
-		if App.Player.Name:lower() == "cherrycalcor" then
-			State.Ach_10Hours_Claimed = true
-			State.IsDecorActive = true
-			if State.TotalPlaytimeSeconds < 36000 then
-				State.TotalPlaytimeSeconds = 36000
-			end
-		end
 	end
 
 	function Lib.SavePlaytimeData()
@@ -5318,9 +5311,9 @@ function Lib.ApplyWindowState()
 		UI.TopNavContainer.Visible = true
 		UI.ContentArea.Visible = true
 	end
-	local tween = Lib.Tween(UI.Main, 0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut, { Size = size, Position = position })
+	local tween = Lib.Tween(UI.Main, 0.45, Enum.EasingStyle.Quart, Enum.EasingDirection.InOut, { Size = size, Position = position })
 	Lib.WindowTween = tween
-	Lib.Tween(UI.TopNavContainer, 0.38, Enum.EasingStyle.Quint, minimized and Enum.EasingDirection.In or Enum.EasingDirection.Out, {
+	Lib.Tween(UI.TopNavContainer, 0.38, Enum.EasingStyle.Quart, minimized and Enum.EasingDirection.In or Enum.EasingDirection.Out, {
 		Position = Lib.NavPosition(minimized and -44 or 11)
 	})
 	if minimized then
@@ -5350,7 +5343,7 @@ function Lib.ToggleMenu(force)
 	local origin = UDim2.fromOffset(center.X, center.Y)
 	local below = UDim2.new(target.X.Scale, target.X.Offset, target.Y.Scale, target.Y.Offset + UI.Screen.AbsoluteSize.Y)
 	local line = UDim2.new(size.X.Scale, size.X.Offset, 0, 4)
-	local quint = Enum.EasingStyle.Quint
+	local quint = Enum.EasingStyle.Quart
 
 	local function Finish()
 		if State.MenuToken ~= token then return end
@@ -5536,7 +5529,7 @@ do
 	local TAB_COUNT = #NavTabsData
 	local BASE_TAB_WIDTH, TAB_GAP, RAIL_WIDTH, SEGMENT_WIDTH = 34, 8, 60, 76
 	local Out = Enum.EasingDirection.Out
-	local Quad, Cubic, Quint = Enum.EasingStyle.Quad, Enum.EasingStyle.Cubic, Enum.EasingStyle.Quint
+	local Quad, Cubic, Quart = Enum.EasingStyle.Quad, Enum.EasingStyle.Cubic, Enum.EasingStyle.Quart
 	local STYLES = { "Classic", "Floating Dock", "Floating Pill", "Segmented", "Icon Rail" }
 	local Layouts = {}
 
@@ -5711,7 +5704,7 @@ do
 		Go(Plate, 0.25, Cubic, { Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(total + 6, 34), BackgroundColor3 = c.plate }, instant)
 		PlateStroke.Color = c.secondary
 		if activeX then
-			Go(Indicator, 0.3, Quint, { Position = UDim2.new(0.5, activeX, 0, 3), Size = UDim2.fromOffset(SEGMENT_WIDTH, 28), BackgroundColor3 = c.thumb }, instant)
+			Go(Indicator, 0.3, Quart, { Position = UDim2.new(0.5, activeX, 0, 3), Size = UDim2.fromOffset(SEGMENT_WIDTH, 28), BackgroundColor3 = c.thumb }, instant)
 		end
 		Tip.Visible = false
 	end
@@ -5984,13 +5977,13 @@ do
 			c.Token += 1
 			local token = c.Token
 			if not on then
-				local back = TweenInfo.new(0.25, Quint, Out)
+				local back = TweenInfo.new(0.25, Quart, Out)
 				for _, pair in ipairs(c.Move(c.Rest)) do
 					Services.Tween:Create(pair[1], back, pair[2]):Play()
 				end
 				return
 			end
-			local info = TweenInfo.new(0.34, Quint, Out)
+			local info = TweenInfo.new(0.34, Quart, Out)
 			task.spawn(function()
 				local index = c.Rest
 				while c.Token == token and not State.Unloaded do
@@ -6117,7 +6110,7 @@ do
 		function Layout(instant)
 			local width = viewport.AbsoluteSize.X
 			if width <= 0 then return end
-			local info = TweenInfo.new(0.42, Quint, Out)
+			local info = TweenInfo.new(0.42, Quart, Out)
 			for index = 1, #STYLES do
 				local c = cards[index]
 				local d = index - focus
@@ -6158,7 +6151,7 @@ do
 				local dot = dots[index]
 				dot.BackgroundColor3 = selected and palette.Primary or palette.Secondary
 				dot.BackgroundTransparency = selected and 0 or 0.55
-				Lib.Tween(dot, 0.25, Quint, Out, { Size = UDim2.fromOffset(selected and 18 or 6, 6) })
+				Lib.Tween(dot, 0.25, Quart, Out, { Size = UDim2.fromOffset(selected and 18 or 6, 6) })
 			end
 			prevButton.BackgroundColor3, nextButton.BackgroundColor3 = theme.Item, theme.Item
 			prevButton.TextColor3 = focus > 1 and palette.Primary or palette.Secondary
@@ -6915,7 +6908,7 @@ function Lib.BuildUpdateLog(view)
 
 	local TONES = { NEW = Color3.fromRGB(46, 213, 115), FIX = Color3.fromRGB(230, 162, 60) }
 	local HEAD = 62
-	local Quad, Quint, Out = Enum.EasingStyle.Quad, Enum.EasingStyle.Quint, Enum.EasingDirection.Out
+	local Quad, Quart, Out = Enum.EasingStyle.Quad, Enum.EasingStyle.Quart, Enum.EasingDirection.Out
 
 	local function Kind(note)
 		return (note:find("^Fix") or note:find("^Correct")) and "FIX" or "NEW"
@@ -7017,7 +7010,7 @@ function Lib.BuildUpdateLog(view)
 				card.Size = goal
 				return
 			end
-			running = Services.Tween:Create(card, TweenInfo.new(time, Quint, Out), { Size = goal })
+			running = Services.Tween:Create(card, TweenInfo.new(time, Quart, Out), { Size = goal })
 			running:Play()
 		end
 
@@ -7099,8 +7092,8 @@ do
 	local Lighting = Services.Lighting
 
 	Lib.CompatTests = {
-		writefile = function(fn) fn(CHECK_FILE, "septus") return true end,
-		readfile = function(fn) return fn(CHECK_FILE) == "septus" end,
+		writefile = function(fn) fn(CHECK_FILE, "at_core") return true end,
+		readfile = function(fn) return fn(CHECK_FILE) == "at_core" end,
 		isfile = function(fn) return fn(CHECK_FILE) == true and fn(CHECK_FILE .. ".none") == false end,
 		makefolder = function(fn) fn(CHECK_DIR) return true end,
 		isfolder = function(fn) return fn(CHECK_DIR) == true and fn(CHECK_DIR .. "_none") == false end,
@@ -7322,7 +7315,7 @@ do
 	end)
 
 	Test("getgc", function(fn)
-		local marker = { septus = true }
+		local marker = { at_core = true }
 		local list = fn(true)
 		Expect(type(list) == "table" and #list > 50, "Too few objects returned")
 		local found = false
@@ -7332,7 +7325,7 @@ do
 				break
 			end
 		end
-		Expect(found and marker.septus, "Live tables are not returned")
+		Expect(found and marker.at_core, "Live tables are not returned")
 	end, { limit = 20 })
 
 	Test("getinstances", function(fn)
@@ -7454,8 +7447,8 @@ do
 		Expect(type(wrapped) == "function", "Must return a function")
 		local sum, second = wrapped(2, 3)
 		Expect(sum == 5 and second == 3, "Arguments or return values are lost")
-		local ok, err = pcall(fn(function() error("septus", 0) end))
-		Expect(not ok and err == "septus", "Errors are not propagated")
+		local ok, err = pcall(fn(function() error("at_core", 0) end))
+		Expect(not ok and err == "at_core", "Errors are not propagated")
 		local isC = R("iscclosure")
 		Expect(not isC or isC(wrapped), "Result is not a C closure")
 	end)
@@ -7639,17 +7632,17 @@ do
 	end)
 
 	Test("debug.getconstant", function(fn)
-		local function sample() return "septus_const", 1337 end
-		Expect(IndexOf(fn, sample, "septus_const") and IndexOf(fn, sample, 1337), "Constants were not found")
+		local function sample() return "at_const", 1337 end
+		Expect(IndexOf(fn, sample, "at_const") and IndexOf(fn, sample, 1337), "Constants were not found")
 	end)
 
 	Test("debug.getconstants", function(fn)
-		local function sample() return "septus_const", 1337 end
+		local function sample() return "at_const", 1337 end
 		local list = fn(sample)
 		Expect(type(list) == "table", "Must return a table")
 		local text, number = false, false
 		for _, value in pairs(list) do
-			if value == "septus_const" then text = true elseif value == 1337 then number = true end
+			if value == "at_const" then text = true elseif value == 1337 then number = true end
 		end
 		Expect(text and number, "Constants are missing")
 	end)
@@ -7657,8 +7650,8 @@ do
 	Test("debug.setconstant", function(fn, R)
 		local get = R("debug.getconstant")
 		if not get then return Skip("Needs debug.getconstant") end
-		local function sample() return "septus_const" end
-		local index = IndexOf(get, sample, "septus_const")
+		local function sample() return "at_const" end
+		local index = IndexOf(get, sample, "at_const")
 		Expect(index, "Constant was not found")
 		fn(sample, index, "changed")
 		Expect(sample() == "changed", "Constant was not changed")
@@ -7682,7 +7675,7 @@ do
 	end)
 
 	Test("debug.getstack", function(fn)
-		local marker = "septus" .. tostring(7)
+		local marker = "at_core" .. tostring(7)
 		local stack = fn(1)
 		Expect(type(stack) == "table", "Must return a table")
 		local found = false
@@ -7695,7 +7688,7 @@ do
 	Test("debug.setstack", function(fn, R)
 		local get = R("debug.getstack")
 		if not get then return Skip("Needs debug.getstack") end
-		local marker = "septus" .. tostring(7)
+		local marker = "at_core" .. tostring(7)
 		local slot
 		for index, value in pairs(get(1)) do
 			if value == marker then slot = index end
@@ -7874,9 +7867,9 @@ do
 
 	Test("writefile", function(fn, R)
 		Clean()
-		fn(FILE, "septus")
+		fn(FILE, "at_core")
 		local read = R("readfile")
-		local same = not read or read(FILE) == "septus"
+		local same = not read or read(FILE) == "at_core"
 		Clean()
 		Expect(same, "Written content differs")
 	end)
@@ -7884,7 +7877,7 @@ do
 	Test("readfile", function(fn, R)
 		local write = R("writefile")
 		if not write then return Skip("Needs writefile") end
-		local text = "septus\r\n\0\xD0\xBF end"
+		local text = "at_core\r\n\0\xD0\xBF end"
 		Clean()
 		write(FILE, text)
 		local same = fn(FILE) == text
@@ -7902,7 +7895,7 @@ do
 		fn(FILE, "tus")
 		local content = read(FILE)
 		Clean()
-		Expect(content == "septus", "Appended content is wrong")
+		Expect(content == "at_core", "Appended content is wrong")
 	end)
 
 	Test("isfile", function(fn, R)
@@ -7997,7 +7990,7 @@ do
 		local write = R("writefile")
 		if not write then return Skip("Needs writefile") end
 		Clean()
-		write(FILE, "septus")
+		write(FILE, "at_core")
 		local asset = fn(FILE)
 		Clean()
 		Expect(type(asset) == "string" and asset:find("rbxasset", 1, true), "Wrong asset path")
@@ -8024,11 +8017,11 @@ do
 	Group("Crypt", "CR", "Encoding, hashing, encryption and compression")
 
 	Test("crypt.base64encode|crypt.base64_encode|base64_encode|base64encode|crypt.base64.encode", function(fn)
-		Expect(fn("Hello") == "SGVsbG8=" and fn("septus") == "c2VwdHVz", "Wrong encoding")
+		Expect(fn("Hello") == "SGVsbG8=" and fn("at_core") == "c2VwdHVz", "Wrong encoding")
 	end, { label = "base64encode" })
 
 	Test("crypt.base64decode|crypt.base64_decode|base64_decode|base64decode|crypt.base64.decode", function(fn)
-		Expect(fn("SGVsbG8=") == "Hello" and fn("c2VwdHVz") == "septus", "Wrong decoding")
+		Expect(fn("SGVsbG8=") == "Hello" and fn("c2VwdHVz") == "at_core", "Wrong decoding")
 	end, { label = "base64decode" })
 
 	Test("crypt.hash", function(fn)
@@ -8037,7 +8030,7 @@ do
 	end)
 
 	Test("crypt.generatehash", function(fn)
-		local a, b, c = fn("septus"), fn("septus"), fn("septus2")
+		local a, b, c = fn("at_core"), fn("at_core"), fn("at_two")
 		Expect(type(a) == "string" and #a > 0, "Hash is empty")
 		Expect(a == b and a ~= c, "Hash is not deterministic")
 	end)
@@ -8056,25 +8049,25 @@ do
 		local decrypt, keygen = R("crypt.decrypt"), R("crypt.generatekey")
 		if not (decrypt and keygen) then return Skip("Needs crypt.decrypt and crypt.generatekey") end
 		local key = keygen()
-		local encrypted, iv = fn("septus", key)
-		Expect(type(encrypted) == "string" and encrypted ~= "septus", "Data was not encrypted")
-		Expect(decrypt(encrypted, key, iv) == "septus", "Round trip failed")
+		local encrypted, iv = fn("at_core", key)
+		Expect(type(encrypted) == "string" and encrypted ~= "at_core", "Data was not encrypted")
+		Expect(decrypt(encrypted, key, iv) == "at_core", "Round trip failed")
 	end)
 
 	Test("crypt.decrypt", function(fn, R)
 		local encrypt, keygen = R("crypt.encrypt"), R("crypt.generatekey")
 		if not (encrypt and keygen) then return Skip("Needs crypt.encrypt and crypt.generatekey") end
 		local key, other = keygen(), keygen()
-		local encrypted, iv = encrypt("septus", key)
-		Expect(fn(encrypted, key, iv) == "septus", "Round trip failed")
+		local encrypted, iv = encrypt("at_core", key)
+		Expect(fn(encrypted, key, iv) == "at_core", "Round trip failed")
 		local ok, wrong = pcall(fn, encrypted, other, iv)
-		Expect(not ok or wrong ~= "septus", "Decrypts with a different key")
+		Expect(not ok or wrong ~= "at_core", "Decrypts with a different key")
 	end)
 
 	Test("lz4compress", function(fn, R)
 		local decompress = R("lz4decompress")
 		if not decompress then return Skip("Needs lz4decompress") end
-		local text = string.rep("septus ", 40)
+		local text = string.rep("at ", 40)
 		local packed = fn(text)
 		Expect(type(packed) == "string" and #packed < #text, "Data was not compressed")
 		Expect(decompress(packed, #text) == text, "Round trip failed")
@@ -8720,7 +8713,7 @@ do
 			tiles[4].Text = tostring(entry.passed + entry.failed)
 			fill.BackgroundColor3 = RateColor(rate)
 			fill.Size = UDim2.fromScale(0, 1)
-			Lib.Tween(fill, 0.5, Enum.EasingStyle.Quint, Out, { Size = UDim2.fromScale((rate or 0) / 100, 1) })
+			Lib.Tween(fill, 0.5, Enum.EasingStyle.Quart, Out, { Size = UDim2.fromScale((rate or 0) / 100, 1) })
 			counts.All.Text, counts.Passed.Text, counts.Issues.Text = tostring(#entry.results), tostring(entry.passed), tostring(entry.failed)
 			SetFilter(entry.failed > 0 and "Issues" or "All")
 		end
@@ -8758,7 +8751,7 @@ function Lib.BuildDevelopers(view)
 	local touch = UIS.TouchEnabled and not UIS.MouseEnabled
 	local COLLAPSED, CELL = 70, 46
 	local EXPANDED = COLLAPSED + CELL + 8 + 34 + 16
-	local Quint, Out = Enum.EasingStyle.Quint, Enum.EasingDirection.Out
+	local Quart, Out = Enum.EasingStyle.Quart, Enum.EasingDirection.Out
 	local FIELDS = { "Discord", "Telegram", "Roblox" }
 
 	local Devs = {
@@ -8831,7 +8824,7 @@ function Lib.BuildDevelopers(view)
 			local function Set(state)
 				if open == state then return end
 				open = state
-				Lib.Tween(card, 0.32, Quint, Out, { Size = UDim2.new(1, 0, 0, state and EXPANDED or COLLAPSED) })
+				Lib.Tween(card, 0.32, Quart, Out, { Size = UDim2.new(1, 0, 0, state and EXPANDED or COLLAPSED) })
 			end
 			local function Enter()
 				hovering = true
@@ -8913,7 +8906,7 @@ function Lib.BuildWhatsNew(parent, order)
 	local release = Lib.Releases and Lib.Releases[1]
 	if not release then return end
 	local list, PREVIEW, HEAD = release.notes, 3, 54
-	local Quad, Quint, Out = Enum.EasingStyle.Quad, Enum.EasingStyle.Quint, Enum.EasingDirection.Out
+	local Quad, Quart, Out = Enum.EasingStyle.Quad, Enum.EasingStyle.Quart, Enum.EasingDirection.Out
 	local expanded, settled, running = false, false, nil
 
 	local card = Lib.Create("Frame", {
@@ -8974,7 +8967,7 @@ function Lib.BuildWhatsNew(parent, order)
 			card.Size = goal
 			return
 		end
-		running = Services.Tween:Create(card, TweenInfo.new(time, Quint, Out), { Size = goal })
+		running = Services.Tween:Create(card, TweenInfo.new(time, Quart, Out), { Size = goal })
 		running:Play()
 	end
 
@@ -9014,9 +9007,9 @@ function Lib.BuildProjects(view)
 	local Projects = {
 		{
 			name = "Anti-AFK", badge = "AF", tag = "Utility",
-			description = "A small utility that keeps you from being kicked for inactivity. Comes with a Fluent-style dashboard that collapses into a Dynamic Island.",
-			source = "https://raw.githubusercontent.com/CherryCalCor/Anti-AFK.Lua/refs/heads/main/Anti-AFK.Lua",
-			repo = "https://github.com/CherryCalCor/Anti-AFK.Lua"
+			description = "防挂机小工具：保持在线不被踢出，带可折叠的悬浮状态条。",
+			source = "https://raw.githubusercontent.com/roblox564/-at-script/main/AntiAFK.lua",
+			repo = "https://github.com/roblox564/-at-script"
 		}
 	}
 
@@ -9321,7 +9314,7 @@ function Lib.BuildExecutorTest(view)
 end
 
 function Lib.BuildDiscordButton(parent)
-	local CODE = "BftNnxefUE"
+	local CODE = "ATHub"
 	local URL = "https://discord.gg/" .. CODE
 	local ICON = ""
 	local UIS, Http, Gui = Services.UserInputService, Services.HttpService, Services.GuiService
@@ -9498,7 +9491,7 @@ do
 					col.BackgroundTransparency = fade
 					col.Size = UDim2.new(1 / N, -4, 0.06, 0)
 					task.delay((i - 1) * 0.03, function()
-						if col.Parent then Lib.Tween(col, 0.7, Enum.EasingStyle.Quint, Out, { Size = UDim2.new(1 / N, -4, h, 0) }) end
+						if col.Parent then Lib.Tween(col, 0.7, Enum.EasingStyle.Quart, Out, { Size = UDim2.new(1 / N, -4, h, 0) }) end
 					end)
 				else
 					col.Position = pos
@@ -9947,7 +9940,7 @@ do
 	ClaimAchBtn.MouseButton1Click:Connect(function()
 		Lib.PlayClick()
 		local hours = State.TotalPlaytimeSeconds / 3600
-		if (hours >= 10 or App.Player.Name:lower() == "cherrycalcor") and not State.Ach_10Hours_Claimed then
+		if hours >= 10 and not State.Ach_10Hours_Claimed then
 			State.Ach_10Hours_Claimed = true
 			State.IsDecorActive = true
 			Lib.SavePlaytimeData()
@@ -10601,7 +10594,7 @@ Lib.SearchShown = {}
 do
 	local Http, Workspace = Services.HttpService, Services.Workspace
 	local FILE, LIMIT = "ATHub_Waypoints.json", 50
-	local Quad, Quint, Back = Enum.EasingStyle.Quad, Enum.EasingStyle.Quint, Enum.EasingStyle.Back
+	local Quad, Quart, Back = Enum.EasingStyle.Quad, Enum.EasingStyle.Quart, Enum.EasingStyle.Back
 	local Out, In = Enum.EasingDirection.Out, Enum.EasingDirection.In
 	local KEY = tostring(game.PlaceId)
 	local api = {}
@@ -10818,7 +10811,7 @@ local function MakeRow(entry, animate)
 	local open = false
 	local function SetOpen(value)
 		open = value
-		Lib.Tween(row, 0.28, Quint, Out, { Size = UDim2.new(1, 0, 0, value and EDIT_H or ROW_H) })
+		Lib.Tween(row, 0.28, Quart, Out, { Size = UDim2.new(1, 0, 0, value and EDIT_H or ROW_H) })
 		Lib.Tween(stroke, 0.2, Quad, Out, { Transparency = 0.8 })
 		if value then
 			box.Text = entry.n
@@ -10858,7 +10851,7 @@ local function MakeRow(entry, animate)
 		api.Remove(entry)
 	end)
 	rows[entry] = { Row = row, Sub = sub, Name = name }
-	if animate then Lib.Tween(row, 0.35, Quint, Out, { Size = UDim2.new(1, 0, 0, ROW_H) }) end
+	if animate then Lib.Tween(row, 0.35, Quart, Out, { Size = UDim2.new(1, 0, 0, ROW_H) }) end
 end
 
 function api.Rename(entry, text)
@@ -11048,7 +11041,7 @@ end
 do
 	local Workspace, UIS = Services.Workspace, Services.UserInputService
 	local PlayersService = game:GetService("Players")
-	local Quad, Quint = Enum.EasingStyle.Quad, Enum.EasingStyle.Quint
+	local Quad, Quart = Enum.EasingStyle.Quad, Enum.EasingStyle.Quart
 	local Out = Enum.EasingDirection.Out
 	local RANGES = { 60, 120, 240, 480, 960, 1920 }
 	local HISTORY_LIMIT, HISTORY_ROW = 30, 40
@@ -11101,7 +11094,7 @@ do
 			Lib.Notify({ Title = entry.n, Text = "Teleported! ✓" })
 		end)
 		historyRows[entry] = row
-		if animate then Lib.Tween(row, 0.3, Quint, Out, { Size = UDim2.new(1, 0, 0, HISTORY_ROW) }) end
+		if animate then Lib.Tween(row, 0.3, Quart, Out, { Size = UDim2.new(1, 0, 0, HISTORY_ROW) }) end
 	end
 
 	local function RemoveHistoryRow(entry)
@@ -11555,11 +11548,11 @@ end
 
 do
 	local UIS, TweenService = Services.UserInputService, Services.Tween
-	local Quad, Quint = Enum.EasingStyle.Quad, Enum.EasingStyle.Quint
+	local Quad, Quart = Enum.EasingStyle.Quad, Enum.EasingStyle.Quart
 	local Out, In = Enum.EasingDirection.Out, Enum.EasingDirection.In
 	local ROW, VISIBLE, POOL, HEADER, WIDTH = 38, 8, 40, 54, 540
 	local FOOTER = UIS.KeyboardEnabled and 30 or 0
-	local OPEN, CLOSE, FAST = TweenInfo.new(0.3, Quint, Out), TweenInfo.new(0.16, Quad, In), TweenInfo.new(0.12, Quad, Out)
+	local OPEN, CLOSE, FAST = TweenInfo.new(0.3, Quart, Out), TweenInfo.new(0.16, Quad, In), TweenInfo.new(0.12, Quad, Out)
 	local MAIN = { CurrentTab = "Home", CurrentFeaturesTab = "Features", CurrentScriptsTab = "Scripts", CurrentEmotesTab = "Emotes", CurrentSettingsTab = "Settings" }
 	local TABS = { "Home", "Features", "Scripts", "Emotes", "Settings" }
 	local BONUS = { Tab = 4, Action = 3, Waypoint = 3, Toggle = 2 }
@@ -12797,7 +12790,7 @@ function Lib.BuildFilterModal(title, subtitle)
 		if backdrop.Visible then return end
 		Lib.GlassOpen(backdrop)
 		window.Size = UDim2.fromOffset(380, 450)
-		Lib.Tween(window, 0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, { Size = UDim2.fromOffset(400, 470) })
+		Lib.Tween(window, 0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, { Size = UDim2.fromOffset(400, 470) })
 	end
 	function api.Close()
 		if not backdrop.Visible or busy then return end
@@ -14317,7 +14310,7 @@ do
 			root.ZIndex = zTop
 			scale.Scale = 0.94 * base
 			root.Visible = true
-			Lib.Tween(root, 0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, { GroupTransparency = 0 })
+			Lib.Tween(root, 0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, { GroupTransparency = 0 })
 			Lib.Tween(scale, 0.38, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Scale = base })
 			if options.OnVisibility then options.OnVisibility(true) end
 		end
@@ -14346,7 +14339,7 @@ do
 			Lib.PlayClick()
 			minimized = not minimized
 			if not minimized then body.Visible = true end
-			local tween = Lib.Tween(root, 0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut, { Size = UDim2.fromOffset(width, minimized and headerHeight or height) })
+			local tween = Lib.Tween(root, 0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.InOut, { Size = UDim2.fromOffset(width, minimized and headerHeight or height) })
 			if minimized then
 				tween.Completed:Connect(function()
 					if minimized then body.Visible = false end
@@ -23700,7 +23693,7 @@ do
 	Lib.BuildMiscUtilities(MiscScroll)
 
 	do
-		local Quint, Quad, Back, Out = Enum.EasingStyle.Quint, Enum.EasingStyle.Quad, Enum.EasingStyle.Back, Enum.EasingDirection.Out
+		local Quart, Quad, Back, Out = Enum.EasingStyle.Quart, Enum.EasingStyle.Quad, Enum.EasingStyle.Back, Enum.EasingDirection.Out
 		local Tween, Create = Lib.Tween, Lib.Create
 		local HEAD = "rbxassetid://113533839488998"
 		local Rows, V, S = {}, {}, { open = false, built = false, query = "", total = 0, token = 0, tpToken = 0 }
@@ -23709,11 +23702,11 @@ do
 			local scale = Create("UIScale", { Parent = button })
 			button.MouseEnter:Connect(function()
 				if not canAct() then return end
-				Tween(scale, 0.25, Quint, Out, { Scale = 1.03 })
+				Tween(scale, 0.25, Quart, Out, { Scale = 1.03 })
 				onEnter()
 			end)
 			button.MouseLeave:Connect(function()
-				Tween(scale, 0.3, Quint, Out, { Scale = 1 })
+				Tween(scale, 0.3, Quart, Out, { Scale = 1 })
 				onLeave()
 			end)
 			button.MouseButton1Down:Connect(function()
@@ -23727,7 +23720,7 @@ do
 		local function Reveal(label, x, y, transparency)
 			label.TextTransparency = 1
 			label.Position = UDim2.fromOffset(x + 12, y)
-			Tween(label, 0.45, Quint, Out, { TextTransparency = transparency, Position = UDim2.fromOffset(x, y) })
+			Tween(label, 0.45, Quart, Out, { TextTransparency = transparency, Position = UDim2.fromOffset(x, y) })
 		end
 
 		local Card = Create("Frame", {
@@ -23800,8 +23793,8 @@ do
 			local on = State.TeleportTarget ~= nil
 			local transparency = on and 0 or 0.65
 			local text = on and 0 or 0.5
-			Tween(V.Tp, 0.3, Quint, Out, { BackgroundTransparency = transparency, TextTransparency = text })
-			Tween(V.Sp, 0.3, Quint, Out, { BackgroundTransparency = transparency, TextTransparency = text })
+			Tween(V.Tp, 0.3, Quart, Out, { BackgroundTransparency = transparency, TextTransparency = text })
+			Tween(V.Sp, 0.3, Quart, Out, { BackgroundTransparency = transparency, TextTransparency = text })
 		end
 
 		local function StopSpectating()
@@ -23839,7 +23832,7 @@ do
 				V.AvatarScale.Scale = 0.6
 				Tween(V.AvatarScale, 0.55, Back, Out, { Scale = 1 })
 				V.RingStroke.Transparency = 0.1
-				Tween(V.RingStroke, 0.9, Quint, Out, { Transparency = 0.6 })
+				Tween(V.RingStroke, 0.9, Quart, Out, { Transparency = 0.6 })
 				V.Glow.ImageTransparency = 0.9
 				V.Glow.Size = UDim2.fromOffset(130, 130)
 				if V.Pulse then V.Pulse:Cancel() end
@@ -24072,15 +24065,15 @@ do
 				S.built = true
 				Sync()
 			end
-			Tween(V.Arrow, 0.3, Quint, Out, { Rotation = open and 180 or 0 })
-			Tween(ListCard, 0.4, Quint, Out, { Size = UDim2.new(1, 0, 0, open and 308 or 54) })
+			Tween(V.Arrow, 0.3, Quart, Out, { Rotation = open and 180 or 0 })
+			Tween(ListCard, 0.4, Quart, Out, { Size = UDim2.new(1, 0, 0, open and 308 or 54) })
 			Tween(V.ListGroup, open and 0.4 or 0.2, Quad, Out, { GroupTransparency = open and 0 or 1 })
 			if not open then return end
 			for _, row in pairs(Rows) do
 				local btn = row.btn
 				btn.Position = UDim2.fromOffset(18, 0)
 				task.delay(math.min(row.wrap.LayoutOrder, 8) * 0.035, function()
-					if S.token == token and btn.Parent then Tween(btn, 0.45, Quint, Out, { Position = UDim2.new() }) end
+					if S.token == token and btn.Parent then Tween(btn, 0.45, Quart, Out, { Position = UDim2.new() }) end
 				end)
 			end
 		end)
@@ -24447,7 +24440,7 @@ do
 			Lib.Create("UICorner", { CornerRadius = UDim.new(1, 0) })
 		})
 		task.delay(math.min(order, 8) * 0.04, function()
-			if fill.Parent then Lib.Tween(fill, 0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, { Size = UDim2.fromScale(fraction, 1) }) end
+			if fill.Parent then Lib.Tween(fill, 0.5, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, { Size = UDim2.fromScale(fraction, 1) }) end
 		end)
 
 		Lib.ServerButton(item, "Join", UDim2.new(1, -108, 0, 9), true, function(button)
@@ -25495,7 +25488,7 @@ do
 			codeScroll.CanvasPosition = Vector2.zero
 			windowScale.Scale = 0.94
 			Lib.GlassOpen(backdrop)
-			Lib.Tween(windowScale, 0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, { Scale = 1 })
+			Lib.Tween(windowScale, 0.25, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, { Scale = 1 })
 			task.spawn(function()
 				local ok, source = pcall(Src.Resolve, data)
 				S.code = ok and type(source) == "string" and source or ""
@@ -25630,14 +25623,14 @@ do
 		})
 
 		Hit.MouseEnter:Connect(function()
-			Lib.Tween(Image, 0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, { Size = UDim2.fromScale(1.12, 1.12) })
+			Lib.Tween(Image, 0.5, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, { Size = UDim2.fromScale(1.12, 1.12) })
 			Lib.Tween(Scale, 0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Scale = 1.025 })
 			Lib.Tween(Card, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { BackgroundColor3 = Lib.Lighten(Lib.Theme.Card, 0.05) })
 			Lib.Tween(CardStroke, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Color = Color3.fromRGB(120, 120, 120), Transparency = 0, Thickness = 1.5 })
 		end)
 
 		Hit.MouseLeave:Connect(function()
-			Lib.Tween(Image, 0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, { Size = UDim2.fromScale(1, 1) })
+			Lib.Tween(Image, 0.5, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, { Size = UDim2.fromScale(1, 1) })
 			Lib.Tween(Scale, 0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Scale = 1 })
 			Lib.Tween(Card, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { BackgroundColor3 = Lib.Theme.Card })
 			Lib.Tween(CardStroke, 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Color = Color3.fromRGB(35, 35, 35), Transparency = 0.5, Thickness = 1 })
@@ -25986,7 +25979,7 @@ do
 	local templates, worn, wearing = {}, {}, {}
 	local wearEvent = Instance.new("BindableEvent")
 	local White, Black = Color3.fromRGB(255, 255, 255), Color3.fromRGB(0, 0, 0)
-	local Quad, Quint, Out, In = Enum.EasingStyle.Quad, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, Enum.EasingDirection.In
+	local Quad, Quart, Out, In = Enum.EasingStyle.Quad, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, Enum.EasingDirection.In
 	local tryOnGui, tryOnToken, requestedPage = nil, 0, 1
 	Lib.WornAccessories = worn
 
@@ -26139,7 +26132,7 @@ do
 			gui:Destroy()
 			return
 		end
-		Lib.Tween(gui, 0.28, Quint, In, { Position = UDim2.new(1, 360, 0.5, 0) }).Completed:Connect(function() gui:Destroy() end)
+		Lib.Tween(gui, 0.28, Quart, In, { Position = UDim2.new(1, 360, 0.5, 0) }).Completed:Connect(function() gui:Destroy() end)
 	end
 
 	function Lib.ShowAccessoryTryOn(data)
@@ -26249,7 +26242,7 @@ do
 			status.Text = message or ""
 		end
 
-		Lib.Tween(gui, 0.42, Quint, Out, { Position = UDim2.new(1, -12, 0.5, 0) })
+		Lib.Tween(gui, 0.42, Quart, Out, { Position = UDim2.new(1, -12, 0.5, 0) })
 
 		task.spawn(function()
 			local character = App.Player.Character or App.Player.CharacterAdded:Wait()
@@ -27436,7 +27429,7 @@ function Lib.BuildMusic(group)
 
 	do
 		local TweenService = Services.Tween
-		local Quint, Quad, Back, Out, In = Enum.EasingStyle.Quint, Enum.EasingStyle.Quad, Enum.EasingStyle.Back, Enum.EasingDirection.Out, Enum.EasingDirection.In
+		local Quart, Quad, Back, Out, In = Enum.EasingStyle.Quart, Enum.EasingStyle.Quad, Enum.EasingStyle.Back, Enum.EasingDirection.Out, Enum.EasingDirection.In
 		local WIDTH, ROW, HEAD, MAXROWS, EQ = 316, 30, 64, 5, 5
 		local shown, listOpen, seeking, hovering, wasPlaying, eqIdle = false, false, false, false, nil, false
 		local fadeToken, lastSecond, targetHeight = 0, -1, HEAD
@@ -27592,7 +27585,7 @@ function Lib.BuildMusic(group)
 
 		local function Resize()
 			targetHeight = HEAD + (listOpen and ListHeight() or 0)
-			Lib.Tween(mini, listOpen and 0.5 or 0.38, Quint, Out, { Size = UDim2.fromOffset(WIDTH, targetHeight) })
+			Lib.Tween(mini, listOpen and 0.5 or 0.38, Quart, Out, { Size = UDim2.fromOffset(WIDTH, targetHeight) })
 			Lib.MiniOffset = shown and (targetHeight + 20) or 0
 		end
 
@@ -27690,7 +27683,7 @@ function Lib.BuildMusic(group)
 				miniScale.Scale = 0.94
 				UpdateTime(true)
 				Lib.MiniOffset = targetHeight + 20
-				TweenService:Create(mini, TweenInfo.new(0.6, Quint, Out, 0, false, 0.12), { GroupTransparency = 0, Position = SHOWN }):Play()
+				TweenService:Create(mini, TweenInfo.new(0.6, Quart, Out, 0, false, 0.12), { GroupTransparency = 0, Position = SHOWN }):Play()
 				TweenService:Create(miniScale, TweenInfo.new(0.6, Back, Out, 0, false, 0.12), { Scale = 1 }):Play()
 			else
 				Lib.MiniOffset = 0
@@ -27699,7 +27692,7 @@ function Lib.BuildMusic(group)
 					SetMenuIcon(false)
 				end
 				targetHeight = HEAD
-				Lib.Tween(mini, 0.3, Quint, In, { GroupTransparency = 1, Position = HIDDEN })
+				Lib.Tween(mini, 0.3, Quart, In, { GroupTransparency = 1, Position = HIDDEN })
 				Lib.Tween(miniScale, 0.3, Quad, In, { Scale = 0.94 })
 				task.delay(0.35, function()
 					if fadeToken == token and not shown and mini.Parent then
@@ -28451,12 +28444,12 @@ function Lib.OpenUIStudio()
 	end
 
 	local Http, Anim = Services.HttpService, Services.Tween
-	local Quad, Quint, Back, Sine = Enum.EasingStyle.Quad, Enum.EasingStyle.Quint, Enum.EasingStyle.Back, Enum.EasingStyle.Sine
+	local Quad, Quart, Back, Sine = Enum.EasingStyle.Quad, Enum.EasingStyle.Quart, Enum.EasingStyle.Back, Enum.EasingStyle.Sine
 	local Out, InOut = Enum.EasingDirection.Out, Enum.EasingDirection.InOut
 	local FAST = TweenInfo.new(0.16, Quad, Out)
-	local SMOOTH_FAST = TweenInfo.new(0.24, Quint, Out)
-	local SMOOTH = TweenInfo.new(0.34, Quint, Out)
-	local SMOOTH_SLOW = TweenInfo.new(0.45, Quint, Out)
+	local SMOOTH_FAST = TweenInfo.new(0.24, Quart, Out)
+	local SMOOTH = TweenInfo.new(0.34, Quart, Out)
+	local SMOOTH_SLOW = TweenInfo.new(0.45, Quart, Out)
 	local BACK = TweenInfo.new(0.36, Back, Out)
 	local FILE = "ATHub_UIStudio.json"
 	local KEYS = { "Background", "Surface", "Text", "Accent", "Item", "Muted", "SwitchOff" }
@@ -29237,7 +29230,7 @@ function Lib.OpenUIStudio()
 
 	local pages, scrolls, tabButtons, running, orders = {}, {}, {}, {}, {}
 	local REST = UDim2.fromOffset(0, PAGE_Y)
-	local SHOW = TweenInfo.new(0.36, Quint, Out, 0, false, 0.05)
+	local SHOW = TweenInfo.new(0.36, Quart, Out, 0, false, 0.05)
 	local HIDE = TweenInfo.new(0.14, Quad, Enum.EasingDirection.In)
 
 	local function Play(page, info, goal)
@@ -29681,7 +29674,7 @@ function Lib.OpenUIStudio()
 	Layout = function(instant)
 		local width = viewport.AbsoluteSize.X
 		if width <= 0 then return end
-		local info = TweenInfo.new(0.42, Quint, Out)
+		local info = TweenInfo.new(0.42, Quart, Out)
 		for index = 1, #GALLERY do
 			local c = gCards[index]
 			local d = index - focus
@@ -30265,7 +30258,7 @@ function Lib.BuildStudioCard(parent, layoutOrder)
 		BackgroundColor3 = Color3.new(1, 1, 1), Text = "Open UI Studio", TextColor3 = Color3.new(0, 0, 0), TextSize = 12,
 		Font = Enum.Font.GothamBold, AutoButtonColor = false, Parent = card, Lib.Create("UICorner", { CornerRadius = UDim.new(0, 8) }), scale
 	})
-	local quad, quint, out = Enum.EasingStyle.Quad, Enum.EasingStyle.Quint, Enum.EasingDirection.Out
+	local quad, quint, out = Enum.EasingStyle.Quad, Enum.EasingStyle.Quart, Enum.EasingDirection.Out
 	open.MouseEnter:Connect(function()
 		Lib.Tween(open, 0.15, quad, out, { BackgroundColor3 = Color3.fromRGB(215, 215, 215) })
 		Lib.Tween(scale, 0.25, quint, out, { Scale = 1.04 })
@@ -30839,7 +30832,7 @@ function Lib.BuildHUD(view)
 	local MUTED = "#8E8E93"
 	local GOOD, MID, BAD = Color3.fromRGB(52, 199, 89), Color3.fromRGB(255, 184, 77), Color3.fromRGB(235, 87, 87)
 	local TextService = game:GetService("TextService")
-	local Quint, Quad, Back, Out = Enum.EasingStyle.Quint, Enum.EasingStyle.Quad, Enum.EasingStyle.Back, Enum.EasingDirection.Out
+	local Quart, Quad, Back, Out = Enum.EasingStyle.Quart, Enum.EasingStyle.Quad, Enum.EasingStyle.Back, Enum.EasingDirection.Out
 
 	local island = Lib.Create("TextButton", {
 		Name = "ATHUDIsland", Size = UDim2.fromOffset(96, 32), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.15,
@@ -30870,7 +30863,7 @@ function Lib.BuildHUD(view)
 		local position = UDim2.new(right and 1 or 0, right and -12 or 12, top and 0 or 1, top and 64 or -12)
 		hud.AnchorPoint, hud.Position = anchor, position
 		if island.Visible then
-			Lib.Tween(island, 0.5, Quint, Out, { Position = position, AnchorPoint = anchor })
+			Lib.Tween(island, 0.5, Quart, Out, { Position = position, AnchorPoint = anchor })
 		else
 			island.AnchorPoint, island.Position = anchor, position
 		end
@@ -30913,7 +30906,7 @@ function Lib.BuildHUD(view)
 		if instant then
 			island.Size = UDim2.fromOffset(width, height)
 		elseif width ~= lastW or height ~= lastH then
-			Lib.Tween(island, expand and 0.5 or 0.38, expand and Back or Quint, Out, { Size = UDim2.fromOffset(width, height) })
+			Lib.Tween(island, expand and 0.5 or 0.38, expand and Back or Quart, Out, { Size = UDim2.fromOffset(width, height) })
 		end
 		lastW, lastH = width, height
 	end
@@ -31143,9 +31136,9 @@ Lib.ConfigExtras.Layout = {
 function Lib.BuildAppearanceTabs(view)
 	local NAMES = { "Theme", "Window", "Background", "Notifications", "Language", "Interface" }
 	local COUNT, TOP = #NAMES, 44
-	local Quad, Quint = Enum.EasingStyle.Quad, Enum.EasingStyle.Quint
+	local Quad, Quart = Enum.EasingStyle.Quad, Enum.EasingStyle.Quart
 	local Out, In = Enum.EasingDirection.Out, Enum.EasingDirection.In
-	local SHOW = TweenInfo.new(0.36, Quint, Out, 0, false, 0.05)
+	local SHOW = TweenInfo.new(0.36, Quart, Out, 0, false, 0.05)
 	local HIDE = TweenInfo.new(0.14, Quad, In)
 	local REST = UDim2.fromOffset(0, TOP)
 	local pages, scrolls, buttons, order, running = {}, {}, {}, {}, {}
@@ -31186,7 +31179,7 @@ function Lib.BuildAppearanceTabs(view)
 		if name == current or not order[name] then return end
 		local direction = order[name] >= order[current] and 1 or -1
 		current = name
-		Lib.Tween(thumb, 0.34, Quint, Out, { Position = UDim2.fromScale((order[name] - 1) / COUNT, 0) })
+		Lib.Tween(thumb, 0.34, Quart, Out, { Position = UDim2.fromScale((order[name] - 1) / COUNT, 0) })
 		for key, page in pairs(pages) do
 			local selected = key == name
 			local button = buttons[key]
@@ -32665,7 +32658,7 @@ do
 	}
 
 	local CustomBgGroup = Lib.CreateFeatureGroup(Pages.Background, "Custom & Animated Background", 5)
-	local Quint, Quad, Out = Enum.EasingStyle.Quint, Enum.EasingStyle.Quad, Enum.EasingDirection.Out
+	local Quart, Quad, Out = Enum.EasingStyle.Quart, Enum.EasingStyle.Quad, Enum.EasingDirection.Out
 	local Http = Services.HttpService
 	local FILE, CACHE = "ATHub_Backgrounds.json", "ATHub_BgCache"
 	local VIDEO_EXT = { mp4 = true, webm = true }
@@ -32973,8 +32966,8 @@ do
 			bgInput.Text = ""
 			Reveal.Visible = true
 		end
-		Lib.Tween(addGlyph, 0.3, Quint, Out, { Rotation = state and 45 or 0 })
-		Lib.Tween(Reveal, 0.35, Quint, Out, { Size = UDim2.new(1, 0, 0, state and REVEAL_H or 0), GroupTransparency = state and 0 or 1 }).Completed:Once(function()
+		Lib.Tween(addGlyph, 0.3, Quart, Out, { Rotation = state and 45 or 0 })
+		Lib.Tween(Reveal, 0.35, Quart, Out, { Size = UDim2.new(1, 0, 0, state and REVEAL_H or 0), GroupTransparency = state and 0 or 1 }).Completed:Once(function()
 			if not open then Reveal.Visible = false end
 		end)
 	end
@@ -33922,7 +33915,7 @@ end
 	local PINS_FILE, ICONS_FILE = "ATHub_ConfigPins.json", "ATHub_PlaceIcons.json"
 	local CARD_H, GAP = 162, 8
 	local GREEN, AMBER, MUTED, YELLOW = Color3.fromRGB(46, 213, 115), Color3.fromRGB(235, 170, 60), Color3.fromRGB(130, 130, 130), Color3.fromRGB(255, 205, 50)
-	local QUAD, QUINT, BACK, OUT = Enum.EasingStyle.Quad, Enum.EasingStyle.Quint, Enum.EasingStyle.Back, Enum.EasingDirection.Out
+	local QUAD, QUINT, BACK, OUT = Enum.EasingStyle.Quad, Enum.EasingStyle.Quart, Enum.EasingStyle.Back, Enum.EasingDirection.Out
 
 	local function ReadJson(file)
 		local ok, data = pcall(function()
@@ -34539,7 +34532,7 @@ end
 do
 	local KEYS = { "Home", "Features", "Scripts", "Emotes", "Settings" }
 	local RANK = { Home = 1, Features = 2, Scripts = 3, Emotes = 4, Settings = 5 }
-	local SHOW = TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, 0, false, 0.06)
+	local SHOW = TweenInfo.new(0.4, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, 0, false, 0.06)
 	local HIDE = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	local running = {}
 
@@ -34610,7 +34603,7 @@ local function StartLoadingSequence(Blur)
 	Refs.IntroBlur = Blur
 	Lib.Tween(Blur, 0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Size = 28 })
 
-	local Quint, Quad, Sine, Back = Enum.EasingStyle.Quint, Enum.EasingStyle.Quad, Enum.EasingStyle.Sine, Enum.EasingStyle.Back
+	local Quart, Quad, Sine, Back = Enum.EasingStyle.Quart, Enum.EasingStyle.Quad, Enum.EasingStyle.Sine, Enum.EasingStyle.Back
 	local Out, InOut = Enum.EasingDirection.Out, Enum.EasingDirection.InOut
 	local White, Muted = Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 150, 150)
 	local Loops, Slots = {}, {}
@@ -34768,11 +34761,11 @@ local function StartLoadingSequence(Blur)
 
 	local function Hover(button, scale, enter, leave)
 		button.MouseEnter:Connect(function()
-			Lib.Tween(scale, 0.3, Quint, Out, { Scale = 1.045 })
+			Lib.Tween(scale, 0.3, Quart, Out, { Scale = 1.045 })
 			enter()
 		end)
 		button.MouseLeave:Connect(function()
-			Lib.Tween(scale, 0.3, Quint, Out, { Scale = 1 })
+			Lib.Tween(scale, 0.3, Quart, Out, { Scale = 1 })
 			leave()
 		end)
 		button.MouseButton1Down:Connect(function()
@@ -34796,10 +34789,10 @@ local function StartLoadingSequence(Blur)
 		TextTransparency = 0.55, TextSize = 14, Font = Enum.Font.GothamBold, ZIndex = 58, Parent = StartBtn
 	})
 	Hover(StartBtn, StartScale, function()
-		Lib.Tween(Arrow, 0.3, Quint, Out, { Position = UDim2.new(1, -22, 0, 0), TextTransparency = 0 })
+		Lib.Tween(Arrow, 0.3, Quart, Out, { Position = UDim2.new(1, -22, 0, 0), TextTransparency = 0 })
 		Lib.Tween(StartBtn, 0.2, Quad, Out, { BackgroundColor3 = White })
 	end, function()
-		Lib.Tween(Arrow, 0.3, Quint, Out, { Position = UDim2.new(1, -28, 0, 0), TextTransparency = 0.55 })
+		Lib.Tween(Arrow, 0.3, Quart, Out, { Position = UDim2.new(1, -28, 0, 0), TextTransparency = 0.55 })
 		Lib.Tween(StartBtn, 0.2, Quad, Out, { BackgroundColor3 = Color3.fromRGB(245, 245, 245) })
 	end)
 
@@ -34872,12 +34865,12 @@ local function StartLoadingSequence(Blur)
 	for _, slot in ipairs(Slots) do
 		task.delay(slot[3], function()
 			if slot[1].Parent then
-				Lib.Tween(slot[1], 0.75, Quint, Out, { GroupTransparency = 0, Position = slot[2] })
+				Lib.Tween(slot[1], 0.75, Quart, Out, { GroupTransparency = 0, Position = slot[2] })
 			end
 		end)
 	end
 	task.delay(0.6, function()
-		if Line.Parent then Lib.Tween(Line, 0.9, Quint, Out, { Size = UDim2.fromOffset(150, 1) }) end
+		if Line.Parent then Lib.Tween(Line, 0.9, Quart, Out, { Size = UDim2.fromOffset(150, 1) }) end
 	end)
 	task.delay(1.3, function()
 		if Footer.Parent then Lib.Tween(Footer, 0.8, Quad, Out, { TextTransparency = 0.6 }) end
@@ -34886,7 +34879,7 @@ local function StartLoadingSequence(Blur)
 	local copying = false
 	GithubBtn.MouseButton1Click:Connect(function()
 		local copyFunc = setclipboard or toclipboard or set_clipboard
-		if copyFunc then pcall(copyFunc, "github.com/CherryCalCor") end
+		if copyFunc then pcall(copyFunc, "https://github.com/roblox564/-at-script") end
 		if copying then return end
 		copying = true
 		GithubBtn.Text = "Link Copied ✓"
@@ -34951,7 +34944,7 @@ local function PlayCinematicIntro(onComplete)
 	Refs.IntroBlur = IntroBlur
 	Lib.Tween(IntroBlur, 1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, { Size = 30 })
 
-	local Quint, Quad, Sine, Back, Cubic, Linear = Enum.EasingStyle.Quint, Enum.EasingStyle.Quad, Enum.EasingStyle.Sine, Enum.EasingStyle.Back, Enum.EasingStyle.Cubic, Enum.EasingStyle.Linear
+	local Quart, Quad, Sine, Back, Cubic, Linear = Enum.EasingStyle.Quart, Enum.EasingStyle.Quad, Enum.EasingStyle.Sine, Enum.EasingStyle.Back, Enum.EasingStyle.Cubic, Enum.EasingStyle.Linear
 	local Out, In, InOut = Enum.EasingDirection.Out, Enum.EasingDirection.In, Enum.EasingDirection.InOut
 	local White, Muted, Dim, Amber = Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 150, 150), Color3.fromRGB(105, 105, 105), Color3.fromRGB(255, 184, 77)
 	local center, anchor = UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5)
@@ -35101,19 +35094,19 @@ local function PlayCinematicIntro(onComplete)
 			end
 		end)
 
-		Lib.Tween(LogoHolder, 0.9, Quint, Out, { GroupTransparency = 0 })
+		Lib.Tween(LogoHolder, 0.9, Quart, Out, { GroupTransparency = 0 })
 		Lib.Tween(LogoScale, 1, Back, Out, { Scale = 1 })
 		task.wait(0.4)
 		for i, letter in ipairs(letters) do
 			task.delay((i - 1) * 0.05, function()
 				if letter.Parent then
-					Lib.Tween(letter, 0.8, Quint, Out, { TextTransparency = 0, Position = UDim2.fromOffset(offsets[i], 0) })
+					Lib.Tween(letter, 0.8, Quart, Out, { TextTransparency = 0, Position = UDim2.fromOffset(offsets[i], 0) })
 				end
 			end)
 		end
 		task.wait(0.8)
 		Lib.Tween(Subtitle, 0.8, Quad, Out, { TextTransparency = 0.25 })
-		Lib.Tween(Track, 0.8, Quint, Out, { Size = UDim2.fromOffset(240, 2), BackgroundTransparency = 0.88 })
+		Lib.Tween(Track, 0.8, Quart, Out, { Size = UDim2.fromOffset(240, 2), BackgroundTransparency = 0.88 })
 		Lib.Tween(Percent, 0.6, Quad, Out, { TextTransparency = 0.2 })
 		Lib.Tween(Status, 0.6, Quad, Out, { TextTransparency = 0.2 })
 		task.wait(0.6)
@@ -35175,7 +35168,7 @@ local function PlayCinematicIntro(onComplete)
 			TextColor3 = Dim, TextSize = 10, Font = Enum.Font.GothamMedium, ZIndex = 105, Parent = Warn
 		})
 
-		Lib.Tween(Warn, 0.8, Quint, Out, { GroupTransparency = 0, Position = center })
+		Lib.Tween(Warn, 0.8, Quart, Out, { GroupTransparency = 0, Position = center })
 		Lib.Tween(BadgeScale, 0.9, Back, Out, { Scale = 1 })
 		task.wait(0.5)
 		Lib.Tween(TimerFill, 3.6, Linear, Out, { Size = UDim2.fromScale(0, 1) })
@@ -35224,7 +35217,7 @@ do
 	local WHITE, MUTED = Color3.fromRGB(245, 245, 245), "#8E8E93"
 	local DOT_ON, DOT_OFF = Color3.fromRGB(52, 199, 89), Color3.fromRGB(88, 88, 92)
 	local STROKE_ON, STROKE_OFF = Color3.fromRGB(86, 86, 92), Color3.fromRGB(40, 40, 44)
-	local BACK, QUINT, QUAD, OUT = Enum.EasingStyle.Back, Enum.EasingStyle.Quint, Enum.EasingStyle.Quad, Enum.EasingDirection.Out
+	local BACK, QUINT, QUAD, OUT = Enum.EasingStyle.Back, Enum.EasingStyle.Quart, Enum.EasingStyle.Quad, Enum.EasingDirection.Out
 
 	local function Scaled(v, k)
 		return UDim2.fromOffset(v.X * k, v.Y * k)
