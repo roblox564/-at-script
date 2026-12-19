@@ -623,7 +623,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00055", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00056", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -633,7 +633,7 @@ local function PagesHome()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	local checkBtn = makeButton(verCard, "检查更新", function()
-		Notify.show("AT Hub", "当前已是最新版本 v1.00055")
+		Notify.show("AT Hub", "当前已是最新版本 v1.00056")
 		-- 脉冲一圈
 		task.spawn(function()
 			for _ = 1, 2 do
@@ -1432,6 +1432,86 @@ local function PagesPlayer()
 		Notify.show("玩家", "穿墙模式" .. (on and " 已开启" or " 已关闭"))
 	end)
 	pinRight(ncRow)
+
+	-- 飞行模式
+	local flyConn, flyParts = nil, nil
+	local flyRow = makeRow(page, 7, "飞行模式", "悬空飞行，方向跟着人走")
+	makeSwitch(flyRow, false, function(on)
+		pcall(function()
+			local char = Players.LocalPlayer.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			if on then
+				if hrp then
+					local bg = Instance.new("BodyGyro")
+					bg.P = 9e4
+					bg.MaxTorque = Vector3.new(9e5, 9e5, 9e5)
+					bg.CFrame = hrp.CFrame
+					bg.Parent = hrp
+					local bv = Instance.new("BodyVelocity")
+					bv.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+					bv.Velocity = Vector3.zero
+					bv.Parent = hrp
+					flyParts = { bg = bg, bv = bv }
+					flyConn = RunService.RenderStepped:Connect(function()
+						local hum2 = getHuman()
+						if hum2 and flyParts and flyParts.bv.Parent then
+							local v = hum2.MoveDirection * 60
+							flyParts.bv.Velocity = Vector3.new(v.X, 0, v.Z)
+						end
+					end)
+				end
+			else
+				if flyConn then flyConn:Disconnect() flyConn = nil end
+				if flyParts then
+					if flyParts.bg then flyParts.bg:Destroy() end
+					if flyParts.bv then flyParts.bv:Destroy() end
+					flyParts = nil
+				end
+			end
+		end)
+		Notify.show("玩家", "飞行模式" .. (on and " 已开启" or " 已关闭"))
+	end)
+	pinRight(flyRow)
+
+	-- 全图变亮
+	local fbSaved = nil
+	local fbRow = makeRow(page, 8, "全图变亮", "地图瞬间亮如白天")
+	makeSwitch(fbRow, false, function(on)
+		pcall(function()
+			local light = game:GetService("Lighting")
+			if on then
+				fbSaved = {
+					bright = light.Brightness, clock = light.ClockTime,
+					fog = light.FogEnd, amb = light.Ambient,
+				}
+				light.Brightness = 3
+				light.ClockTime = 14
+				light.FogEnd = 1e6
+				light.Ambient = Color3.fromRGB(200, 200, 200)
+			else
+				if fbSaved then
+					light.Brightness = fbSaved.bright
+					light.ClockTime = fbSaved.clock
+					light.FogEnd = fbSaved.fog
+					light.Ambient = fbSaved.amb
+					fbSaved = nil
+				end
+			end
+		end)
+		Notify.show("玩家", "全图变亮" .. (on and " 已开启" or " 已关闭"))
+	end)
+	pinRight(fbRow)
+
+	-- 瞬间回满
+	local healRow = makeRow(page, 9, "瞬间回满", "血量直接拉满")
+	local healBtn = makeButton(healRow, "回血", function()
+		pcall(function()
+			local hum = getHuman()
+			if hum then hum.Health = hum.MaxHealth end
+		end)
+		Notify.show("玩家", "血量已回满")
+	end, 64)
+	pinRight(healRow)
 end
 
 ----------------------------------------------------------------
@@ -1503,5 +1583,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00055 加载完成")
+	Notify.show("AT Hub", "v1.00056 加载完成")
 end)
