@@ -331,6 +331,7 @@ end
 local Win = { pages = {}, pageOrder = {} }
 
 local rootGui, canvas, body, sideBar, pageHost, titleBar
+local island
 local minimized = false
 local pageButtons = {}
 local marker
@@ -339,6 +340,23 @@ function Win.playOpen()
 	tween(canvas, 0.28, CONF.easeOut, CONF.dirOut, {
 		GroupTransparency = 0, Size = UDim2.fromOffset(440, 320),
 	})
+end
+
+-- 最小化 / 还原：缩起来后顶部弹灵动岛
+function Win.setMinimized(m)
+	minimized = m
+	if minimized then
+		canvas.Visible = false
+		if island then
+			island.Size = UDim2.fromOffset(60, 30)
+			island.Visible = true
+			tween(island, 0.35, CONF.easeBack, CONF.dirOut, { Size = UDim2.fromOffset(120, 30) })
+		end
+	else
+		if island then island.Visible = false end
+		canvas.Visible = true
+		Win.playOpen()
+	end
 end
 
 function Win.playClose()
@@ -370,9 +388,7 @@ function Win.bindDrag()
 		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
 			local now = os.clock()
 			if now - lastClick < 0.3 then
-				minimized = not minimized
-				local goal2 = minimized and UDim2.new(1, 0, 0, 36) or UDim2.fromOffset(440, 320)
-				tween(canvas, CONF.tSlide, CONF.easeOut, CONF.dirOut, { Size = goal2 })
+				Win.setMinimized(not minimized)
 			end
 			lastClick = now
 		end
@@ -477,9 +493,7 @@ function Win.build()
 		Size = UDim2.fromOffset(12, 2), BackgroundColor3 = CONF.txtDim, BorderSizePixel = 0,
 	}, minBtn)
 	minBtn.MouseButton1Click:Connect(function()
-		minimized = not minimized
-		local goal = minimized and UDim2.new(1, 0, 0, 36) or UDim2.fromOffset(440, 320)
-		tween(canvas, CONF.tSlide, CONF.easeOut, CONF.dirOut, { Size = goal })
+		Win.setMinimized(not minimized)
 	end)
 
 	-- 主体
@@ -507,7 +521,7 @@ function Win.build()
 	}, body)
 
 	Notify.init(rootGui)
-	Win.makeOrb()
+	Win.makeIsland()
 	Win.bindDrag()
 	Win.playOpen()
 end
@@ -609,7 +623,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00054", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00055", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -619,7 +633,7 @@ local function PagesHome()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	local checkBtn = makeButton(verCard, "检查更新", function()
-		Notify.show("AT Hub", "当前已是最新版本 v1.00054")
+		Notify.show("AT Hub", "当前已是最新版本 v1.00055")
 		-- 脉冲一圈
 		task.spawn(function()
 			for _ = 1, 2 do
@@ -1079,56 +1093,40 @@ local function PagesSettings()
 end
 
 ----------------------------------------------------------------
--- Orb · 缩小球（玻璃圆球，拖动/点按分离）
+-- Orb · 灵动岛（窗口收起后的顶部胶囊入口）
 ----------------------------------------------------------------
-function Win.makeOrb()
-	local orb = new("TextButton", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 60, 0, 60),
-		Size = UDim2.fromOffset(48, 48), BackgroundColor3 = Color3.fromRGB(30, 30, 30),
-		BackgroundTransparency = 0.35, Text = "", BorderSizePixel = 0, ZIndex = 50,
+-- 灵动岛：窗口收起后顶部弹出胶囊，点击展开回主界面
+function Win.makeIsland()
+	island = new("TextButton", {
+		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10),
+		Size = UDim2.fromOffset(120, 30), BackgroundColor3 = Color3.fromRGB(18, 18, 18),
+		Text = "", BorderSizePixel = 0, Visible = false, ZIndex = 50,
 	}, rootGui)
-	corner(orb, 24)
-	new("UIStroke", { Color = CONF.txtMain, Transparency = 0.6, Thickness = 1.5 }, orb)
-	-- 顶部弧面高光
-	local shine = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4),
-		Size = UDim2.new(0, 24, 0, 8), BackgroundColor3 = CONF.txtMain,
-		BackgroundTransparency = 0.82, BorderSizePixel = 0,
-	}, orb)
-	corner(shine, 6)
+	corner(island, 15)
+	new("UIStroke", { Color = CONF.txtMain, Transparency = 0.7, Thickness = 1 }, island)
+	-- 左侧呼吸小圆点
+	local dot = new("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 11, 0.5, 0),
+		Size = UDim2.fromOffset(9, 9), BackgroundColor3 = Color3.fromRGB(120, 220, 140),
+		BorderSizePixel = 0, ZIndex = 51,
+	}, island)
+	corner(dot, 5)
+	task.spawn(function()
+		while dot.Parent do
+			tween(dot, 1.0, CONF.easeIn, Enum.EasingDirection.InOut, { BackgroundTransparency = 0.65 })
+			task.wait(1.0)
+			tween(dot, 1.0, CONF.easeOut, Enum.EasingDirection.InOut, { BackgroundTransparency = 0 })
+			task.wait(1.0)
+		end
+	end)
 	new("TextLabel", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(40, 20), BackgroundTransparency = 1,
-		Text = "AT", TextColor3 = CONF.txtMain, Font = CONF.fontBold, TextSize = 16, ZIndex = 52,
-	}, orb)
-
-	local pressed, moved = false, false
-	local pStart, oStart
-	orb.InputBegan:Connect(function(io)
-		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
-			pressed, moved = true, false
-			pStart = io.Position
-			oStart = orb.Position
-		end
-	end)
-	UserInput.InputEnded:Connect(function(io)
-		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
-			if pressed and not moved then
-				tween(canvas, 0.28, CONF.easeBack, CONF.dirOut, { GroupTransparency = 0 })
-			end
-			tween(orb, 0.15, CONF.easeBack, CONF.dirOut, { Size = UDim2.fromOffset(48, 48) })
-			pressed = false
-		end
-	end)
-	RunService.RenderStepped:Connect(function()
-		if pressed then
-			local d = Mouse:GetLocation() - pStart
-			if d.Magnitude > 6 then moved = true end
-			if moved then
-				orb.Position = UDim2.new(0, oStart.X.Offset + d.X, 0, oStart.Y.Offset + d.Y)
-				orb.Size = UDim2.fromOffset(54, 54)
-			end
-		end
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0),
+		Size = UDim2.fromOffset(84, 20), BackgroundTransparency = 1,
+		Text = "AT HUB", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 51,
+	}, island)
+	island.MouseButton1Click:Connect(function()
+		Win.setMinimized(false)
 	end)
 end
 
@@ -1393,6 +1391,47 @@ local function PagesPlayer()
 	end, 64)
 	resetBtn.AnchorPoint = Vector2.new(1, 0.5)
 	resetBtn.Position = UDim2.new(1, -14, 0.5, 0)
+
+	-- 无限跳跃
+	local infConn = nil
+	local infRow = makeRow(page, 5, "无限跳跃", "空中可以再次起跳")
+	makeSwitch(infRow, false, function(on)
+		pcall(function()
+			if on then
+				infConn = UserInput.JumpRequest:Connect(function()
+					local hum = getHuman()
+					if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+				end)
+			else
+				if infConn then infConn:Disconnect() infConn = nil end
+			end
+		end)
+		Notify.show("玩家", "无限跳跃" .. (on and " 已开启" or " 已关闭"))
+	end)
+	pinRight(infRow)
+
+	-- 穿墙模式
+	local ncConn = nil
+	local ncRow = makeRow(page, 6, "穿墙模式", "关闭角色碰撞，直接穿过墙体")
+	makeSwitch(ncRow, false, function(on)
+		pcall(function()
+			if on then
+				ncConn = RunService.Stepped:Connect(function()
+					local plr = Players.LocalPlayer
+					local char = plr and plr.Character
+					if char then
+						for _, p in ipairs(char:GetChildren()) do
+							if p:IsA("BasePart") then p.CanCollide = false end
+						end
+					end
+				end)
+			else
+				if ncConn then ncConn:Disconnect() ncConn = nil end
+			end
+		end)
+		Notify.show("玩家", "穿墙模式" .. (on and " 已开启" or " 已关闭"))
+	end)
+	pinRight(ncRow)
 end
 
 ----------------------------------------------------------------
@@ -1406,14 +1445,63 @@ local function safeBuild(tag, fn)
 		end)
 		warn("[AT Hub] " .. tag .. " error: " .. tostring(err))
 	end
+	return ok
 end
 
-PagesMarket()
+-- 兜底报错：任何启动错误都在屏幕上弹红卡，不再无声空白
+local function fatalReport(err)
+	warn("[AT Hub] 启动出错: " .. tostring(err))
+	pcall(function()
+		local pg = LP:FindFirstChildOfClass("PlayerGui")
+		if not pg then return end
+		local g = Instance.new("ScreenGui")
+		g.Name = "ATHubError"
+		g.ResetOnSpawn = false
+		g.Parent = pg
+		local card = Instance.new("Frame")
+		card.AnchorPoint = Vector2.new(0.5, 0.5)
+		card.Position = UDim2.fromScale(0.5, 0.82)
+		card.Size = UDim2.new(0, 380, 0, 64)
+		card.BackgroundColor3 = Color3.fromRGB(60, 16, 16)
+		card.BorderSizePixel = 0
+		card.Parent = g
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 12)
+		c.Parent = card
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Size = UDim2.new(1, -16, 1, 0)
+		t.Position = UDim2.fromOffset(8, 0)
+		t.Text = "AT Hub 启动出错: " .. tostring(err)
+		t.TextColor3 = Color3.fromRGB(255, 120, 120)
+		t.Font = Enum.Font.Gotham
+		t.TextSize = 13
+		t.TextWrapped = true
+		t.Parent = card
+		task.delay(8, function() g:Destroy() end)
+	end)
+end
 
-Win.build()
-safeBuild("主页", PagesHome)
-safeBuild("玩家页", PagesPlayer)
-safeBuild("设置页", PagesSettings)
-Win.finishSidebar()
+-- 窗口先建、页面后挂：修复市场页在窗口前创建导致内容挂空的问题
+local okBoot, errBoot = pcall(function()
+	Win.build()
+	safeBuild("主页", PagesHome)
+	safeBuild("玩家页", PagesPlayer)
+	safeBuild("设置页", PagesSettings)
+	safeBuild("主题市场", PagesMarket)
+	Win.finishSidebar()
+end)
+if not okBoot then fatalReport(errBoot) end
 
-Notify.show("AT Hub", "v1.00054 加载完成")
+-- 透明度兜底：打开动画若被中断，1.2 秒后强制显示窗口内容
+task.delay(1.2, function()
+	pcall(function()
+		if canvas and canvas.GroupTransparency > 0.05 then
+			canvas.GroupTransparency = 0
+		end
+	end)
+end)
+
+pcall(function()
+	Notify.show("AT Hub", "v1.00055 加载完成")
+end)
