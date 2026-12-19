@@ -759,65 +759,6 @@ local PIXEL_FONT = {
 	},
 }
 
-local function drawPixelText(parent, text, cell, gap, color)
-	cell = cell or 2
-	gap = gap or 1
-	local holder = make("Frame", {
-		BackgroundTransparency = 1,
-		Parent = parent,
-	})
-	local layout = make("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		Padding = UDim.new(0, gap * 3),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Parent = holder,
-	})
-	local order = 0
-	for i = 1, #text do
-		local ch = text:sub(i, i)
-		local glyph = PIXEL_FONT[ch]
-		if not glyph then
-			if ch == " " then glyph = PIXEL_FONT._space
-			elseif ch == ":" then glyph = PIXEL_FONT._colon
-			elseif ch == "!" then glyph = PIXEL_FONT._excl
-			elseif ch == "?" then glyph = PIXEL_FONT._quest
-			elseif ch == "." then glyph = PIXEL_FONT._dot
-			elseif ch == "-" then glyph = PIXEL_FONT._dash
-			elseif ch == "/" then glyph = PIXEL_FONT._slash
-			else glyph = PIXEL_FONT._space end
-		end
-		order = order + 1
-		local letter = make("Frame", {
-			LayoutOrder = order,
-			Size = UDim2.fromOffset(5 * (cell + gap) - gap, 7 * (cell + gap) - gap),
-			BackgroundTransparency = 1,
-			Parent = holder,
-		})
-		for r = 1, 7 do
-			for c = 1, 5 do
-				if glyph[r]:sub(c, c) == "1" then
-					make("Frame", {
-						Position = UDim2.new(0, (c - 1) * (cell + gap), 0, (r - 1) * (cell + gap)),
-						Size = UDim2.fromOffset(cell, cell),
-						BackgroundColor3 = color or Theme.Accent,
-						BorderSizePixel = 0,
-						Parent = letter,
-					})
-				end
-			end
-		end
-		if not color then
-			for _, px in ipairs(letter:GetChildren()) do
-				if px:IsA("Frame") then
-					watchAccent(function(col)
-						px.BackgroundColor3 = col
-					end)
-				end
-			end
-		end
-	end
-	return holder
-end
 
 -- 扩展图标包：与内置 ICON_GRIDS 合并，pixelIcon 直接可用
 local ICON_GRIDS_EXTRA = {
@@ -7815,45 +7756,6 @@ local SPRITE_ATLAS = {
 	},
 }
 
-local function drawSprite(parent, name, cell, gap, color)
-	cell = cell or 2
-	gap = gap or 1
-	local grid = SPRITE_ATLAS[name]
-	if not grid then
-		return nil
-	end
-	local rows = #grid
-	local cols = #grid[1]
-	local w = cols * (cell + gap) - gap
-	local h = rows * (cell + gap) - gap
-	local holder = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, 0),
-		Size = UDim2.fromOffset(w, h),
-		BackgroundTransparency = 1,
-		Parent = parent,
-	})
-	for r = 1, rows do
-		local row = grid[r]
-		for c = 1, cols do
-			if row:sub(c, c) == "#" then
-				local px = make("Frame", {
-					Position = UDim2.new(0, (c - 1) * (cell + gap), 0, (r - 1) * (cell + gap)),
-					Size = UDim2.fromOffset(cell, cell),
-					BackgroundColor3 = color or Theme.Accent,
-					BorderSizePixel = 0,
-					Parent = holder,
-				})
-				if not color then
-					watchAccent(function(col)
-						px.BackgroundColor3 = col
-					end)
-				end
-			end
-		end
-	end
-	return holder
-end
 
 -- ══════════════ 像素字体 5×7（手搓点阵，纯 UI 渲染） ══════════════
 -- drawPixelText：把任意英文/数字文本用色块拼出来，跟随磷光主题色
@@ -8247,65 +8149,6 @@ local PIXEL_FONT = {
 	},
 }
 
-local function drawPixelText(parent, text, cell, gap, color)
-	cell = cell or 2
-	gap = gap or 1
-	local holder = make("Frame", {
-		BackgroundTransparency = 1,
-		Parent = parent,
-	})
-	local layout = make("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		Padding = UDim.new(0, gap * 3),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Parent = holder,
-	})
-	local order = 0
-	for i = 1, #text do
-		local ch = text:sub(i, i)
-		local glyph = PIXEL_FONT[ch]
-		if not glyph then
-			if ch == " " then glyph = PIXEL_FONT._space
-			elseif ch == ":" then glyph = PIXEL_FONT._colon
-			elseif ch == "!" then glyph = PIXEL_FONT._excl
-			elseif ch == "?" then glyph = PIXEL_FONT._quest
-			elseif ch == "." then glyph = PIXEL_FONT._dot
-			elseif ch == "-" then glyph = PIXEL_FONT._dash
-			elseif ch == "/" then glyph = PIXEL_FONT._slash
-			else glyph = PIXEL_FONT._space end
-		end
-		order = order + 1
-		local letter = make("Frame", {
-			LayoutOrder = order,
-			Size = UDim2.fromOffset(5 * (cell + gap) - gap, 7 * (cell + gap) - gap),
-			BackgroundTransparency = 1,
-			Parent = holder,
-		})
-		for r = 1, 7 do
-			for c = 1, 5 do
-				if glyph[r]:sub(c, c) == "1" then
-					make("Frame", {
-						Position = UDim2.new(0, (c - 1) * (cell + gap), 0, (r - 1) * (cell + gap)),
-						Size = UDim2.fromOffset(cell, cell),
-						BackgroundColor3 = color or Theme.Accent,
-						BorderSizePixel = 0,
-						Parent = letter,
-					})
-				end
-			end
-		end
-		if not color then
-			for _, px in ipairs(letter:GetChildren()) do
-				if px:IsA("Frame") then
-					watchAccent(function(col)
-						px.BackgroundColor3 = col
-					end)
-				end
-			end
-		end
-	end
-	return holder
-end
 
 -- 扩展图标包：与内置 ICON_GRIDS 合并，pixelIcon 直接可用
 local ICON_GRIDS_EXTRA = {
@@ -9183,45 +9026,6 @@ local SPRITE_ATLAS = {
 	},
 }
 
-local function drawSprite(parent, name, cell, gap, color)
-	cell = cell or 2
-	gap = gap or 1
-	local grid = SPRITE_ATLAS[name]
-	if not grid then
-		return nil
-	end
-	local rows = #grid
-	local cols = #grid[1]
-	local w = cols * (cell + gap) - gap
-	local h = rows * (cell + gap) - gap
-	local holder = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, 0),
-		Size = UDim2.fromOffset(w, h),
-		BackgroundTransparency = 1,
-		Parent = parent,
-	})
-	for r = 1, rows do
-		local row = grid[r]
-		for c = 1, cols do
-			if row:sub(c, c) == "#" then
-				local px = make("Frame", {
-					Position = UDim2.new(0, (c - 1) * (cell + gap), 0, (r - 1) * (cell + gap)),
-					Size = UDim2.fromOffset(cell, cell),
-					BackgroundColor3 = color or Theme.Accent,
-					BorderSizePixel = 0,
-					Parent = holder,
-				})
-				if not color then
-					watchAccent(function(col)
-						px.BackgroundColor3 = col
-					end)
-				end
-			end
-		end
-	end
-	return holder
-end
 
 -- ══════════════ 像素字体 5×7（手搓点阵，纯 UI 渲染） ══════════════
 -- drawPixelText：把任意英文/数字文本用色块拼出来，跟随磷光主题色
@@ -13078,8 +12882,6 @@ do
 	end
 end
 
-ATLib.DrawSprite = drawSprite
-ATLib.DrawPixelText = drawPixelText
 ATLib.Sprites = {"freddy", "bonnie", "chica", "foxy", "golden", "puppet", "springtrap", "mangle", "toyfreddy", "plushbonnie", "shadow", "nightmare", "sonic", "sonicexe", "tails", "knuckles", "eggman", "amy", "bf", "gf"}
 
 -- ══════════════ 图鉴页：像素生物图鉴（翻页浏览 + 随机 + 像素字） ══════════════
@@ -13284,8 +13086,6 @@ do
 	end
 end
 
-ATLib.DrawSprite = drawSprite
-ATLib.DrawPixelText = drawPixelText
 ATLib.Sprites = {"freddy", "bonnie", "chica", "foxy", "golden", "puppet", "springtrap", "mangle", "toyfreddy", "plushbonnie", "shadow", "nightmare", "sonic", "sonicexe", "tails", "knuckles", "eggman", "amy", "bf", "gf"}
 
 -- ══════════════ 图鉴页：像素生物图鉴（翻页浏览 + 随机 + 像素字） ══════════════
@@ -13811,7 +13611,6 @@ do
 		return UserInputService.GetDeviceGravity
 	end)
 	if ok and getG then
-		UserInputService.InputChanged:Connect(function() end)
 		RunService.RenderStepped:Connect(function()
 			if not shakeOn then
 				return
@@ -13875,9 +13674,12 @@ local function makeParts(kind, n)
 end
 local fxState = { rain = nil, snow = nil, fly = nil }
 RunService.RenderStepped:Connect(function(t)
+	if not (fxState.rain or fxState.snow or fxState.fly) then
+		return
+	end
+	local vw, vh = fxLayer.AbsoluteSize.X, fxLayer.AbsoluteSize.Y
 	for kind, list in pairs(fxState) do
 		if list then
-			local vw, vh = fxLayer.AbsoluteSize.X, fxLayer.AbsoluteSize.Y
 			for _, p in ipairs(list) do
 				if kind == "rain" then
 					p.y = (p.y + p.v * 0.016) % 1
@@ -13910,12 +13712,21 @@ end
 -- ── 霓虹呼吸（16） ──
 local neonOn = false
 local rootStroke = Root:FindFirstChildOfClass("UIStroke")
-RunService.RenderStepped:Connect(function(t)
-	if neonOn and rootStroke then
-		rootStroke.Thickness = 1.5 + 1.2 * (0.5 + 0.5 * math.sin(t * 2))
-		rootStroke.Transparency = 0.4 + 0.3 * (0.5 + 0.5 * math.sin(t * 2))
+local neonConn = nil
+local function setNeonLoop(on)
+	neonOn = on
+	if on and not neonConn then
+		neonConn = RunService.RenderStepped:Connect(function(t)
+			if rootStroke then
+				rootStroke.Thickness = 1.5 + 1.2 * (0.5 + 0.5 * math.sin(t * 2))
+				rootStroke.Transparency = 0.4 + 0.3 * (0.5 + 0.5 * math.sin(t * 2))
+			end
+		end)
+	elseif not on and neonConn then
+		neonConn:Disconnect()
+		neonConn = nil
 	end
-end)
+end
 
 -- ── 关机动画（20） ──
 local function shutdownFx()
@@ -13984,7 +13795,7 @@ extTab:Toggle({ Title = "萤火虫粒子", Value = false, Callback = function(on
 	setFx("fly", on)
 end })
 extTab:Toggle({ Title = "霓虹呼吸", Value = false, Callback = function(on)
-	neonOn = on
+	setNeonLoop(on)
 	if not on and rootStroke then
 		rootStroke.Thickness = 1.5
 		rootStroke.Transparency = 0.4
