@@ -691,7 +691,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00059", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00060", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -701,7 +701,7 @@ local function PagesHome()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	local checkBtn = makeButton(verCard, "检查更新", function()
-		Notify.show("AT Hub", "当前已是最新版本 v1.00059")
+		Notify.show("AT Hub", "当前已是最新版本 v1.00060")
 		-- 脉冲一圈
 		task.spawn(function()
 			for _ = 1, 2 do
@@ -1204,7 +1204,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00059", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00060", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -1732,6 +1732,35 @@ local function PagesPlayer()
 			end)
 		end
 	end)
+
+	-- 回到出生点
+	local spRow = makeRow(page, 13, "回到出生点", "传回地图出生位置")
+	local spBtn = makeButton(spRow, "回去", function()
+		pcall(function()
+			local char = Players.LocalPlayer.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			local sp = workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+			if hrp and sp then
+				hrp.CFrame = sp.CFrame + Vector3.new(0, 5, 0)
+				Notify.show("玩家", "已回到出生点")
+			else
+				Notify.show("玩家", "没找到出生点")
+			end
+		end)
+	end, 56)
+	pinRight(spRow)
+
+	-- 重新加入服务器
+	local rjRow = makeRow(page, 14, "重新加入", "退出并重进当前服务器")
+	local rjBtn = makeButton(rjRow, "重进", function()
+		Notify.show("玩家", "正在重新加入…")
+		task.delay(0.6, function()
+			pcall(function()
+				game:GetService("TeleportService"):Teleport(game.PlaceId, LP)
+			end)
+		end)
+	end, 56)
+	pinRight(rjRow)
 end
 
 ----------------------------------------------------------------
@@ -1898,5 +1927,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00059 加载完成")
+	Notify.show("AT Hub", "v1.00060 加载完成")
 end)
