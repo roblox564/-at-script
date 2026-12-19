@@ -614,7 +614,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v42", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v56", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -624,7 +624,7 @@ local function PagesHome()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	local checkBtn = makeButton(verCard, "检查更新", function()
-		Notify.show("AT Hub", "当前已是最新版本 v50")
+		Notify.show("AT Hub", "当前已是最新版本 v56")
 		-- 脉冲一圈
 		task.spawn(function()
 			for _ = 1, 2 do
@@ -637,6 +637,34 @@ local function PagesHome()
 	end, 96)
 	checkBtn.AnchorPoint = Vector2.new(1, 0.5)
 	checkBtn.Position = UDim2.new(1, -16, 0.5, 0)
+
+	-- 时间卡：实时时钟
+	local timeCard = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 56), BackgroundColor3 = CONF.card, BorderSizePixel = 0,
+	}, page)
+	corner(timeCard, 12)
+	hairline(timeCard)
+	pad(timeCard, 16, 10, 16, 10)
+	local timeLbl = new("TextLabel", {
+		BackgroundTransparency = 1, Size = UDim2.new(1, -90, 0, 24),
+		Text = "--:--:--", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left,
+	}, timeCard)
+	local dateLbl = new("TextLabel", {
+		BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 28),
+		Size = UDim2.new(1, -90, 0, 16), Text = "----",
+		TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, timeCard)
+	task.spawn(function()
+		while timeCard.Parent do
+			pcall(function()
+				timeLbl.Text = os.date("%H:%M:%S")
+				dateLbl.Text = os.date("%Y-%m-%d")
+			end)
+			task.wait(1)
+		end
+	end)
 
 	-- 状态卡行：FPS / 延迟 / 人数
 	local stats = {}
@@ -3157,39 +3185,157 @@ local function PagesClock()
 end
 
 ----------------------------------------------------------------
+-- Pages · 玩家（改速度 / 改跳跃）
+----------------------------------------------------------------
+local function PagesPlayer()
+	local page = Win.addPage("玩家", 2)
+
+	local function getHuman()
+		local ok, hum = pcall(function()
+			local plr = Players.LocalPlayer
+			if plr and plr.Character then
+				return plr.Character:FindFirstChildOfClass("Humanoid")
+			end
+			return nil
+		end)
+		if ok then return hum end
+		return nil
+	end
+
+	-- 状态卡：玩家名 / 当前速度 / 当前跳跃
+	local infoCard = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 84), BackgroundColor3 = CONF.card, BorderSizePixel = 0,
+	}, page)
+	corner(infoCard, 12)
+	hairline(infoCard)
+	pad(infoCard, 16, 10, 16, 10)
+	local nameLbl = new("TextLabel", {
+		BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 20),
+		Text = "玩家: --", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left,
+	}, infoCard)
+	local speedLbl = new("TextLabel", {
+		BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 28),
+		Size = UDim2.new(0.5, 0, 0, 18), Text = "速度 --",
+		TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, infoCard)
+	local jumpLbl = new("TextLabel", {
+		BackgroundTransparency = 1, Position = UDim2.new(0.5, 0, 0, 28),
+		Size = UDim2.new(0.5, 0, 0, 18), Text = "跳跃 --",
+		TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, infoCard)
+	new("TextLabel", {
+		BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 50),
+		Size = UDim2.new(1, 0, 0, 16), Text = "进入地图后自动读取数值",
+		TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, infoCard)
+	task.spawn(function()
+		while infoCard.Parent do
+			pcall(function()
+				local plr = Players.LocalPlayer
+				if plr then nameLbl.Text = "玩家: " .. plr.Name end
+				local hum = getHuman()
+				if hum then
+					speedLbl.Text = "速度 " .. tostring(math.floor(hum.WalkSpeed * 10) / 10)
+					jumpLbl.Text = "跳跃 " .. tostring(math.floor(hum.JumpPower * 10) / 10)
+				end
+			end)
+			task.wait(0.5)
+		end
+	end)
+
+	-- 滑块：拖动即生效
+	local function makeSlider(rowParent, order, title, minV, maxV, defaultV, onApply)
+		local row = makeRow(rowParent, order, title, tostring(defaultV))
+		local sub = rowSubtitle(row)
+		local track = new("Frame", {
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0),
+			Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(90, 90, 90),
+			BorderSizePixel = 0, ZIndex = 3,
+		}, row)
+		corner(track, 3)
+		local rel0 = (defaultV - minV) / (maxV - minV)
+		local fill = new("Frame", {
+			Size = UDim2.new(rel0, 0, 1, 0), BackgroundColor3 = CONF.txtMain,
+			BorderSizePixel = 0, ZIndex = 3,
+		}, track)
+		corner(fill, 3)
+		local knob = new("TextButton", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(rel0, 0, 0.5, 0),
+			Size = UDim2.fromOffset(16, 16), BackgroundColor3 = CONF.txtMain,
+			Text = "", BorderSizePixel = 0, ZIndex = 4,
+		}, track)
+		corner(knob, 8)
+		local dragging = false
+		knob.InputBegan:Connect(function(io)
+			if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
+				dragging = true
+			end
+		end)
+		UserInput.InputEnded:Connect(function(io)
+			if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
+				dragging = false
+			end
+		end)
+		RunService.RenderStepped:Connect(function()
+			if dragging then
+				local rel = math.clamp((Mouse.X - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
+				fill.Size = UDim2.new(rel, 0, 1, 0)
+				knob.Position = UDim2.new(rel, 0, 0.5, 0)
+				local v = math.floor(minV + rel * (maxV - minV) + 0.5)
+				if sub then sub.Text = tostring(v) end
+				onApply(v)
+			end
+		end)
+		return sub
+	end
+
+	makeSlider(page, 2, "移动速度", 16, 500, 16, function(v)
+		pcall(function()
+			local hum = getHuman()
+			if hum then hum.WalkSpeed = v end
+		end)
+	end)
+
+	makeSlider(page, 3, "跳跃力", 50, 500, 50, function(v)
+		pcall(function()
+			local hum = getHuman()
+			if hum then
+				if hum.UseJumpPower == false then hum.UseJumpPower = true end
+				hum.JumpPower = v
+			end
+		end)
+	end)
+
+	-- 重置行
+	local resetRow = makeRow(page, 4, "恢复默认", "速度 16 · 跳跃 50")
+	local resetBtn = makeButton(resetRow, "重置", function()
+		pcall(function()
+			local hum = getHuman()
+			if hum then
+				hum.WalkSpeed = 16
+				if hum.UseJumpPower == false then hum.UseJumpPower = true end
+				hum.JumpPower = 50
+			end
+		end)
+		Notify.show("玩家", "已恢复默认速度和跳跃")
+	end, 64)
+	resetBtn.AnchorPoint = Vector2.new(1, 0.5)
+	resetBtn.Position = UDim2.new(1, -14, 0.5, 0)
+end
+
+----------------------------------------------------------------
 -- 启动
 ----------------------------------------------------------------
-PagesComponents()
-PagesMotion()
-PagesDialogs()
-PagesCharts()
-PagesSocial()
-PagesSystem()
 PagesMarket()
-PagesMotionLab()
-PagesLanguage()
-PagesChangelog()
-PagesToolbox()
-PagesDataHub()
-PagesQuick()
-PagesSound()
-PagesLayout()
-PagesHelp()
-PagesChartsPro()
-PagesStats()
-PagesScheduler()
-PagesNetwork()
-PagesAbout()
-PagesShortcuts()
-PagesFeedback()
-PagesGallery2()
-PagesColorLab()
-PagesClock()
 
 Win.build()
 PagesHome()
-PagesTools()
+PagesPlayer()
 PagesSettings()
 Win.finishSidebar()
 
-Notify.show("AT Hub", "v42 自研版加载完成")
+Notify.show("AT Hub", "v56 精简版加载完成")
