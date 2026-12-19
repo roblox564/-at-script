@@ -6,7 +6,7 @@
    ██║  ██║   ██║       ╚██████╔╝╚██████╔╝
    ╚═╝  ╚═╝   ╚═╝        ╚═════╝  ╚═════╝
 
-    AT Lib v32 · 黑白渐变极简风 · 自制纯界面库（原创实现）
+    AT Lib v33 · 黑白渐变极简风 · 自制纯界面库（原创实现）
     ────────────────────────────────────────────────────────────
     纯 UI 界面外壳，仅供界面设计练习与展示。
     所有控件只改界面本身：按钮只弹提示、开关只切动画，
@@ -176,13 +176,26 @@ local function glowStroke(parent, thickness, transparency)
 end
 
 -- 悬停回弹
+local HOVER_T = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local PRESS_T = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local function hoverPop(btn)
 	local sc = make("UIScale", { Scale = 1 }, btn)
 	btn.MouseEnter:Connect(function()
-		spring(sc, { Scale = 1.03 })
+		TweenService:Create(sc, HOVER_T, { Scale = 1.03 }):Play()
 	end)
 	btn.MouseLeave:Connect(function()
-		spring(sc, { Scale = 1 })
+		TweenService:Create(sc, HOVER_T, { Scale = 1 }):Play()
+	end)
+	-- 按下微缩、松手回弹：德芙般丝滑的手感
+	btn.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			TweenService:Create(sc, PRESS_T, { Scale = 0.97 }):Play()
+		end
+	end)
+	btn.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			TweenService:Create(sc, HOVER_T, { Scale = 1 }):Play()
+		end
 	end)
 	return sc
 end
@@ -1258,7 +1271,7 @@ function ATLib.CreateWindow(cfg)
 	})
 	round(root, 6)
 	glowStroke(root, 1.5, 0.4)
-	-- 黑底到白渐变背景层（真实可见：黑 → 深灰 → 亮白，平滑过渡）
+	-- 黑底到白渐变背景层：对角线过渡，黑在左上、白在右下，丝滑可见
 	local gradBG = make("Frame", {
 		Size = UDim2.new(1, 0, 1, 0),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
@@ -1266,16 +1279,18 @@ function ATLib.CreateWindow(cfg)
 		ZIndex = 1,
 		Parent = root,
 	})
-	make("UIGradient", {
-		Rotation = 90,
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0,    Color3.fromRGB(0, 0, 0)),
-			ColorSequenceKeypoint.new(0.5,  Color3.fromRGB(12, 12, 12)),
-			ColorSequenceKeypoint.new(0.8,  Color3.fromRGB(58, 58, 58)),
-			ColorSequenceKeypoint.new(1,    Color3.fromRGB(235, 235, 235)),
-		}),
-		Parent = gradBG,
-	})
+	pcall(function()
+		make("UIGradient", {
+			Rotation = 65,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0,    Color3.fromRGB(0, 0, 0)),
+				ColorSequenceKeypoint.new(0.5,  Color3.fromRGB(12, 12, 12)),
+				ColorSequenceKeypoint.new(0.8,  Color3.fromRGB(58, 58, 58)),
+				ColorSequenceKeypoint.new(1,    Color3.fromRGB(245, 245, 245)),
+			}),
+			Parent = gradBG,
+		})
+	end)
 	local rootScale = make("UIScale", { Scale = 0.86 }, root)
 
 	local blur = make("BlurEffect", { Size = 0, Parent = Lighting })
@@ -1401,14 +1416,16 @@ function ATLib.CreateWindow(cfg)
 		Parent = root,
 	})
 	-- 标题栏纵向微渐变：与卡片同款体积感
-	make("UIGradient", {
-		Rotation = 90,
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(165, 165, 165)),
-		}),
-		Parent = titleBar,
-	})
+	pcall(function()
+		make("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(165, 165, 165)),
+			}),
+			Parent = titleBar,
+		})
+	end)
 	make("Frame", { -- 标题栏底部分隔亮线
 		Position = UDim2.new(0, 0, 1, -1),
 		Size = UDim2.new(1, 0, 0, 1),
@@ -1514,26 +1531,6 @@ function ATLib.CreateWindow(cfg)
 		ZIndex = 10,
 		Parent = root,
 	})
-	-- 侧栏底部暗化薄纱：渐变亮到白时页签文字仍清晰（盖在背景渐变上、页签下）
-	local sideScrim = make("Frame", {
-		Position = UDim2.new(0, 0, 0, 50),
-		Size = UDim2.new(sideFrac, 0, 1, -50),
-		BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		ZIndex = 9,
-		Parent = root,
-	})
-	make("UIGradient", {
-		Rotation = 90,
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.6, 0.92),
-			NumberSequenceKeypoint.new(1, 0.42),
-		}),
-		Parent = sideScrim,
-	})
-
 	-- 选中高亮条：Septus TabMarker（白色低透明 + 圆角 7，Quint 滑动）
 	local highlight = make("Frame", {
 		Size = UDim2.new(1, -12, 0, 38),
@@ -1734,14 +1731,16 @@ function ATLib.CreateWindow(cfg)
 			local stroke = glowStroke(card, 1, 0.7)
 			stroke.Color = Color3.fromRGB(255, 255, 255)
 			-- 卡片纵向微渐变：顶部略亮、底部略暗，增加体积质感
-			make("UIGradient", {
-				Rotation = 90,
-				Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-					ColorSequenceKeypoint.new(1, Color3.fromRGB(178, 178, 178)),
-				}),
-				Parent = card,
-			})
+			pcall(function()
+				make("UIGradient", {
+					Rotation = 90,
+					Color = ColorSequence.new({
+						ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+						ColorSequenceKeypoint.new(1, Color3.fromRGB(178, 178, 178)),
+					}),
+					Parent = card,
+				})
+			end)
 			if interactive then
 				-- Septus HoverStroke：悬停时描边提亮
 				card.MouseEnter:Connect(function()
@@ -2204,7 +2203,7 @@ end
 
 local Window = ATLib.CreateWindow({
 	Title = "AT 界面库",
-	Author = "AT Lib v32 · 黑白渐变",
+	Author = "AT Lib v33 · 黑白渐变",
 	Folder = "AT-HUB",
 	Size = UDim2.fromOffset(560, 380),
 })
@@ -2248,7 +2247,7 @@ local verNum = make("TextLabel", {
 	Position = UDim2.fromOffset(58, 27),
 	Size = UDim2.new(0, 60, 0, 28),
 	BackgroundTransparency = 1,
-	Text = "v32",
+	Text = "v33",
 	TextSize = 22,
 	Font = Theme.FontBold,
 	TextColor3 = Color3.fromRGB(255, 255, 255),
@@ -2335,7 +2334,7 @@ verBtn.MouseButton1Down:Connect(function()
 		verDot.BackgroundTransparency = 0
 		verDot.BackgroundColor3 = Color3.fromRGB(96, 214, 128)
 		verPillText.Text = "已是最新"
-		Window:Notify({ Title = "检查更新", Content = "v32 已是最新版本", Duration = 2 })
+		Window:Notify({ Title = "检查更新", Content = "v33 已是最新版本", Duration = 2 })
 	end)
 end)
 
@@ -2365,14 +2364,16 @@ local function graphCard(title, floorVal, order)
 	})
 	round(card, 10)
 	local stroke = glowStroke(card, 1, 0.7)
-	make("UIGradient", { -- 卡片纵向微渐变：增加体积质感
-		Rotation = 90,
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(178, 178, 178)),
-		}),
-		Parent = card,
-	})
+	pcall(function()
+		make("UIGradient", { -- 卡片纵向微渐变：增加体积质感
+			Rotation = 90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(178, 178, 178)),
+			}),
+			Parent = card,
+		})
+	end)
 	card.MouseEnter:Connect(function()
 		spring(stroke, { Transparency = 0.4 })
 	end)
@@ -2545,14 +2546,16 @@ local function copyCard(title, val, order)
 	})
 	round(card, 10)
 	local stroke = glowStroke(card, 1, 0.7)
-	make("UIGradient", { -- 卡片纵向微渐变：增加体积质感
-		Rotation = 90,
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(178, 178, 178)),
-		}),
-		Parent = card,
-	})
+	pcall(function()
+		make("UIGradient", { -- 卡片纵向微渐变：增加体积质感
+			Rotation = 90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(178, 178, 178)),
+			}),
+			Parent = card,
+		})
+	end)
 	card.MouseEnter:Connect(function()
 		spring(stroke, { Transparency = 0.4 })
 	end)
@@ -2693,7 +2696,7 @@ end)
 
 local status = mainTab:Paragraph({
 	Title = "运行状态",
-	Desc = "版本: v32\n状态: 待机\n模式: 纯界面外壳",
+	Desc = "版本: v33\n状态: 待机\n模式: 纯界面外壳",
 })
 
 mainTab:Button({
@@ -2701,7 +2704,7 @@ mainTab:Button({
 	Desc = "演示按钮：点击只弹提示",
 	Callback = function()
 		Window:Notify({ Title = "已开始", Content = "演示：本界面无真实功能", Duration = 3 })
-		status:SetDesc("版本: v32\n状态: 运行中（演示）\n模式: 纯界面外壳")
+		status:SetDesc("版本: v33\n状态: 运行中（演示）\n模式: 纯界面外壳")
 	end,
 })
 
@@ -2709,7 +2712,7 @@ mainTab:Button({
 	Title = "全部停止",
 	Callback = function()
 		Window:Notify({ Title = "已停止", Content = "演示：本次运行 0 秒", Duration = 3 })
-		status:SetDesc("版本: v32\n状态: 待机\n模式: 纯界面外壳")
+		status:SetDesc("版本: v33\n状态: 待机\n模式: 纯界面外壳")
 	end,
 })
 
@@ -3387,14 +3390,16 @@ local function panelRow(page, order, label)
 	round(row, 8)
 	local rowStroke = glowStroke(row, 1, 0.7)
 	rowStroke.Color = Color3.fromRGB(255, 255, 255)
-	make("UIGradient", { -- 行卡片纵向微渐变，与主卡片统一质感
-		Rotation = 90,
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(185, 185, 185)),
-		}),
-		Parent = row,
-	})
+	pcall(function()
+		make("UIGradient", { -- 行卡片纵向微渐变，与主卡片统一质感
+			Rotation = 90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(185, 185, 185)),
+			}),
+			Parent = row,
+		})
+	end)
 	make("TextLabel", {
 		Position = UDim2.new(0, 10, 0, 0),
 		Size = UDim2.new(1, -130, 1, 0),
