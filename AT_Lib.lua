@@ -6,16 +6,16 @@
    ██║  ██║   ██║       ╚██████╔╝╚██████╔╝
    ╚═╝  ╚═╝   ╚═╝        ╚═════╝  ╚═════╝
 
-    AT Lib v36 · Septus 逐字复刻版 · 自制纯界面库（原创实现）
+    AT Lib v37 · 黑白渐变 · 全功能页回归 · 自制纯界面库（原创实现）
     ────────────────────────────────────────────────────────────
     纯 UI 界面外壳，仅供界面设计练习与展示。
     所有控件只改界面本身：按钮只弹提示、开关只切动画，
     无任何注入、脚本执行、远程加载或游戏修改功能。
     本文件从零编写，未复制任何第三方库代码。
 
-    视觉：照参考文件逐字对齐的纯平暗色体系
-      · 纯平分层：Base 18 / Card 15 / Item 22，无渐变无薄纱
-      · 开关开启色照参考用绿 RGB(46,213,115)
+    视觉：黑白渐变极简风（回归签名视觉）
+      · 对角黑→白渐变背景 + 灰阶主题
+      · 开关开启色纯白（黑白主题）
       · 窗口 CanvasGroup + GroupTransparency 开合动画
       · 拖动 RenderStepped Lerp 平滑跟随（1 - exp(-dt*24)）
       · 最小化：窗口高度收缩到标题栏（Quint 0.35 InOut）
@@ -70,7 +70,7 @@ local Theme = {
 	Text       = Color3.fromRGB(245, 245, 245),
 	SubText    = Color3.fromRGB(145, 145, 145),
 	Line       = Color3.fromRGB( 38,  38,  38),
-	SwitchOn   = Color3.fromRGB(46, 213, 115), -- 开关开启色：照参考文件的绿
+	SwitchOn   = Color3.fromRGB(255, 255, 255), -- 开关开启色：纯白（黑白主题）
 
 	-- 当前强调色（Accent 切换时整体更新）
 	Accent     = ACCENTS.White,
@@ -1292,7 +1292,26 @@ function ATLib.CreateWindow(cfg)
 	})
 	round(root, 10)
 	make("UIStroke", { Color = Color3.fromRGB(45, 45, 45), Thickness = 1, Transparency = 0.3, Parent = root })
-	-- 参考文件为纯平分层：无渐变、无薄纱，Card 15 直接铺底
+	-- 黑底到白渐变背景层：对角线过渡，黑在左上、白在右下，丝滑可见
+	local gradBG = make("Frame", {
+		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BorderSizePixel = 0,
+		ZIndex = 1,
+		Parent = root,
+	})
+	pcall(function()
+		make("UIGradient", {
+			Rotation = 65,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0,    Color3.fromRGB(0, 0, 0)),
+				ColorSequenceKeypoint.new(0.5,  Color3.fromRGB(12, 12, 12)),
+				ColorSequenceKeypoint.new(0.8,  Color3.fromRGB(58, 58, 58)),
+				ColorSequenceKeypoint.new(1,    Color3.fromRGB(245, 245, 245)),
+			}),
+			Parent = gradBG,
+		})
+	end)
 	local rootScale = make("UIScale", { Scale = 0.94 }, root)
 
 	local blur = make("BlurEffect", { Size = 0, Parent = Lighting })
@@ -2263,7 +2282,7 @@ end
 
 local Window = ATLib.CreateWindow({
 	Title = "AT 界面库",
-	Author = "AT Lib v36 · Septus 复刻",
+	Author = "AT Lib v37 · 黑白渐变",
 	Folder = "AT-HUB",
 	Size = UDim2.fromOffset(480, 330),
 })
@@ -2307,7 +2326,7 @@ local verNum = make("TextLabel", {
 	Position = UDim2.fromOffset(58, 27),
 	Size = UDim2.new(0, 60, 0, 28),
 	BackgroundTransparency = 1,
-	Text = "v36",
+	Text = "v37",
 	TextSize = 22,
 	Font = Theme.FontBold,
 	TextColor3 = Color3.fromRGB(255, 255, 255),
@@ -2386,7 +2405,7 @@ verBtn.MouseButton1Down:Connect(function()
 		verDot.BackgroundTransparency = 0
 		verDot.BackgroundColor3 = Color3.fromRGB(96, 214, 128)
 		verPillText.Text = "已是最新"
-		Window:Notify({ Title = "检查更新", Content = "v36 已是最新版本", Duration = 2 })
+		Window:Notify({ Title = "检查更新", Content = "v37 已是最新版本", Duration = 2 })
 	end)
 end)
 
@@ -2726,7 +2745,7 @@ end)
 
 local status = mainTab:Paragraph({
 	Title = "运行状态",
-	Desc = "版本: v36\n状态: 待机\n模式: 纯界面外壳",
+	Desc = "版本: v37\n状态: 待机\n模式: 纯界面外壳",
 })
 
 mainTab:Button({
@@ -2734,7 +2753,7 @@ mainTab:Button({
 	Desc = "演示按钮：点击只弹提示",
 	Callback = function()
 		Window:Notify({ Title = "已开始", Content = "演示：本界面无真实功能", Duration = 3 })
-		status:SetDesc("版本: v36\n状态: 运行中（演示）\n模式: 纯界面外壳")
+		status:SetDesc("版本: v37\n状态: 运行中（演示）\n模式: 纯界面外壳")
 	end,
 })
 
@@ -2742,7 +2761,7 @@ mainTab:Button({
 	Title = "全部停止",
 	Callback = function()
 		Window:Notify({ Title = "已停止", Content = "演示：本次运行 0 秒", Duration = 3 })
-		status:SetDesc("版本: v36\n状态: 待机\n模式: 纯界面外壳")
+		status:SetDesc("版本: v37\n状态: 待机\n模式: 纯界面外壳")
 	end,
 })
 
@@ -2757,8 +2776,301 @@ mainTab:Toggle({ Title = "自动瞄准", Desc = "纯展示开关", Value = false
 mainTab:Toggle({ Title = "透视框", Desc = "纯展示开关", Value = false, Callback = function() end })
 mainTab:Toggle({ Title = "飞行", Desc = "纯展示开关", Value = false, Callback = function() end })
 
--- ── 按钮页 ──
 -- ── 工具页：全部真实可用的代码功能 ──
+-- ── 按钮页 ──
+local btnTab = Window:Tab({ Title = "按钮", Icon = "btn" })
+btnTab:Section({ Title = "按钮样式展示：点击只弹通知" })
+btnTab:Button({
+	Title = "普通按钮",
+	Desc = "带说明文字的按钮",
+	Callback = function()
+		Window:Notify({ Title = "按钮触发", Content = "普通按钮被点击", Duration = 2 })
+	end,
+})
+btnTab:Button({
+	Title = "主要操作",
+	Desc = "常用的高频操作位",
+	Callback = function()
+		Window:Notify({ Title = "主要操作", Content = "已执行（演示）", Duration = 2 })
+	end,
+})
+btnTab:Button({
+	Title = "危险操作",
+	Desc = "确认类操作的样式",
+	Callback = function()
+		Window:Notify({ Title = "危险操作", Content = "已忽略（演示）", Duration = 2 })
+	end,
+})
+
+-- ── 滑块页 ──
+local sliderTab = Window:Tab({ Title = "滑块", Icon = "slider" })
+sliderTab:Section({ Title = "滑块样式展示：只改界面数值" })
+sliderTab:Slider({ Title = "界面透明度", Value = { Default = 80, Min = 10, Max = 100 }, Callback = function() end })
+sliderTab:Slider({ Title = "动画速度", Value = { Default = 3, Min = 1, Max = 5 }, Callback = function() end })
+sliderTab:Slider({ Title = "音效音量", Value = { Default = 45, Min = 0, Max = 100 }, Callback = function() end })
+
+-- ── 下拉式页 ──
+local ddTab = Window:Tab({ Title = "下拉式", Icon = "dd" })
+ddTab:Section({ Title = "下拉选择样式展示" })
+ddTab:Dropdown({
+	Title = "屏幕风格",
+	Options = { "标准", "高对比", "柔和" },
+	Default = "标准",
+	Callback = function() end,
+})
+ddTab:Dropdown({
+	Title = "语言",
+	Options = { "简体中文", "English", "日本語" },
+	Default = "简体中文",
+	Callback = function() end,
+})
+
+-- ── 输入框页 ──
+local inputTab = Window:Tab({ Title = "输入框", Icon = "input" })
+inputTab:Section({ Title = "输入框样式展示：内容只留在界面内" })
+inputTab:Input({ Title = "昵称", Placeholder = "输入昵称…", Callback = function() end })
+inputTab:Input({ Title = "备注", Placeholder = "输入备注…", Callback = function() end })
+
+-- ── 标签页 ──
+local labelTab = Window:Tab({ Title = "标签", Icon = "tag" })
+labelTab:Section({ Title = "使用提示" })
+labelTab:Section({ Title = "本界面为纯 UI 外壳，所有控件只改界面本身" })
+labelTab:Section({ Title = "加载后点屏幕边的 AT 摄像头按钮开合窗口" })
+labelTab:Section({ Title = "摄像头按钮可以按住拖到顺手的位置" })
+
+-- ── 特效页 ──
+local fxTab = Window:Tab({ Title = "特效", Icon = "fx" })
+fxTab:Section({ Title = "特效卡展示：选中卡描边变主题色" })
+
+local fxNames = { "关闭", "代码雨", "下雨", "花瓣", "星空", "雪花", "错误" }
+local selectedStroke = nil
+for _, fxName in ipairs(fxNames) do
+	local card = fxTab:Button({
+		Title = fxName,
+		Desc = "点击选中（演示：不做全屏特效）",
+		Callback = function()
+			if selectedStroke then
+				selectedStroke.Color = Theme.Line
+			end
+			selectedStroke = card:FindFirstChildOfClass("UIStroke")
+			if selectedStroke then
+				selectedStroke.Color = Theme.Accent
+			end
+			Window:Notify({ Title = "特效: " .. fxName, Content = "演示：仅界面提示", Duration = 2 })
+		end,
+	})
+end
+
+-- 3D 旋钮：拖动旋转（纯界面演示）
+local knobCard = fxTab:NewCard(84)
+make("TextLabel", {
+	Position = UDim2.new(0, 0, 0, 2),
+	Size = UDim2.new(1, 0, 0, 14),
+	BackgroundTransparency = 1,
+	Text = "3D 旋钮（拖动）",
+	TextSize = 13,
+	Font = Theme.FontBold,
+	TextColor3 = Theme.Text,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = knobCard,
+})
+local knob = make("TextButton", {
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(0, 8, 0.5, 8),
+	Size = UDim2.fromOffset(52, 52),
+	BackgroundColor3 = Theme.Panel,
+	Text = "",
+	AutoButtonColor = false,
+	Parent = knobCard,
+})
+round(knob, 4)
+glowStroke(knob, 1, 0.5)
+local knobHost = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.new(0.5, 0, 0.5, 0),
+	Size = UDim2.new(1, -12, 1, -12),
+	BackgroundTransparency = 1,
+	Parent = knob,
+})
+local knobPointer = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 2),
+	Size = UDim2.fromOffset(3, 12),
+	BackgroundColor3 = Theme.Accent,
+	BorderSizePixel = 0,
+	Parent = knobHost,
+})
+watchAccent(function(c)
+	knobPointer.BackgroundColor3 = c
+end)
+local knobVal = make("TextLabel", {
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -6, 0.5, 8),
+	Size = UDim2.fromOffset(60, 18),
+	BackgroundTransparency = 1,
+	Text = "0%",
+	TextSize = 16,
+	Font = Theme.FontBold,
+	TextColor3 = Theme.Text,
+	TextXAlignment = Enum.TextXAlignment.Right,
+	Parent = knobCard,
+})
+local knobDragging = false
+knob.MouseButton1Down:Connect(function()
+	playClick()
+	knobDragging = true
+end)
+UserInputService.InputChanged:Connect(function(input)
+	if not knobDragging then
+		return
+	end
+	if input.UserInputType ~= Enum.UserInputType.MouseMovement and input.UserInputType ~= Enum.UserInputType.Touch then
+		return
+	end
+	local center = knob.AbsolutePosition + knob.AbsoluteSize / 2
+	local ang = math.deg(math.atan2(input.Position.Y - center.Y, input.Position.X - center.X)) + 90
+	knobHost.Rotation = ang
+	knobVal.Text = math.floor(((ang % 360) / 360) * 100 + 0.5) .. "%"
+end)
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		knobDragging = false
+	end
+end)
+
+-- ── 验证页 ──
+local verifyTab = Window:Tab({ Title = "验证", Icon = "key" })
+verifyTab:Section({ Title = "密钥页展示：不做任何网络请求，验证只弹提示" })
+verifyTab:Input({ Title = "输入密钥", Placeholder = "请输入…", Callback = function() end })
+
+local vCard = verifyTab:NewCard(76)
+local vState = make("TextLabel", {
+	Position = UDim2.new(0, 0, 0, 4),
+	Size = UDim2.new(1, 0, 0, 16),
+	BackgroundTransparency = 1,
+	Text = "未验证",
+	TextSize = 13,
+	Font = Theme.FontBold,
+	TextColor3 = Theme.Warn,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = vCard,
+})
+local vLoader = spinCube(vCard, 26, Theme.Accent)
+vLoader.AnchorPoint = Vector2.new(1, 0)
+vLoader.Position = UDim2.new(1, -13, 0, 10)
+
+local vBtn = make("TextButton", {
+	Position = UDim2.new(0, 0, 0, 30),
+	Size = UDim2.new(1, 0, 0, 32),
+	BackgroundColor3 = Theme.Accent,
+	BackgroundTransparency = 0.6,
+	Text = "验证",
+	TextSize = 14,
+	Font = Theme.FontBold,
+	TextColor3 = Theme.Accent,
+	AutoButtonColor = false,
+	Parent = vCard,
+})
+round(vBtn, 4)
+glowStroke(vBtn, 1, 0.4)
+vBtn.MouseButton1Down:Connect(function()
+	playClick()
+	Window:Notify({ Title = "验证", Content = "仅为界面演示，不做任何验证", Duration = 3 })
+end)
+
+-- ── 3D 测试页 ──
+local tdTab = Window:Tab({ Title = "3D 测试", Icon = "cube" })
+tdTab:Section({ Title = "3D 预览：纯界面内的模型展示，不碰游戏世界" })
+
+local vpCard = tdTab:NewCard(170)
+local vp = make("ViewportFrame", {
+	Size = UDim2.new(1, 0, 0, 150),
+	BackgroundColor3 = Theme.Background,
+	BackgroundTransparency = 0.2,
+	BorderSizePixel = 0,
+	Ambient = Color3.fromRGB(200, 210, 200),
+	LightColor = Color3.fromRGB(255, 255, 255),
+	LightDirection = Vector3.new(-0.6, -1, -0.5),
+	Parent = vpCard,
+})
+round(vp, 4)
+
+local vpWorld = make("WorldModel", { Parent = vp })
+local vpCam = make("Camera", { Parent = vp })
+vp.CurrentCamera = vpCam
+vpCam.CFrame = CFrame.lookAt(Vector3.new(4.5, 3.8, 7.5), Vector3.new(0, 0.9, 0))
+
+local cube = make("Part", {
+	Shape = Enum.PartType.Block,
+	Size = Vector3.new(2, 2, 2),
+	Color = Theme.Accent,
+	Material = Enum.Material.Neon,
+	Anchored = true,
+	CFrame = CFrame.new(-1.7, 1, 0),
+	Parent = vpWorld,
+})
+
+local cyl = make("Part", {
+	Shape = Enum.PartType.Cylinder,
+	Size = Vector3.new(2.6, 2, 2),
+	Color = Theme.Warn,
+	Material = Enum.Material.Neon,
+	Anchored = true,
+	Parent = vpWorld,
+})
+
+RunService.RenderStepped:Connect(function(t)
+	cube.CFrame = CFrame.new(-1.7, 1, 0) * CFrame.Angles(t * 0.9, t * 1.2, 0)
+	cyl.CFrame = CFrame.new(1.7, 1.3, 0) * CFrame.Angles(0, t * 1.1, 0) * CFrame.Angles(0, 0, math.rad(90))
+end)
+
+make("TextLabel", {
+	Position = UDim2.new(0, 0, 0, 152),
+	Size = UDim2.new(1, 0, 0, 14),
+	BackgroundTransparency = 1,
+	Text = "圆柱体 & 正方体 · 界面内实时旋转",
+	TextSize = 11,
+	Font = Theme.Font,
+	TextColor3 = Theme.SubText,
+	TextXAlignment = Enum.TextXAlignment.Center,
+	Parent = vpCard,
+})
+
+tdTab:Section({ Title = "音频测试：只播放界面音效，不加载任何外部资源" })
+
+local function playTone(speed, name)
+	local s = Instance.new("Sound")
+	s.SoundId = Theme.ClickSound
+	s.PlaybackSpeed = speed
+	s.Volume = 0.5
+	s.Parent = PlayerGui
+	s:Play()
+	Debris:AddItem(s, 3)
+	Window:Notify({ Title = "音频测试", Content = name .. "（界面音效）", Duration = 2 })
+end
+
+tdTab:Button({
+	Title = "低音测试",
+	Desc = "慢速播放界面音效",
+	Callback = function()
+		playTone(0.6, "低音")
+	end,
+})
+tdTab:Button({
+	Title = "标准音",
+	Desc = "原速播放界面音效",
+	Callback = function()
+		playTone(1, "标准音")
+	end,
+})
+tdTab:Button({
+	Title = "高音测试",
+	Desc = "快速播放界面音效",
+	Callback = function()
+		playTone(1.6, "高音")
+	end,
+})
+
 local toolTab = Window:Tab({ Title = "工具", Icon = "slider" })
 
 -- 实时时钟（真实系统时间，每秒刷新）
