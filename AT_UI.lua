@@ -322,7 +322,8 @@ function Notify.show(title, body)
 		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
 		TextWrapped = true,
 	}, card)
-	tween(card, 0.35, CONF.easeBack, CONF.dirOut, { BackgroundTransparency = 0 })
+	card.Position = UDim2.new(1.2, 0, card.Position.Y.Scale, card.Position.Y.Offset)
+	tween(card, 0.35, CONF.easeBack, CONF.dirOut, { BackgroundTransparency = 0, Position = UDim2.new(0, 0, card.Position.Y.Scale, card.Position.Y.Offset) })
 	task.delay(3.2, function()
 		tween(card, 0.25, CONF.easeIn, CONF.dirIn, { BackgroundTransparency = 1 })
 		task.delay(0.3, function() card:Destroy() end)
@@ -543,7 +544,7 @@ function Win.addPage(name, order)
 	end)
 	local page = new("ScrollingFrame", {
 		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1,
-		CanvasSize = UDim2.new(), ScrollBarThickness = 3,
+		CanvasSize = UDim2.new(), ScrollBarThickness = 2,
 		ScrollBarImageColor3 = CONF.txtMain, ScrollBarImageTransparency = 0.6,
 		BorderSizePixel = 0, Visible = false,
 	}, pageHost)
@@ -569,16 +570,18 @@ function Win.showPage(target)
 			end
 		end
 	end
-	-- 瀑布渐显
+	-- 瀑布渐显 + 方向滑入
 	local i = 0
 	for _, child in ipairs(target:GetChildren()) do
 		if child:IsA("Frame") or child:IsA("TextButton") then
 			i = i + 1
 			local orig = child.BackgroundTransparency
+			local origPos = child.Position
 			child.BackgroundTransparency = 1
+			child.Position = UDim2.new(origPos.X.Scale, origPos.X.Offset + 24, origPos.Y.Scale, origPos.Y.Offset)
 			task.delay(i * 0.04, function()
 				if child.Parent then
-					tween(child, 0.25, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = orig })
+					tween(child, 0.25, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = orig, Position = origPos })
 				end
 			end)
 		end
@@ -669,6 +672,13 @@ local function PagesHome()
 				Size = UDim2.new(1/15, -2, 0.3, 0),
 				BackgroundColor3 = CONF.txtMain, BackgroundTransparency = 0.7, BorderSizePixel = 0,
 			}, barHost)
+			new("UIGradient", {
+				Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(140, 140, 140)),
+				}),
+				Rotation = 90,
+			}, bars[b])
 		end
 		stats[idx] = { def = def, val = val, bars = bars }
 	end
