@@ -936,9 +936,477 @@ function Win.makeOrb()
 	end)
 end
 
+
+----------------------------------------------------------------
+-- Expansion · 组件页
+----------------------------------------------------------------
+local function PagesComponents()
+	local page = Win.addPage("组件", 5)
+
+	-- 按钮三样式
+	local btnCard = new("Frame", { Size = UDim2.new(1, 0, 0, 120), BackgroundColor3 = CONF.card, BorderSizePixel = 0 }, page)
+	corner(btnCard, 12); hairline(btnCard); pad(btnCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "按钮", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, btnCard)
+	local bHost = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 40) }, btnCard)
+	layout(bHost, 10, Enum.FillDirection.Horizontal)
+	local b1 = makeButton(bHost, "实心", function() Notify.show("按钮", "实心按钮被点了") end, 90)
+	b1.BackgroundColor3 = CONF.txtMain; b1.TextColor3 = Color3.fromRGB(15, 15, 15)
+	local b2 = makeButton(bHost, "描边", function() Notify.show("按钮", "描边按钮被点了") end, 90)
+	b2.BackgroundTransparency = 1
+	local b3 = makeButton(bHost, "幽灵", function() Notify.show("按钮", "幽灵按钮被点了") end, 90)
+	b3.BackgroundTransparency = 1; b3.TextColor3 = CONF.txtDim
+
+	-- 滑块
+	local sliderCard = new("Frame", { Size = UDim2.new(1, 0, 0, 84), BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = 1 }, page)
+	corner(sliderCard, 12); hairline(sliderCard); pad(sliderCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "滑块", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, sliderCard)
+	local track = new("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 10), Size = UDim2.new(1, 0, 0, 6), BackgroundColor3 = Color3.fromRGB(60, 60, 60), BorderSizePixel = 0 }, sliderCard)
+	corner(track, 3)
+	local fill = new("Frame", { Size = UDim2.new(0.4, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0 }, track)
+	corner(fill, 3)
+	local knob = new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.4, 0, 0.5, 0), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = CONF.txtMain, Text = "", BorderSizePixel = 0, ZIndex = 3 }, track)
+	corner(knob, 9)
+	local sVal = new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(50, 18), BackgroundTransparency = 1, Text = "40%", TextColor3 = CONF.txtMain, Font = CONF.fontBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right }, sliderCard)
+	local sDrag = false
+	knob.InputBegan:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then sDrag = true end
+	end)
+	UserInput.InputEnded:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then sDrag = false end
+	end)
+	RunService.RenderStepped:Connect(function()
+		if sDrag then
+			local rel = math.clamp((Mouse.X - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
+			fill.Size = UDim2.new(rel, 0, 1, 0)
+			knob.Position = UDim2.new(rel, 0, 0.5, 0)
+			sVal.Text = math.floor(rel * 100) .. "%"
+		end
+	end)
+
+	-- 下拉框
+	local ddCard = new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = 2 }, page)
+	corner(ddCard, 12); hairline(ddCard); pad(ddCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "下拉框", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, ddCard)
+	local ddBtn = makeButton(ddCard, "选择主题 ▾", function() end, 160)
+	ddBtn.Position = UDim2.fromOffset(0, 26)
+	local ddList = new("Frame", { Position = UDim2.fromOffset(0, 66), Size = UDim2.new(0, 160, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.fromRGB(35, 35, 35), BorderSizePixel = 0, Visible = false, ZIndex = 5 }, ddCard)
+	corner(ddList, 10); hairline(ddList); layout(ddList, 2)
+	local ddOpen = false
+	local ddOptions = { "暗夜", "晨雾", "极光", "曜石" }
+	for i, opt in ipairs(ddOptions) do
+		local ob = new("TextButton", { Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, Text = opt, TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 13, ZIndex = 6 }, ddList)
+		ob.MouseEnter:Connect(function() ob.BackgroundColor3 = Color3.fromRGB(50, 50, 50); ob.BackgroundTransparency = 0 end)
+		ob.MouseLeave:Connect(function() ob.BackgroundTransparency = 1 end)
+		ob.MouseButton1Click:Connect(function()
+			ddBtn.Text = opt .. " ▾"
+			ddOpen = false
+			ddList.Visible = false
+			Notify.show("下拉框", "已选择 " .. opt)
+		end)
+	end
+	ddBtn.MouseButton1Click:Connect(function()
+		ddOpen = not ddOpen
+		ddList.Visible = ddOpen
+	end)
+
+	-- 输入框
+	local inCard = new("Frame", { Size = UDim2.new(1, 0, 0, 84), BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = 3 }, page)
+	corner(inCard, 12); hairline(inCard); pad(inCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "输入框", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, inCard)
+	local box = new("TextBox", { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, -100, 0, 34), BackgroundColor3 = Color3.fromRGB(40, 40, 40), Text = "", PlaceholderText = "输入点什么…", PlaceholderColor3 = CONF.txtFaint, TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13, ClearTextOnFocus = false, BorderSizePixel = 0 }, inCard)
+	corner(box, 10)
+	makeButton(inCard, "提交", function()
+		local t = box.Text
+		Notify.show("输入框", t ~= "" and ("你输入了：" .. t) or "还没输入内容")
+	end, 84).Position = UDim2.new(1, -84, 0, 28)
+
+	-- 彩色标签
+	local tagCard = new("Frame", { Size = UDim2.new(1, 0, 0, 66), BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = 4 }, page)
+	corner(tagCard, 12); hairline(tagCard); pad(tagCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "标签", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, tagCard)
+	local tagHost = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 26) }, tagCard)
+	layout(tagHost, 8, Enum.FillDirection.Horizontal)
+	local tagColors = { Color3.fromRGB(255, 99, 99), Color3.fromRGB(120, 220, 140), Color3.fromRGB(120, 170, 255), Color3.fromRGB(255, 200, 100) }
+	local tagNames = { "热门", "新品", "推荐", "置顶" }
+	for i, c in ipairs(tagColors) do
+		local tg = new("TextLabel", { Size = UDim2.fromOffset(56, 24), BackgroundColor3 = c, BackgroundTransparency = 0.75, Text = tagNames[i], TextColor3 = c, Font = CONF.font, TextSize = 12 }, tagHost)
+		corner(tg, 12)
+	end
+
+	-- 进度条
+	local pgCard = new("Frame", { Size = UDim2.new(1, 0, 0, 66), BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = 5 }, page)
+	corner(pgCard, 12); hairline(pgCard); pad(pgCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "进度条", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, pgCard)
+	local pgTrack = new("Frame", { Position = UDim2.fromOffset(0, 30), Size = UDim2.new(1, 0, 0, 8), BackgroundColor3 = Color3.fromRGB(60, 60, 60), BorderSizePixel = 0 }, pgCard)
+	corner(pgTrack, 4)
+	local pgFill = new("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0 }, pgTrack)
+	corner(pgFill, 4)
+	local pgVal = 0
+	task.spawn(function()
+		while pgCard.Parent do
+			pgVal = (pgVal + 2) % 105
+			pgFill.Size = UDim2.new(math.min(pgVal, 100) / 100, 0, 1, 0)
+			task.wait(0.1)
+		end
+	end)
+
+	-- 徽章 + 头像框
+	local avCard = new("Frame", { Size = UDim2.new(1, 0, 0, 76), BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = 6 }, page)
+	corner(avCard, 12); hairline(avCard); pad(avCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "头像与徽章", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, avCard)
+	local av = new("ImageLabel", { Position = UDim2.fromOffset(0, 24), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Color3.fromRGB(50, 50, 50), Image = LP:WaitForChild("UserAvatarBust", 3) and "" or "" }, avCard)
+	corner(av, 20)
+	local ring = new("UIStroke", { Color = Color3.fromRGB(255, 200, 100), Thickness = 2 }, av)
+	local badge = new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, -4), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = Color3.fromRGB(255, 80, 80), Text = "3", TextColor3 = Color3.fromRGB(255, 255, 255), Font = CONF.fontBold, TextSize = 11, ZIndex = 4 }, av)
+	corner(badge, 9)
+	new("TextLabel", { Position = UDim2.fromOffset(52, 26), Size = UDim2.new(1, -52, 0, 20), BackgroundTransparency = 1, Text = LP.Name, TextColor3 = CONF.txtMain, Font = CONF.fontBold, TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left }, avCard)
+	new("TextLabel", { Position = UDim2.fromOffset(52, 46), Size = UDim2.new(1, -52, 0, 16), BackgroundTransparency = 1, Text = "在线", TextColor3 = Color3.fromRGB(120, 220, 140), Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, avCard)
+
+	-- 折叠列表
+	local clCard = new("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = 7 }, page)
+	corner(clCard, 12); hairline(clCard); pad(clCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "折叠列表", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, clCard)
+	local clSections = {
+		{ t = "基础操作", d = "拖动标题栏移动窗口，双击最小化。" },
+		{ t = "快捷键", d = "右 Shift 呼出/隐藏界面。" },
+		{ t = "常见问题", d = "加载不出来时换备用线路重试。" },
+	}
+	for i, sec in ipairs(clSections) do
+		local head = new("TextButton", { Position = UDim2.fromOffset(0, 26 + (i - 1) * 40), Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, Text = sec.t .. "  ▸", TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = i }, clCard)
+		local body = new("TextLabel", { Position = UDim2.fromOffset(12, 26 + (i - 1) * 40 + 34), Size = UDim2.new(1, -12, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = sec.d, TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, Visible = false }, clCard)
+		local open = false
+		head.MouseButton1Click:Connect(function()
+			open = not open
+			head.Text = sec.t .. (open and "  ▾" or "  ▸")
+			body.Visible = open
+			clCard.Size = UDim2.new(1, 0, 0, 0)
+		end)
+	end
+
+	-- 时间线
+	local tlCard = new("Frame", { Size = UDim2.new(1, 0, 0, 130), BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = 8 }, page)
+	corner(tlCard, 12); hairline(tlCard); pad(tlCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "时间线", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, tlCard)
+	local tlSteps = { { "v42", "自研版发布" }, { "v43", "组件扩充" }, { "v44", "动效升级" } }
+	local line = new("Frame", { Position = UDim2.fromOffset(6, 34), Size = UDim2.new(0, 2, 0, 80), BackgroundColor3 = Color3.fromRGB(70, 70, 70), BorderSizePixel = 0 }, tlCard)
+	for i, st in ipairs(tlSteps) do
+		local dot = new("Frame", { Position = UDim2.fromOffset(3, 32 + (i - 1) * 34), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = i <= 2 and CONF.txtMain or Color3.fromRGB(70, 70, 70), BorderSizePixel = 0 }, tlCard)
+		corner(dot, 4)
+		new("TextLabel", { Position = UDim2.fromOffset(20, 26 + (i - 1) * 34), Size = UDim2.new(1, -20, 0, 20), BackgroundTransparency = 1, Text = st[1] .. " · " .. st[2], TextColor3 = i <= 2 and CONF.txtMain or CONF.txtFaint, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, tlCard)
+	end
+end
+
+----------------------------------------------------------------
+-- Expansion · 动效页
+----------------------------------------------------------------
+local function PagesMotion()
+	local page = Win.addPage("动效", 6)
+
+	-- 数字滚动
+	local numCard = new("Frame", { Size = UDim2.new(1, 0, 0, 76), BackgroundColor3 = CONF.card, BorderSizePixel = 0 }, page)
+	corner(numCard, 12); hairline(numCard); pad(numCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "数字滚动", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, numCard)
+	local numLabel = new("TextLabel", { Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, -100, 0, 30), BackgroundTransparency = 1, Text = "0", TextColor3 = CONF.txtMain, Font = CONF.fontBold, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left }, numCard)
+	local numTarget = 0
+	makeButton(numCard, "随机", function()
+		numTarget = math.random(100, 99999)
+		task.spawn(function()
+			local shown = tonumber(numLabel.Text) or 0
+			for step = 1, 20 do
+				shown = shown + (numTarget - shown) * 0.25
+				numLabel.Text = tostring(math.floor(shown + 0.5))
+				task.wait(0.03)
+			end
+			numLabel.Text = tostring(numTarget)
+		end)
+	end, 80).Position = UDim2.new(1, -94, 0, 24)
+
+	-- 骨架屏
+	local skCard = new("Frame", { Size = UDim2.new(1, 0, 0, 100), BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = 1 }, page)
+	corner(skCard, 12); hairline(skCard); pad(skCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "骨架屏", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, skCard)
+	local skBars = {}
+	for i = 1, 3 do
+		local bar = new("Frame", { Position = UDim2.fromOffset(0, 26 + (i - 1) * 22), Size = UDim2.new(1 - i * 0.15, 0, 0, 12), BackgroundColor3 = Color3.fromRGB(55, 55, 55), BorderSizePixel = 0 }, skCard)
+		corner(bar, 6)
+		skBars[i] = bar
+	end
+	task.spawn(function()
+		while skCard.Parent do
+			for _, bar in ipairs(skBars) do
+				if bar.Parent then
+					tween(bar, 0.8, CONF.easeIn, Enum.EasingDirection.InOut, { BackgroundTransparency = 0.4 })
+					tween(bar, 0.8, CONF.easeOut, Enum.EasingDirection.InOut, { BackgroundTransparency = 0 })
+				end
+			end
+			task.wait(1.6)
+		end
+	end)
+
+	-- 抖动反馈
+	local shCard = new("Frame", { Size = UDim2.new(1, 0, 0, 76), BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = 2 }, page)
+	corner(shCard, 12); hairline(shCard); pad(shCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "抖动反馈", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, shCard)
+	makeButton(shCard, "抖一下", function()
+		local orig = shCard.Position
+		for i = 1, 4 do
+			tween(shCard, 0.04, Enum.EasingStyle.Linear, Enum.EasingDirection.In, { Position = UDim2.new(orig.X.Scale, orig.X.Offset + (i % 2 == 0 and 6 or -6), orig.Y.Scale, orig.Y.Offset) })
+			task.wait(0.04)
+		end
+		tween(shCard, 0.08, CONF.easeOut, CONF.dirOut, { Position = orig })
+	end, 80).Position = UDim2.new(1, -94, 0, 24)
+
+	-- 逐条入场
+	local stCard = new("Frame", { Size = UDim2.new(1, 0, 0, 120), BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = 3 }, page)
+	corner(stCard, 12); hairline(stCard); pad(stCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "逐条入场", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, stCard)
+	local stItems = {}
+	for i = 1, 3 do
+		local it = new("TextLabel", { Position = UDim2.fromOffset(0, 26 + (i - 1) * 26), Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, Text = "条目 " .. i, TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left }, stCard)
+		stItems[i] = it
+	end
+	makeButton(stCard, "重播", function()
+		for i, it in ipairs(stItems) do
+			it.TextTransparency = 1
+			task.delay(i * 0.12, function()
+				if it.Parent then tween(it, 0.3, CONF.easeOut, CONF.dirOut, { TextTransparency = 0 }) end
+			end)
+		end
+	end, 80).Position = UDim2.new(1, -94, 0, 24)
+end
+
+----------------------------------------------------------------
+-- Expansion · 弹窗页
+----------------------------------------------------------------
+local function PagesDialogs()
+	local page = Win.addPage("弹窗", 7)
+
+	local function centerDialog(title, body, onOk)
+		local dim = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = 1, ZIndex = 90 }, rootGui)
+		tween(dim, 0.2, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = 0.5 })
+		local dlg = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(300, 140), BackgroundColor3 = Color3.fromRGB(28, 28, 28), BorderSizePixel = 0, ZIndex = 91 }, dim)
+		corner(dlg, 14); hairline(dlg); pad(dlg, 18, 14, 18, 14)
+		new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), Text = title, TextColor3 = CONF.txtMain, Font = CONF.fontBold, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 92 }, dlg)
+		new("TextLabel", { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 50), BackgroundTransparency = 1, Text = body, TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 13, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 92 }, dlg)
+		local okBtn = makeButton(dlg, "确定", function()
+			tween(dim, 0.15, CONF.easeIn, CONF.dirIn, { BackgroundTransparency = 1 })
+			task.delay(0.16, function() dim:Destroy() end)
+			if onOk then onOk() end
+		end, 90)
+		okBtn.AnchorPoint = Vector2.new(1, 1)
+		okBtn.Position = UDim2.new(1, 0, 1, 0)
+		okBtn.ZIndex = 92
+	end
+
+	local d1 = makeRow(page, 1, "警告弹窗", "红色警示样式")
+	local d2 = makeRow(page, 2, "确认弹窗", "普通确认样式")
+	local d3 = makeRow(page, 3, "横幅提示", "顶部滑入横幅")
+	local d4 = makeRow(page, 4, "底部提示条", "底部短暂提示")
+
+	d1.MouseButton1Click:Connect(function()
+		centerDialog("⚠ 警告", "这是一条警告信息，请确认你的操作。", function()
+			Notify.show("警告", "已知晓")
+		end)
+	end)
+	d2.MouseButton1Click:Connect(function()
+		centerDialog("确认操作", "确定要执行这个操作吗？此操作不可撤销。", function()
+			Notify.show("确认", "操作已执行")
+		end)
+	end)
+	d3.MouseButton1Click:Connect(function()
+		local banner = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -50), Size = UDim2.new(0, 400, 0, 44), BackgroundColor3 = Color3.fromRGB(35, 35, 35), BorderSizePixel = 0, ZIndex = 80 }, rootGui)
+		corner(banner, 10); hairline(banner)
+		new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, -20, 1, 0), Position = UDim2.fromOffset(10, 0), Text = "这是一条横幅提示", TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13, ZIndex = 81 }, banner)
+		tween(banner, 0.35, CONF.easeBack, CONF.dirOut, { Position = UDim2.new(0.5, 0, 0, 12) })
+		task.delay(2.5, function()
+			tween(banner, 0.25, CONF.easeIn, CONF.dirIn, { Position = UDim2.new(0.5, 0, 0, -50) })
+			task.delay(0.3, function() banner:Destroy() end)
+		end)
+	end)
+	d4.MouseButton1Click:Connect(function()
+		local toast = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 60), Size = UDim2.fromOffset(240, 36), BackgroundColor3 = Color3.fromRGB(35, 35, 35), Text = "底部提示条", TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13, BorderSizePixel = 0, ZIndex = 80 }, rootGui)
+		corner(toast, 18)
+		tween(toast, 0.3, CONF.easeBack, CONF.dirOut, { Position = UDim2.new(0.5, 0, 1, -20) })
+		task.delay(2, function()
+			tween(toast, 0.25, CONF.easeIn, CONF.dirIn, { Position = UDim2.new(0.5, 0, 1, 60) })
+			task.delay(0.3, function() toast:Destroy() end)
+		end)
+	end)
+end
+
+----------------------------------------------------------------
+-- Expansion · 图表页
+----------------------------------------------------------------
+local function PagesCharts()
+	local page = Win.addPage("图表", 8)
+
+	-- 折线图
+	local lineCard = new("Frame", { Size = UDim2.new(1, 0, 0, 150), BackgroundColor3 = CONF.card, BorderSizePixel = 0 }, page)
+	corner(lineCard, 12); hairline(lineCard); pad(lineCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "折线图 · 近 12 小时活跃", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, lineCard)
+	local plot = new("Frame", { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 100), BackgroundTransparency = 1, ClipsDescendants = true }, lineCard)
+	local data = {}
+	for i = 1, 12 do data[i] = math.random(20, 100) end
+	local function redraw()
+		for _, c in ipairs(plot:GetChildren()) do c:Destroy() end
+		local maxV = 1
+		for _, v in ipairs(data) do if v > maxV then maxV = v end end
+		local pts = {}
+		for i, v in ipairs(data) do
+			local x = (i - 0.5) / 12
+			local y = 1 - v / maxV
+			pts[i] = Vector2.new(x, y)
+			local dot = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(x, 0, y, 0), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, plot)
+			corner(dot, 3)
+		end
+		for i = 1, 11 do
+			local a, b = pts[i], pts[i + 1]
+			local mid = (a + b) / 2
+			local len = ((b - a) * Vector2.new(plot.AbsoluteSize.X, plot.AbsoluteSize.Y)).Magnitude
+			local ang = math.deg(math.atan2((b.Y - a.Y) * plot.AbsoluteSize.Y, (b.X - a.X) * plot.AbsoluteSize.X))
+			local seg = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(mid.X, 0, mid.Y, 0), Size = UDim2.new(0, len, 0, 2), Rotation = ang, BackgroundColor3 = CONF.txtMain, BackgroundTransparency = 0.4, BorderSizePixel = 0, ZIndex = 2 }, plot)
+		end
+	end
+	redraw()
+	makeButton(lineCard, "换数据", function()
+		for i = 1, 12 do data[i] = math.random(20, 100) end
+		redraw()
+	end, 80).Position = UDim2.new(1, -94, 0, 0)
+
+	-- 柱状图
+	local barCard = new("Frame", { Size = UDim2.new(1, 0, 0, 140), BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = 1 }, page)
+	corner(barCard, 12); hairline(barCard); pad(barCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "柱状图 · 每周使用", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, barCard)
+	local barHost = new("Frame", { Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 90), BackgroundTransparency = 1 }, barCard)
+	local days = { "一", "二", "三", "四", "五", "六", "日" }
+	for i, d in ipairs(days) do
+		local h = math.random(0.2, 1)
+		local col = new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new((i - 1) / 7, 4, 1, 0), Size = UDim2.new(1/7, -8, h, 0), BackgroundColor3 = CONF.txtMain, BackgroundTransparency = i > 5 and 0.2 or 0.45, BorderSizePixel = 0 }, barHost)
+		corner(col, 3)
+		new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new((i - 0.5) / 7, 0, 1, 4), Size = UDim2.fromOffset(20, 14), BackgroundTransparency = 1, Text = d, TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 11 }, barHost)
+	end
+
+	-- 键值列表
+	local kvCard = new("Frame", { Size = UDim2.new(1, 0, 0, 110), BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = 2 }, page)
+	corner(kvCard, 12); hairline(kvCard); pad(kvCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "键值列表", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, kvCard)
+	local kvs = { { "版本", "v43" }, { "架构", "自研" }, { "组件数", "40+" } }
+	for i, kv in ipairs(kvs) do
+		new("TextLabel", { Position = UDim2.fromOffset(0, 26 + (i - 1) * 24), Size = UDim2.new(0.5, 0, 0, 20), BackgroundTransparency = 1, Text = kv[1], TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left }, kvCard)
+		new("TextLabel", { Position = UDim2.new(0.5, 0, 0, 26 + (i - 1) * 24), Size = UDim2.new(0.5, 0, 0, 20), BackgroundTransparency = 1, Text = kv[2], TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right }, kvCard)
+	end
+end
+
+----------------------------------------------------------------
+-- Expansion · 社交页
+----------------------------------------------------------------
+local function PagesSocial()
+	local page = Win.addPage("社交", 9)
+
+	-- 好友列表
+	local frCard = new("Frame", { Size = UDim2.new(1, 0, 0, 150), BackgroundColor3 = CONF.card, BorderSizePixel = 0 }, page)
+	corner(frCard, 12); hairline(frCard); pad(frCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "好友", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, frCard)
+	local frNames = { "夜行者", "星尘", "疾风" }
+	local frStatus = { { "在线", Color3.fromRGB(120, 220, 140) }, { "游戏中", Color3.fromRGB(120, 170, 255) }, { "离线", CONF.txtFaint } }
+	for i, nm in ipairs(frNames) do
+		local row = new("Frame", { Position = UDim2.fromOffset(0, 26 + (i - 1) * 40), Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 1 }, frCard)
+		local dot = new("Frame", { Position = UDim2.fromOffset(0, 14), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = frStatus[i][2], BorderSizePixel = 0 }, row)
+		corner(dot, 4)
+		new("TextLabel", { Position = UDim2.fromOffset(18, 0), Size = UDim2.new(1, -100, 1, 0), BackgroundTransparency = 1, Text = nm, TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left }, row)
+		new("TextLabel", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(70, 20), BackgroundTransparency = 1, Text = frStatus[i][1], TextColor3 = frStatus[i][2], Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right }, row)
+	end
+
+	-- 聊天
+	local chatCard = new("Frame", { Size = UDim2.new(1, 0, 0, 170), BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = 1 }, page)
+	corner(chatCard, 12); hairline(chatCard); pad(chatCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "聊天", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, chatCard)
+	local msgHost = new("ScrollingFrame", { Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 100), BackgroundTransparency = 1, CanvasSize = UDim2.new(), ScrollBarThickness = 2, BorderSizePixel = 0 }, chatCard)
+	layout(msgHost, 6)
+	local msgBox = new("TextBox", { Position = UDim2.fromOffset(0, 130), Size = UDim2.new(1, -80, 0, 30), BackgroundColor3 = Color3.fromRGB(40, 40, 40), Text = "", PlaceholderText = "说点什么…", PlaceholderColor3 = CONF.txtFaint, TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13, ClearTextOnFocus = false, BorderSizePixel = 0 }, chatCard)
+	corner(msgBox, 10)
+	makeButton(chatCard, "发送", function()
+		local t = msgBox.Text
+		if t == "" then return end
+		msgBox.Text = ""
+		local bubble = new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0.85, 0, 0, 28), BackgroundColor3 = Color3.fromRGB(50, 50, 50), Text = t, TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 12, TextWrapped = true, BorderSizePixel = 0 }, msgHost)
+		corner(bubble, 12); pad(bubble, 10, 6, 10, 6)
+		task.delay(0.8, function()
+			local reply = new("TextLabel", { AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 0, 0, 0), Size = UDim2.new(0.85, 0, 0, 28), BackgroundColor3 = Color3.fromRGB(38, 38, 38), Text = "收到收到！", TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 12, TextWrapped = true, BorderSizePixel = 0 }, msgHost)
+			corner(reply, 12); pad(reply, 10, 6, 10, 6)
+		end)
+	end, 70).Position = UDim2.new(1, -70, 0, 130)
+
+	-- 排行榜
+	local lbCard = new("Frame", { Size = UDim2.new(1, 0, 0, 150), BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = 2 }, page)
+	corner(lbCard, 12); hairline(lbCard); pad(lbCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "排行榜", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, lbCard)
+	local lbData = { { "夜行者", 9821 }, { "星尘", 8730 }, { "疾风", 7654 }, { LP.Name, 6420 } }
+	for i, e in ipairs(lbData) do
+		local isMe = e[1] == LP.Name
+		new("TextLabel", { Position = UDim2.fromOffset(0, 26 + (i - 1) * 30), Size = UDim2.fromOffset(24, 24), BackgroundTransparency = 1, Text = "#" .. i, TextColor3 = i <= 3 and Color3.fromRGB(255, 200, 100) or CONF.txtFaint, Font = CONF.fontBold, TextSize = 13 }, lbCard)
+		new("TextLabel", { Position = UDim2.fromOffset(34, 26 + (i - 1) * 30), Size = UDim2.new(1, -90, 0, 24), BackgroundTransparency = 1, Text = e[1] .. (isMe and "（我）" or ""), TextColor3 = isMe and CONF.txtMain or CONF.txtDim, Font = isMe and CONF.fontBold or CONF.font, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left }, lbCard)
+		new("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 26 + (i - 1) * 30), Size = UDim2.fromOffset(80, 24), BackgroundTransparency = 1, Text = tostring(e[2]), TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right }, lbCard)
+	end
+end
+
+----------------------------------------------------------------
+-- Expansion · 系统页
+----------------------------------------------------------------
+local function PagesSystem()
+	local page = Win.addPage("系统", 10)
+
+	-- 使用统计
+	local usCard = new("Frame", { Size = UDim2.new(1, 0, 0, 96), BackgroundColor3 = CONF.card, BorderSizePixel = 0 }, page)
+	corner(usCard, 12); hairline(usCard); pad(usCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "使用统计", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, usCard)
+	new("TextLabel", { Position = UDim2.fromOffset(0, 26), Size = UDim2.new(0.5, 0, 0, 24), BackgroundTransparency = 1, Text = "本次会话", TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, usCard)
+	new("TextLabel", { Position = UDim2.new(0.5, 0, 0, 26), Size = UDim2.new(0.5, 0, 0, 24), BackgroundTransparency = 1, Text = "0 分钟", TextColor3 = CONF.txtMain, Font = CONF.fontBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right }, usCard)
+	new("TextLabel", { Position = UDim2.fromOffset(0, 54), Size = UDim2.new(0.5, 0, 0, 24), BackgroundTransparency = 1, Text = "页面切换", TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, usCard)
+	new("TextLabel", { Position = UDim2.new(0.5, 0, 0, 54), Size = UDim2.new(0.5, 0, 0, 24), BackgroundTransparency = 1, Text = "1 次", TextColor3 = CONF.txtMain, Font = CONF.fontBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right }, usCard)
+
+	-- 操作日志
+	local logCard = new("Frame", { Size = UDim2.new(1, 0, 0, 120), BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = 1 }, page)
+	corner(logCard, 12); hairline(logCard); pad(logCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "操作日志", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, logCard)
+	local logHost = new("TextLabel", { Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 76), BackgroundTransparency = 1, Text = "[启动] 界面库加载完成\n[主题] 默认灰阶", TextColor3 = CONF.txtFaint, Font = Enum.Font.Code, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, logCard)
+
+	-- 快捷指令
+	local qcCard = new("Frame", { Size = UDim2.new(1, 0, 0, 76), BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = 2 }, page)
+	corner(qcCard, 12); hairline(qcCard); pad(qcCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "快捷指令", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, qcCard)
+	makeButton(qcCard, "夜间模式", function()
+		Theme.apply(1)
+		Notify.show("快捷指令", "已切换夜间模式")
+	end, 90).Position = UDim2.fromOffset(0, 28)
+	makeButton(qcCard, "日间模式", function()
+		Theme.apply(12)
+		Notify.show("快捷指令", "已切换日间模式")
+	end, 90).Position = UDim2.fromOffset(100, 28)
+
+	-- 恢复默认 + 备份
+	local rsCard = new("Frame", { Size = UDim2.new(1, 0, 0, 76), BackgroundColor3 = CONF.card, BorderSizePixel = 0, LayoutOrder = 3 }, page)
+	corner(rsCard, 12); hairline(rsCard); pad(rsCard, 14, 10, 14, 10)
+	new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "维护", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, rsCard)
+	makeButton(rsCard, "恢复默认", function()
+		Theme.apply(1)
+		Notify.show("维护", "已恢复默认设置")
+	end, 90).Position = UDim2.fromOffset(0, 28)
+	makeButton(rsCard, "备份配置", function()
+		Notify.show("维护", "配置已备份")
+	end, 90).Position = UDim2.fromOffset(100, 28)
+end
+
 ----------------------------------------------------------------
 -- 启动
 ----------------------------------------------------------------
+PagesComponents()
+PagesMotion()
+PagesDialogs()
+PagesCharts()
+PagesSocial()
+PagesSystem()
+
 Win.build()
 PagesHome()
 PagesTools()
