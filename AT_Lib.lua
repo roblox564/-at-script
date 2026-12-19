@@ -83,6 +83,13 @@ local ACCENTS = {
 	Polar = Color3.fromRGB(220, 240, 255), -- 极地白
 	Lava = Color3.fromRGB(255,  70,  30), -- 熔岩橙红
 	Mono = Color3.fromRGB(200, 205, 200), -- 墨黑单色
+	SeptusRed = Color3.fromRGB(225,  29,  52), -- Septus 红
+	SeptusBlue = Color3.fromRGB( 45, 125, 245), -- Septus 蓝
+	SeptusPurple = Color3.fromRGB(155, 100, 245), -- Septus 紫
+	SeptusGreen = Color3.fromRGB( 46, 213, 115), -- Septus 绿
+	SeptusYellow = Color3.fromRGB(255, 205,  50), -- Septus 黄
+	SeptusCyan = Color3.fromRGB(  0, 225, 225), -- Septus 青
+	SeptusPink = Color3.fromRGB(255, 130, 200), -- Septus 粉
 
 	Violet = Color3.fromRGB(155,  89, 255), -- Violet 磷光
 	Lime = Color3.fromRGB(140, 255,  60), -- Lime 磷光
@@ -112,34 +119,34 @@ local ACCENTS = {
 }
 
 local Theme = {
-	-- 深色基底（带一点磷光余晖的近黑）
-	Background = Color3.fromRGB(  7,  11,   8),
-	Panel      = Color3.fromRGB( 12,  18,  13),
-	Card       = Color3.fromRGB( 16,  24,  17),
-	Text       = Color3.fromRGB(190, 255, 210),
-	SubText    = Color3.fromRGB(105, 150, 115),
-	Line       = Color3.fromRGB( 40,  70,  45),
+	-- Septus 风格：近黑平面深色 + 灰阶文字
+	Background = Color3.fromRGB( 18,  18,  18),
+	Panel      = Color3.fromRGB( 22,  22,  22),
+	Card       = Color3.fromRGB( 15,  15,  15),
+	Text       = Color3.fromRGB(245, 245, 245),
+	SubText    = Color3.fromRGB(145, 145, 145),
+	Line       = Color3.fromRGB( 38,  38,  38),
 
-	-- 当前磷光色（Accent 切换时整体更新）
-	Accent     = ACCENTS.Green,
-	AccentName = "Green",
+	-- 当前强调色（Accent 切换时整体更新）
+	Accent     = ACCENTS.SeptusRed,
+	AccentName = "SeptusRed",
 
 	-- 固定语义色
-	RecDot     = Color3.fromRGB(255,  48,  48), -- REC 红点恒红
+	RecDot     = Color3.fromRGB(255,  48,  48),
 	Warn       = Color3.fromRGB(255, 176,   0),
 
-	Font      = Enum.Font.Code,        -- 等宽：终端味
-	FontBold  = Enum.Font.GothamBold,  -- 标题用粗体
+	Font      = Enum.Font.GothamMedium,
+	FontBold  = Enum.Font.GothamBold,
 	ClickSound = "rbxassetid://9120091126",
 
-	-- CRT 效果开关（设置面板里可实时切换）
+	-- CRT 效果默认全关（干净平面风，设置面板可随时打开）
 	Effects = {
-		Scanlines = true,
-		Noise     = true,
-		Vignette  = true,
-		RecBlink  = true,
-		Clock     = true,
-		Glitch    = true,
+		Scanlines = false,
+		Noise     = false,
+		Vignette  = false,
+		RecBlink  = false,
+		Clock     = false,
+		Glitch    = false,
 	},
 }
 
@@ -193,7 +200,7 @@ local function make(className, props)
 end
 
 local function round(inst, r)
-	make("UICorner", { CornerRadius = UDim.new(0, r or 4), Parent = inst })
+	make("UICorner", { CornerRadius = UDim.new(0, r or 10), Parent = inst })
 end
 
 local function playClick()
@@ -216,15 +223,12 @@ end
 -- 磷光描边：细线 + 低透明度，跟随主题色
 local function glowStroke(parent, thickness, transparency)
 	local stroke = make("UIStroke", {
-		Thickness = thickness or 1,
-		Transparency = transparency or 0.55,
+		Thickness = math.min(thickness or 1, 1),
+		Transparency = math.clamp((transparency or 0.55) + 0.25, 0, 1),
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Color = Theme.Accent,
+		Color = Theme.Line,
 		Parent = parent,
 	})
-	watchAccent(function(c)
-		stroke.Color = c
-	end)
 	return stroke
 end
 
