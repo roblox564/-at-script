@@ -609,7 +609,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v57", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00054", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -619,7 +619,7 @@ local function PagesHome()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	local checkBtn = makeButton(verCard, "检查更新", function()
-		Notify.show("AT Hub", "当前已是最新版本 v57")
+		Notify.show("AT Hub", "当前已是最新版本 v1.00054")
 		-- 脉冲一圈
 		task.spawn(function()
 			for _ = 1, 2 do
@@ -1398,12 +1398,22 @@ end
 ----------------------------------------------------------------
 -- 启动
 ----------------------------------------------------------------
+local function safeBuild(tag, fn)
+	local ok, err = pcall(fn)
+	if not ok then
+		pcall(function()
+			Notify.show(tag .. " 出错", tostring(err))
+		end)
+		warn("[AT Hub] " .. tag .. " error: " .. tostring(err))
+	end
+end
+
 PagesMarket()
 
 Win.build()
-PagesHome()
-PagesPlayer()
-PagesSettings()
+safeBuild("主页", PagesHome)
+safeBuild("玩家页", PagesPlayer)
+safeBuild("设置页", PagesSettings)
 Win.finishSidebar()
 
-Notify.show("AT Hub", "v57 精简版加载完成")
+Notify.show("AT Hub", "v1.00054 加载完成")
