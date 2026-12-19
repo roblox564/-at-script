@@ -12128,27 +12128,36 @@ make("TextLabel", {
 
 local panelPages = {}
 local panelMenuBtns = {}
+local segBar, segSwitch -- 前置声明：分段标签条与切换函数
+local segIndex = 1
+-- Septus TabMarker：白色低透明 + 圆角 7
 local panelHighlight = make("Frame", {
 	Size = UDim2.new(1, -16, 0, 36),
 	Position = UDim2.new(0, 8, 0, 64),
-	BackgroundColor3 = Theme.Accent,
-	BackgroundTransparency = 0.88,
+	BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+	BackgroundTransparency = 0.92,
 	BorderSizePixel = 0,
 	Parent = panelSide,
 })
-round(panelHighlight, 4)
+round(panelHighlight, 7)
 
 local function panelMoveTo(i)
 	local btn = panelMenuBtns[i]
 	if btn then
 		local y = btn.AbsolutePosition.Y - panelSide.AbsolutePosition.Y
-		spring(panelHighlight, { Position = UDim2.new(0, 8, 0, math.max(y, 58)) })
+		TweenService:Create(panelHighlight, TweenInfo.new(0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.new(0, 8, 0, math.max(y, 58)) }):Play()
 	end
 	for idx, b in ipairs(panelMenuBtns) do
-		b.TextColor3 = (idx == i) and Theme.Accent or Theme.Text
+		b.TextColor3 = (idx == i) and Theme.Text or Theme.SubText
 	end
 	for idx, p in ipairs(panelPages) do
 		p.Visible = (idx == i)
+	end
+	if segBar then
+		segBar.Visible = (i == 2)
+		if i == 2 then
+			segSwitch(segIndex, true)
+		end
 	end
 end
 
@@ -12183,10 +12192,125 @@ for i, def in ipairs(menuDefs) do
 	end)
 end
 
-local function panelPage()
+-- ── Septus 分段标签条（BuildAppearanceTabs 同款：滑块 Quint 滑动 + 子页滑入渐显） ──
+do
+local SEG_NAMES = { "界面", "特效", "主题" }
+local segBtns = {}
+local panelSubPages = {}
+
+segBar = make("Frame", {
+	Position = UDim2.new(0, 148, 0, 8),
+	Size = UDim2.new(1, -156, 0, 34),
+	BackgroundColor3 = Theme.Card,
+	BackgroundTransparency = 0.2,
+	BorderSizePixel = 0,
+	Visible = false,
+	ZIndex = 20,
+	Parent = panel,
+})
+round(segBar, 9)
+glowStroke(segBar, 1, 0.7)
+
+local segTrack = make("Frame", {
+	Size = UDim2.new(1, -6, 1, -6),
+	Position = UDim2.fromOffset(3, 3),
+	BackgroundTransparency = 1,
+	Parent = segBar,
+})
+local segThumb = make("Frame", {
+	Size = UDim2.fromScale(1 / #SEG_NAMES, 1),
+	BackgroundColor3 = Theme.Panel,
+	BackgroundTransparency = 0.1,
+	BorderSizePixel = 0,
+	ZIndex = 21,
+	Parent = segTrack,
+})
+round(segThumb, 7)
+
+for si, name in ipairs(SEG_NAMES) do
+	local sb = make("TextButton", {
+		Size = UDim2.fromScale(1 / #SEG_NAMES, 1),
+		Position = UDim2.fromScale((si - 1) / #SEG_NAMES, 0),
+		BackgroundTransparency = 1,
+		Text = name,
+		TextSize = 12,
+		Font = Theme.FontBold,
+		TextColor3 = (si == 1) and Theme.Text or Theme.SubText,
+		AutoButtonColor = false,
+		ZIndex = 22,
+		Parent = segTrack,
+	})
+	segBtns[si] = sb
+	sb.MouseEnter:Connect(function()
+		if segIndex ~= si then
+			spring(sb, { TextColor3 = Theme.Text })
+		end
+	end)
+	sb.MouseLeave:Connect(function()
+		if segIndex ~= si then
+			spring(sb, { TextColor3 = Theme.SubText })
+		end
+	end)
+	sb.MouseButton1Down:Connect(function()
+		playClick()
+		segSwitch(si, true)
+	end)
+end
+
+-- 子页瀑布渐显（同主窗口 Cascade）
+local function panelCascade(page)
+	local idx = 0
+	for _, row in ipairs(page:GetChildren()) do
+		if row:IsA("GuiObject") and idx < 14 then
+			idx = idx + 1
+			local info = TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, (idx - 1) * 0.04)
+			if row:GetAttribute("cBG") == nil then
+				row:SetAttribute("cBG", row.BackgroundTransparency)
+			end
+			row.BackgroundTransparency = 1
+			TweenService:Create(row, info, { BackgroundTransparency = row:GetAttribute("cBG") }):Play()
+			for _, d in ipairs(row:GetChildren()) do
+				if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+					if d:GetAttribute("cTxt") == nil then
+						d:SetAttribute("cTxt", d.TextTransparency)
+					end
+					d.TextTransparency = 1
+					TweenService:Create(d, info, { TextTransparency = d:GetAttribute("cTxt") }):Play()
+				end
+			end
+		end
+	end
+end
+
+segSwitch = function(idx, animate)
+	if idx == segIndex and not animate then
+		return
+	end
+	local direction = (idx >= segIndex) and 1 or -1
+	segIndex = idx
+	TweenService:Create(segThumb, TweenInfo.new(0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromScale((idx - 1) / #SEG_NAMES, 0) }):Play()
+	for si, b in ipairs(segBtns) do
+		b.TextColor3 = (si == idx) and Theme.Text or Theme.SubText
+	end
+	for si, p in ipairs(panelSubPages) do
+		local show = (si == idx)
+		if show and animate and not p.Visible then
+			p.Visible = true
+			p.Position = UDim2.new(0, 140, 0, 48 + 14 * direction)
+			TweenService:Create(p, TweenInfo.new(0.36, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.new(0, 140, 0, 48) }):Play()
+			panelCascade(p)
+		else
+			p.Visible = show
+		end
+	end
+end
+end
+
+local function panelPage(topOffset)
+	topOffset = topOffset or 0
 	local page = make("ScrollingFrame", {
-		Position = UDim2.new(0, 140, 0, 0),
-		Size = UDim2.new(1, -140, 1, 0),
+		Position = UDim2.new(0, 140, 0, topOffset),
+		Size = UDim2.new(1, -140, 1, -topOffset),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Visible = false,
@@ -12205,7 +12329,10 @@ local function panelPage()
 end
 
 panelPages[1] = panelPage()
-panelPages[2] = panelPage()
+panelPages[2] = panelPage(48) -- 界面
+panelPages[3] = panelPage(48) -- 特效
+panelPages[4] = panelPage(48) -- 主题
+panelSubPages = { panelPages[2], panelPages[3], panelPages[4] }
 
 -- 面板行工具
 local function panelRow(page, order, label)
@@ -12685,59 +12812,119 @@ panelToggle(uiPage, 2, "文字渐变", true)
 panelToggle(uiPage, 3, "自定义光标", false)
 panelToggle(uiPage, 4, "紧凑侧栏", false)
 panelSlider(uiPage, 5, "界面透明度", 80)
-panelSlider(uiPage, 7, "动画速度", 30)
-panelCycler(uiPage, 8, "通知位置", { "右上", "左上", "右下", "左下" })
-panelSlider(uiPage, 9, "字体大小", 14)
-panelSlider(uiPage, 10, "界面缩放", 100)
+panelSlider(uiPage, 6, "动画速度", 30)
+panelCycler(uiPage, 7, "通知位置", { "右上", "左上", "右下", "左下" })
+panelSlider(uiPage, 8, "字体大小", 14)
+panelSlider(uiPage, 9, "界面缩放", 100)
 
--- ── CRT 效果开关（真实生效：实时开关扫描线/噪点/暗角/REC/时钟/跳帧） ──
-panelToggle(uiPage, 6, "背景模糊", true, function(on)
+-- ── 特效子页：CRT 效果开关（真实生效：实时开关扫描线/噪点/暗角/REC/时钟/跳帧） ──
+do
+local fxPage = panelPages[3]
+panelToggle(fxPage, 1, "背景模糊", true, function(on)
 	Window:Notify({ Title = "CRT", Content = "背景模糊（演示）", Duration = 1.5 })
 end)
-panelToggle(uiPage, 11, "扫描线", Theme.Effects.Scanlines, function(on)
+panelToggle(fxPage, 2, "扫描线", Theme.Effects.Scanlines, function(on)
 	setEffectAll("Scanlines", on)
 end)
-panelToggle(uiPage, 12, "噪点雪花", Theme.Effects.Noise, function(on)
+panelToggle(fxPage, 3, "噪点雪花", Theme.Effects.Noise, function(on)
 	setEffectAll("Noise", on)
 end)
-panelToggle(uiPage, 13, "暗角", Theme.Effects.Vignette, function(on)
+panelToggle(fxPage, 4, "暗角", Theme.Effects.Vignette, function(on)
 	setEffectAll("Vignette", on)
 end)
-panelToggle(uiPage, 14, "REC 闪烁", Theme.Effects.RecBlink, function(on)
+panelToggle(fxPage, 5, "REC 闪烁", Theme.Effects.RecBlink, function(on)
 	setEffectAll("RecBlink", on)
 end)
-panelToggle(uiPage, 15, "时钟", Theme.Effects.Clock, function(on)
+panelToggle(fxPage, 6, "时钟", Theme.Effects.Clock, function(on)
 	setEffectAll("Clock", on)
 end)
-panelToggle(uiPage, 16, "跳帧撕裂", Theme.Effects.Glitch, function(on)
+panelToggle(fxPage, 7, "跳帧撕裂", Theme.Effects.Glitch, function(on)
 	setEffectAll("Glitch", on)
 end)
 
--- ── 主题色预设：一排色块，点击真实切换磷光色 ──
-local themeRow = panelRow(uiPage, 17, "磷光主题色")
-local swatchNames = { "Green", "Amber", "Cyan", "Red" }
+-- ── 主题子页：Septus 色板网格（色条卡片，点击真实切换磷光色） ──
+local themePage = panelPages[4]
+local gridHost = make("Frame", {
+	Size = UDim2.new(1, -8, 0, 210),
+	BackgroundColor3 = Theme.Card,
+	BackgroundTransparency = 0.2,
+	BorderSizePixel = 0,
+	LayoutOrder = 1,
+	Parent = themePage,
+})
+round(gridHost, 8)
+glowStroke(gridHost, 1, 0.7)
+make("TextLabel", {
+	Position = UDim2.new(0, 12, 0, 8),
+	Size = UDim2.new(1, -24, 0, 16),
+	BackgroundTransparency = 1,
+	Text = "磷光主题色",
+	TextSize = 13,
+	Font = Theme.FontBold,
+	TextColor3 = Theme.Text,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = gridHost,
+})
+local swatchGrid = make("Frame", {
+	Position = UDim2.new(0, 12, 0, 30),
+	Size = UDim2.new(1, -24, 1, -40),
+	BackgroundTransparency = 1,
+	Parent = gridHost,
+})
+make("UIGridLayout", {
+	CellSize = UDim2.fromOffset(64, 52),
+	CellPadding = UDim2.fromOffset(8, 8),
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	HorizontalAlignment = Enum.HorizontalAlignment.Left,
+	Parent = swatchGrid,
+})
+local swatchNames = { "SeptusRed", "SeptusBlue", "SeptusPurple", "SeptusGreen", "SeptusYellow", "SeptusCyan", "SeptusPink", "Amber", "Toxic", "Rose", "Ice", "Gold" }
 for si, swName in ipairs(swatchNames) do
-	local sw = make("TextButton", {
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -8 - (si - 1) * 24, 0.5, 0),
-		Size = UDim2.fromOffset(20, 20),
-		BackgroundColor3 = ACCENTS[swName],
+	local card = make("TextButton", {
+		BackgroundColor3 = Theme.Panel,
+		BackgroundTransparency = 0.1,
 		BorderSizePixel = 0,
 		Text = "",
 		AutoButtonColor = false,
-		Parent = themeRow,
+		LayoutOrder = si,
+		Parent = swatchGrid,
 	})
-	round(sw, 4)
-	make("UIStroke", { Color = Theme.Line, Thickness = 1, Transparency = 0.3, Parent = sw })
-	sw.MouseButton1Down:Connect(function()
+	round(card, 6)
+	local strip = make("Frame", {
+		Position = UDim2.new(0, 6, 0, 6),
+		Size = UDim2.new(1, -12, 0, 18),
+		BackgroundColor3 = ACCENTS[swName],
+		BorderSizePixel = 0,
+		Parent = card,
+	})
+	round(strip, 4)
+	make("TextLabel", {
+		Position = UDim2.new(0, 6, 0, 28),
+		Size = UDim2.new(1, -12, 0, 14),
+		BackgroundTransparency = 1,
+		Text = swName:gsub("Septus", ""),
+		TextSize = 10,
+		Font = Theme.Font,
+		TextColor3 = Theme.SubText,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = card,
+	})
+	card.MouseEnter:Connect(function()
+		spring(card, { BackgroundTransparency = 0 })
+	end)
+	card.MouseLeave:Connect(function()
+		spring(card, { BackgroundTransparency = 0.1 })
+	end)
+	card.MouseButton1Down:Connect(function()
 		playClick()
 		setAccent(swName)
 		Window:Notify({ Title = "磷光主题", Content = "已切换: " .. swName, Duration = 1.5 })
 	end)
 end
+end
 
 -- ── 界面风格：FNAF / FNF / SONIC.EXE 实时切换 ──
-panelCycler(uiPage, 18, "界面风格", { "FNAF", "FNF", "SONIC.EXE" }, function(name)
+panelCycler(uiPage, 10, "界面风格", { "FNAF", "FNF", "SONIC.EXE" }, function(name)
 	setStyle(name)
 	Window:Notify({ Title = "界面风格", Content = "已切换: " .. name, Duration = 1.5 })
 end)
@@ -12747,7 +12934,7 @@ local defaultOptions = {}
 for i = 1, 50 do
 	table.insert(defaultOptions, "选项" .. string.format("%02d", i))
 end
-panelMultiSelect(uiPage, 19, "多选", defaultOptions, function(sel)
+panelMultiSelect(uiPage, 11, "多选", defaultOptions, function(sel)
 	Window:Notify({ Title = "多选", Content = "已选 " .. #sel .. " 项", Duration = 1.5 })
 end)
 
