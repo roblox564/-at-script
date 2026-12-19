@@ -295,16 +295,21 @@ function Notify.show(title, body)
 	-- 最多同时 3 条，超出移除最旧
 	local kids = {}
 	for _, c in ipairs(Notify.holder:GetChildren()) do
-		if c:IsA("Frame") then table.insert(kids, c) end
+		if c:IsA("GuiObject") then table.insert(kids, c) end
 	end
 	if #kids >= 3 then kids[1]:Destroy() end
-	local card = new("Frame", {
+	local card = new("TextButton", {
 		Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = Color3.fromRGB(26, 26, 26),
 		BorderSizePixel = 0, BackgroundTransparency = 1,
+		Text = "", AutoButtonColor = false,
 	}, Notify.holder)
 	corner(card, 12)
 	hairline(card)
 	pad(card, 14, 10, 14, 10)
+	-- 点一下通知立即关掉
+	card.MouseButton1Click:Connect(function()
+		card:Destroy()
+	end)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18),
 		Text = title or "通知", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
@@ -330,14 +335,16 @@ end
 ----------------------------------------------------------------
 local Win = { pages = {}, pageOrder = {} }
 
-local rootGui, canvas, body, sideBar, pageHost, titleBar
+local rootGui, canvas, body, sideBar, pageHost, titleBar, topBar
 local island
 local minimized = false
 local pageButtons = {}
+local topButtons = {}
+local currentPage = nil
 local marker
 
 function Win.playOpen()
-	tween(canvas, 0.28, CONF.easeOut, CONF.dirOut, {
+	tween(canvas, 0.28, CONF.easeBack, CONF.dirOut, {
 		GroupTransparency = 0, Size = UDim2.fromOffset(440, 320),
 	})
 end
@@ -424,6 +431,17 @@ function Win.bindDrag()
 end
 
 function Win.build()
+	-- 重复加载保护：先清掉旧界面，避免新旧叠加导致页签错乱、功能消失
+	pcall(function()
+		local pg = LP:FindFirstChildOfClass("PlayerGui")
+		if pg then
+			for _, g in ipairs(pg:GetChildren()) do
+				if g:IsA("ScreenGui") and (g.Name == "ATHub" or g.Name == "ATHubError") then
+					g:Destroy()
+				end
+			end
+		end
+	end)
 	rootGui = new("ScreenGui", { Name = "ATHub", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 	rootGui.Parent = LP:WaitForChild("PlayerGui")
 	ENV.__AT_HUB_LIVE.gui = rootGui
@@ -520,6 +538,18 @@ function Win.build()
 		BackgroundTransparency = 1, ClipsDescendants = true,
 	}, body)
 
+	-- 顶部标签栏：横排页签（Septus 同款），设置里可切换
+	topBar = new("Frame", {
+		Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 34),
+		BackgroundTransparency = 1, Visible = false,
+	}, body)
+	pad(topBar, 10, 6, 10, 0)
+	new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		Padding = UDim.new(0, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, topBar)
+
 	Notify.init(rootGui)
 	Win.makeIsland()
 	Win.bindDrag()
@@ -562,13 +592,51 @@ function Win.addPage(name, order)
 	pageButtons[btn] = page
 	table.insert(Win.pageOrder, { btn = btn, page = page })
 	btn.MouseButton1Click:Connect(function() Win.showPage(page) end)
+	-- 顶部横排页签同步创建
+	if topBar then
+		local tbtn = new("TextButton", {
+			Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1, Text = name, TextColor3 = CONF.txtDim,
+			Font = CONF.font, TextSize = 13,
+			LayoutOrder = order or #Win.pageOrder,
+		}, topBar)
+		pad(tbtn, 8, 0, 8, 0)
+		new("Frame", {
+			Name = "ATUnder", AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -16, 0, 2),
+			BackgroundColor3 = CONF.txtMain, BackgroundTransparency = 1, BorderSizePixel = 0,
+		}, tbtn)
+		topButtons[tbtn] = page
+		tbtn.MouseButton1Click:Connect(function() Win.showPage(page) end)
+	end
 	return page
 end
 
 function Win.showPage(target)
+	local prev = currentPage
+	currentPage = target
+	-- 方向：新页签在右边就从右滑入，在左边就从左滑入
+	local dir = 1
+	if prev and prev ~= target then
+		local po, to
+		for _, e in ipairs(Win.pageOrder) do
+			if e.page == prev then po = e end
+			if e.page == target then to = e end
+		end
+		if po and to and to.btn.LayoutOrder < po.btn.LayoutOrder then dir = -1 end
+	end
 	for _, e in ipairs(Win.pageOrder) do
 		e.page.Visible = (e.page == target)
 		e.btn.TextColor3 = (e.page == target) and CONF.txtMain or CONF.txtDim
+	end
+	-- 顶部页签同步：选中白字 + 下划线亮起
+	for b, p in pairs(topButtons) do
+		local sel = (p == target)
+		tween(b, CONF.tFast, CONF.easeOut, CONF.dirOut, { TextColor3 = sel and CONF.txtMain or CONF.txtDim })
+		local under = b:FindFirstChild("ATUnder")
+		if under then
+			tween(under, CONF.tNorm, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = sel and 0 or 1 })
+		end
 	end
 	if marker then
 		for b, p in pairs(pageButtons) do
@@ -579,7 +647,7 @@ function Win.showPage(target)
 			end
 		end
 	end
-	-- 瀑布渐显 + 方向滑入
+	-- 瀑布渐显 + 方向滑入（更快更跟手）
 	local i = 0
 	for _, child in ipairs(target:GetChildren()) do
 		if child:IsA("Frame") or child:IsA("TextButton") then
@@ -587,10 +655,10 @@ function Win.showPage(target)
 			local orig = child.BackgroundTransparency
 			local origPos = child.Position
 			child.BackgroundTransparency = 1
-			child.Position = UDim2.new(origPos.X.Scale, origPos.X.Offset + 24, origPos.Y.Scale, origPos.Y.Offset)
-			task.delay(i * 0.04, function()
+			child.Position = UDim2.new(origPos.X.Scale, origPos.X.Offset + 16 * dir, origPos.Y.Scale, origPos.Y.Offset)
+			task.delay(i * 0.03, function()
 				if child.Parent then
-					tween(child, 0.25, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = orig, Position = origPos })
+					tween(child, 0.2, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = orig, Position = origPos })
 				end
 			end)
 		end
@@ -623,7 +691,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00058", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00059", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -633,7 +701,7 @@ local function PagesHome()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	local checkBtn = makeButton(verCard, "检查更新", function()
-		Notify.show("AT Hub", "当前已是最新版本 v1.00058")
+		Notify.show("AT Hub", "当前已是最新版本 v1.00059")
 		-- 脉冲一圈
 		task.spawn(function()
 			for _ = 1, 2 do
@@ -1020,6 +1088,27 @@ local function PagesSettings()
 		end
 	end)
 
+	-- 标签栏位置：侧边栏 / 顶部横排页签
+	local tabRow = makeRow(segBodies[1], 6, "顶部标签栏", "开=顶部横排页签，关=左侧边栏")
+	makeSwitch(tabRow, false, function(on)
+		pcall(function()
+			if topBar and sideBar and pageHost then
+				topBar.Visible = on
+				sideBar.Visible = not on
+				if on then
+					pageHost.Position = UDim2.new(0, 0, 0, 34)
+					pageHost.Size = UDim2.new(1, 0, 1, -34)
+				else
+					pageHost.Position = UDim2.new(0, 150, 0, 0)
+					pageHost.Size = UDim2.new(1, -150, 1, 0)
+				end
+				if currentPage then Win.showPage(currentPage) end
+			end
+		end)
+		Notify.show("设置", on and "已切换到顶部标签栏" or "已切换到侧边栏")
+	end)
+	pinRight(tabRow)
+
 	-- 主题页：12 色色板网格
 	local grid = new("Frame", {
 		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
@@ -1115,7 +1204,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00058", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00059", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -1717,6 +1806,16 @@ local function PagesPlayers()
 		end)
 	end
 	refreshList()
+
+	-- 页面可见时每 5 秒自动刷新列表
+	task.spawn(function()
+		while true do
+			task.wait(5)
+			pcall(function()
+				if page.Visible then refreshList() end
+			end)
+		end
+	end)
 end
 
 ----------------------------------------------------------------
@@ -1779,6 +1878,16 @@ local okBoot, errBoot = pcall(function()
 end)
 if not okBoot then fatalReport(errBoot) end
 
+-- 快捷键：RightShift 一键开合界面
+pcall(function()
+	UserInput.InputBegan:Connect(function(io, gp)
+		if gp then return end
+		if io.KeyCode == Enum.KeyCode.RightShift then
+			Win.setMinimized(not minimized)
+		end
+	end)
+end)
+
 -- 透明度兜底：打开动画若被中断，1.2 秒后强制显示窗口内容
 task.delay(1.2, function()
 	pcall(function()
@@ -1789,5 +1898,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00058 加载完成")
+	Notify.show("AT Hub", "v1.00059 加载完成")
 end)
