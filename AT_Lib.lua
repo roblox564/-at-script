@@ -691,7 +691,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00061", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00062", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -701,9 +701,18 @@ local function PagesHome()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	local checkBtn = makeButton(verCard, "检查更新", function()
-		Notify.show("AT Hub", "当前已是最新版本 v1.00061")
-		-- 脉冲一圈
+		Notify.show("AT Hub", "正在检查更新…")
 		task.spawn(function()
+			local ok, remote = pcall(function()
+				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
+			end)
+			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
+			if remoteVer and remoteVer ~= "v1.00062" then
+				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
+			else
+				Notify.show("AT Hub", "当前已是最新版本 v1.00062")
+			end
+			-- 脉冲一圈
 			for _ = 1, 2 do
 				tween(checkBtn, 0.2, CONF.easeOut, CONF.dirOut, { Size = UDim2.fromOffset(102, 36) })
 				task.wait(0.2)
@@ -1209,7 +1218,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00061", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00062", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -1943,5 +1952,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00061 加载完成")
+	Notify.show("AT Hub", "v1.00062 加载完成")
 end)
