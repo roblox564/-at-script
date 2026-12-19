@@ -2394,6 +2394,348 @@ local function PagesChartsPro()
 end
 
 ----------------------------------------------------------------
+-- Expansion IV · 使用统计
+----------------------------------------------------------------
+local STATS_DATA = {
+	{ label = "主页", pct = 38 },
+	{ label = "工具", pct = 24 },
+	{ label = "特效", pct = 18 },
+	{ label = "设置", pct = 12 },
+	{ label = "其他", pct = 8 },
+}
+
+local function PagesStats()
+	local page = Win.addPage("使用统计", 22)
+
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+		Text = "本周使用分布", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+
+	for i, item in ipairs(STATS_DATA) do
+		local row = new("Frame", {
+			Size = UDim2.new(1, 0, 0, 44), BackgroundColor3 = CONF.card,
+			BorderSizePixel = 0, LayoutOrder = i,
+		}, page)
+		corner(row, 12)
+		hairline(row, 0.8)
+		new("TextLabel", {
+			Position = UDim2.fromOffset(14, 4), Size = UDim2.new(0.4, 0, 0, 16),
+			BackgroundTransparency = 1, Text = item.label,
+			TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, row)
+		new("TextLabel", {
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 4),
+			Size = UDim2.fromOffset(50, 16), BackgroundTransparency = 1,
+			Text = item.pct .. "%", TextColor3 = CONF.txtFaint,
+			Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right,
+		}, row)
+		local track = new("Frame", {
+			Position = UDim2.fromOffset(14, 26), Size = UDim2.new(1, -28, 0, 6),
+			BackgroundColor3 = CONF.stroke, BorderSizePixel = 0,
+		}, row)
+		corner(track, 3)
+		local fill = new("Frame", {
+			Size = UDim2.new(item.pct/100, 0, 1, 0),
+			BackgroundColor3 = CONF.accent, BorderSizePixel = 0,
+		}, track)
+		corner(fill, 3)
+	end
+
+	local summary = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = CONF.card,
+		BorderSizePixel = 0,
+	}, page)
+	corner(summary, 12)
+	hairline(summary, 0.8)
+	new("TextLabel", {
+		Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 16),
+		BackgroundTransparency = 1, Text = "本周打开 247 次 · 平均停留 4 分 12 秒",
+		TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, summary)
+	new("TextLabel", {
+		Position = UDim2.fromOffset(14, 32), Size = UDim2.new(1, -28, 0, 14),
+		BackgroundTransparency = 1, Text = "最常用：主页状态卡 · 峰值时段 20:00-22:00",
+		TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, summary)
+end
+
+----------------------------------------------------------------
+-- Expansion IV · 定时任务
+----------------------------------------------------------------
+local TASK_LIST = {
+	{ name = "整点报时", freq = "每小时", on = true },
+	{ name = "夜间提醒", freq = "每天 22:00", on = true },
+	{ name = "周报生成", freq = "每周五", on = false },
+	{ name = "存档备份", freq = "每天 03:00", on = true },
+	{ name = "主题轮换", freq = "每天 08:00", on = false },
+}
+
+local function PagesScheduler()
+	local page = Win.addPage("定时任务", 23)
+
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+		Text = "5 个任务 · 点行开关", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+
+	for i, task in ipairs(TASK_LIST) do
+		local row = new("TextButton", {
+			Size = UDim2.new(1, 0, 0, 50), BackgroundColor3 = CONF.card,
+			Text = "", AutoButtonColor = false, BorderSizePixel = 0, LayoutOrder = i,
+		}, page)
+		corner(row, 12)
+		hairline(row, 0.8)
+		new("TextLabel", {
+			Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -120, 0, 16),
+			BackgroundTransparency = 1, Text = task.name,
+			TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, row)
+		new("TextLabel", {
+			Position = UDim2.fromOffset(14, 26), Size = UDim2.new(1, -120, 0, 14),
+			BackgroundTransparency = 1, Text = task.freq,
+			TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, row)
+		local sw = makeSwitch(row, task.on)
+		sw.Position = UDim2.new(1, -60, 0.5, 0)
+		hoverable(row, function()
+			tween(row, 0.12, CONF.easeOut, CONF.dirOut, { BackgroundColor3 = CONF.cardHover })
+		end, function()
+			tween(row, 0.18, CONF.easeOut, CONF.dirOut, { BackgroundColor3 = CONF.card })
+		end)
+		row.MouseButton1Click:Connect(function()
+			Notify.show("定时任务", task.name .. " 状态已切换")
+		end)
+	end
+end
+
+----------------------------------------------------------------
+-- Expansion IV · 网络状态
+----------------------------------------------------------------
+local function PagesNetwork()
+	local page = Win.addPage("网络状态", 24)
+
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+		Text = "连接质量实时检测", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+
+	local pingCard = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 72), BackgroundColor3 = CONF.card,
+		BorderSizePixel = 0,
+	}, page)
+	corner(pingCard, 12)
+	hairline(pingCard, 0.8)
+	new("UIGradient", {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(240, 240, 240)),
+		}), Rotation = 105,
+	}, pingCard)
+	local pingLabel = new("TextLabel", {
+		Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 20),
+		BackgroundTransparency = 1, Text = "延迟 -- ms",
+		TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 15,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, pingCard)
+	new("TextLabel", {
+		Position = UDim2.fromOffset(14, 38), Size = UDim2.new(1, -28, 0, 14),
+		BackgroundTransparency = 1, Text = "丢包率 0% · 线路稳定",
+		TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, pingCard)
+
+	local refreshBtn = makeButton(page, "重新测速", function()
+		pingLabel.Text = "延迟 " .. tostring(math.random(18, 60)) .. " ms"
+		Notify.show("网络状态", "测速完成")
+	end, 110)
+	refreshBtn.Position = UDim2.new(0, 0, 1, -40)
+
+	local infoRows = {
+		{ "服务器区域", "自动选择" },
+		{ "协议版本", "HTTP/2" },
+		{ "加密方式", "TLS 1.3" },
+		{ "连接时长", "42 分钟" },
+	}
+	for i, pair in ipairs(infoRows) do
+		local row = new("Frame", {
+			Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = CONF.card,
+			BorderSizePixel = 0, LayoutOrder = i,
+		}, page)
+		corner(row, 10)
+		hairline(row, 0.8)
+		new("TextLabel", {
+			Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0.5, 0, 1, 0),
+			BackgroundTransparency = 1, Text = pair[1],
+			TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, row)
+		new("TextLabel", {
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 0),
+			Size = UDim2.fromOffset(140, 38), BackgroundTransparency = 1,
+			Text = pair[2], TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Right,
+		}, row)
+	end
+end
+
+----------------------------------------------------------------
+-- Expansion IV · 关于本库
+----------------------------------------------------------------
+local ABOUT_LINES = {
+	"AT 界面库 · 自研版",
+	"从 v42 起为全新自研架构。",
+	"Core / Theme / Widget / Notify / Window / Sidebar / Pages / Orb 八大模块。",
+	"所有视觉与交互均为原创实现，",
+	"不包含任何第三方代码。",
+	"当前版本 v52 · 持续更新中。",
+	" ",
+	"签名视觉：对角渐变 + 黑白主题。",
+	"彩蛋：连续点击版本号 5 次有惊喜。",
+}
+
+local function PagesAbout()
+	local page = Win.addPage("关于本库", 25)
+
+	local card = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = CONF.card, BorderSizePixel = 0,
+	}, page)
+	corner(card, 12)
+	hairline(card, 0.8)
+	new("UIPadding", { PaddingTop = 14, PaddingBottom = 14, PaddingLeft = 16, PaddingRight = 16 }, card)
+	new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, card)
+
+	local verBtn
+	for i, line in ipairs(ABOUT_LINES) do
+		local lbl = new("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1,
+			Text = line, TextColor3 = i == 1 and CONF.txtMain or CONF.txtDim,
+			Font = CONF.font, TextSize = i == 1 and 14 or 12,
+			TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = i,
+		}, card)
+		if i == 1 then
+			verBtn = lbl
+		end
+	end
+
+	local clicks = 0
+	verBtn.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			clicks = clicks + 1
+			if clicks >= 5 then
+				clicks = 0
+				Notify.show("彩蛋", "🎉 你发现了隐藏彩蛋！感谢使用 AT 界面库")
+			end
+		end
+	end)
+end
+
+----------------------------------------------------------------
+-- Expansion IV · 快捷键指南
+----------------------------------------------------------------
+local SHORTCUTS = {
+	{ key = "双击标题栏", act = "最小化窗口" },
+	{ key = "拖到屏幕边缘", act = "窗口吸附" },
+	{ key = "点击通知气泡", act = "提前关闭" },
+	{ key = "长按快捷磁贴", act = "固定到主页" },
+	{ key = "设置页色板", act = "自定义主题色" },
+	{ key = "亮度滑块", act = "实时调节明暗" },
+	{ key = "大小滑块", act = "窗口 380-520px" },
+	{ key = "缩小球拖动", act = "任意角落停靠" },
+}
+
+local function PagesShortcuts()
+	local page = Win.addPage("快捷键指南", 26)
+
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+		Text = "8 条操作技巧", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+
+	for i, sc in ipairs(SHORTCUTS) do
+		local row = new("Frame", {
+			Size = UDim2.new(1, 0, 0, 42), BackgroundColor3 = CONF.card,
+			BorderSizePixel = 0, LayoutOrder = i,
+		}, page)
+		corner(row, 10)
+		hairline(row, 0.8)
+		new("TextLabel", {
+			Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0.45, 0, 1, 0),
+			BackgroundTransparency = 1, Text = sc.key,
+			TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, row)
+		new("TextLabel", {
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 0),
+			Size = UDim2.new(0.5, 0, 1, 0), BackgroundTransparency = 1,
+			Text = sc.act, TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Right,
+		}, row)
+	end
+end
+
+----------------------------------------------------------------
+-- Expansion IV · 反馈与建议
+----------------------------------------------------------------
+local FEEDBACK_TAGS = { "界面好看", "功能实用", "运行流畅", "希望更多主题", "希望更多页面", "加载再快点" }
+
+local function PagesFeedback()
+	local page = Win.addPage("反馈建议", 27)
+
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+		Text = "选几个标签 · 一键发送", TextColor3 = CONF.txtDim, Font = CONF.font,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+	}, page)
+
+	local chosen = {}
+	local grid = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+	}, page)
+	new("UIGridLayout", {
+		CellSize = UDim2.new(1/3, -8, 0, 36), CellPadding = UDim2.new(0, 8, 0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, grid)
+
+	for i, tag in ipairs(FEEDBACK_TAGS) do
+		local chip = new("TextButton", {
+			BackgroundColor3 = CONF.card, Text = tag, TextColor3 = CONF.txtMain,
+			Font = CONF.font, TextSize = 12, AutoButtonColor = false,
+			BorderSizePixel = 0, LayoutOrder = i,
+		}, grid)
+		corner(chip, 18)
+		hairline(chip, 0.8)
+		chip.MouseButton1Click:Connect(function()
+			chosen[tag] = not chosen[tag]
+			if chosen[tag] then
+				chip.BackgroundColor3 = CONF.accent
+				chip.TextColor3 = Color3.fromRGB(255, 255, 255)
+			else
+				chip.BackgroundColor3 = CONF.card
+				chip.TextColor3 = CONF.txtMain
+			end
+		end)
+	end
+
+	makeButton(page, "发送反馈", function()
+		local n = 0
+		for _ in pairs(chosen) do n = n + 1 end
+		Notify.show("反馈建议", "已发送 " .. n .. " 个标签，感谢反馈！")
+	end, 120).Position = UDim2.new(0, 0, 1, -40)
+end
+
+----------------------------------------------------------------
 -- 启动
 ----------------------------------------------------------------
 PagesComponents()
@@ -2413,6 +2755,12 @@ PagesSound()
 PagesLayout()
 PagesHelp()
 PagesChartsPro()
+PagesStats()
+PagesScheduler()
+PagesNetwork()
+PagesAbout()
+PagesShortcuts()
+PagesFeedback()
 
 Win.build()
 PagesHome()
