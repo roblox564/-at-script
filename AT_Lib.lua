@@ -623,7 +623,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00057", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00058", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -633,7 +633,7 @@ local function PagesHome()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	local checkBtn = makeButton(verCard, "检查更新", function()
-		Notify.show("AT Hub", "当前已是最新版本 v1.00057")
+		Notify.show("AT Hub", "当前已是最新版本 v1.00058")
 		-- 脉冲一圈
 		task.spawn(function()
 			for _ = 1, 2 do
@@ -1088,8 +1088,34 @@ local function PagesSettings()
 		end)
 	end
 
+	-- 时间滑块：调整世界时间（白天/黑夜）
+	local timeRow = makeRow(segBodies[3], 2, "世界时间", "拖动调整白天黑夜")
+	local tTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(90, 90, 90), BorderSizePixel = 0, ZIndex = 3 }, timeRow)
+	corner(tTrack, 3)
+	local tFill = new("Frame", { Size = UDim2.new(0.5, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, tTrack)
+	corner(tFill, 3)
+	local tKnob = new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = CONF.txtMain, Text = "", BorderSizePixel = 0, ZIndex = 4 }, tTrack)
+	corner(tKnob, 8)
+	local tDrag = false
+	tKnob.InputBegan:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then tDrag = true end
+	end)
+	UserInput.InputEnded:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then tDrag = false end
+	end)
+	RunService.RenderStepped:Connect(function()
+		if tDrag then
+			local rel = math.clamp((Mouse.X - tTrack.AbsolutePosition.X) / math.max(tTrack.AbsoluteSize.X, 1), 0, 1)
+			tFill.Size = UDim2.new(rel, 0, 1, 0)
+			tKnob.Position = UDim2.new(rel, 0, 0.5, 0)
+			pcall(function()
+				game:GetService("Lighting").ClockTime = rel * 24
+			end)
+		end
+	end)
+
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v42", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00058", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -1541,6 +1567,156 @@ local function PagesPlayer()
 		Notify.show("玩家", "X 光" .. (on and " 已开启" or " 已关闭"))
 	end)
 	pinRight(xrRow)
+
+	-- 保存点传送
+	local savedPos = nil
+	local tpRow = makeRow(page, 10, "保存点传送", "记录当前位置，随时传回")
+	local tpSave = makeButton(tpRow, "保存", function()
+		pcall(function()
+			local char = Players.LocalPlayer.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			if hrp then savedPos = hrp.CFrame end
+		end)
+		Notify.show("玩家", savedPos and "位置已保存" or "保存失败")
+	end, 56)
+	tpSave.AnchorPoint = Vector2.new(1, 0.5)
+	tpSave.Position = UDim2.new(1, -76, 0.5, 0)
+	local tpBack = makeButton(tpRow, "传回", function()
+		pcall(function()
+			local char = Players.LocalPlayer.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			if hrp and savedPos then
+				hrp.CFrame = savedPos + Vector3.new(0, 3, 0)
+				Notify.show("玩家", "已传回保存点")
+			else
+				Notify.show("玩家", "还没有保存点，先点保存")
+			end
+		end)
+	end, 56)
+	tpBack.AnchorPoint = Vector2.new(1, 0.5)
+	tpBack.Position = UDim2.new(1, -14, 0.5, 0)
+
+	-- 防挂机
+	local afkOn = false
+	local afkRow = makeRow(page, 11, "防挂机", "防止因挂机被踢出服务器")
+	makeSwitch(afkRow, false, function(on)
+		afkOn = on
+		if on then
+			task.spawn(function()
+				while afkOn do
+					pcall(function()
+						local vu = game:GetService("VirtualUser")
+						vu:CaptureController()
+						vu:ClickButton(Vector2.new(0, 0))
+					end)
+					task.wait(240)
+				end
+			end)
+		end
+		Notify.show("玩家", "防挂机" .. (on and " 已开启" or " 已关闭"))
+	end)
+	pinRight(afkRow)
+
+	-- 视野 FOV 滑块
+	local fovRow = makeRow(page, 12, "视野 FOV", "拖动调整镜头视野")
+	local fTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(90, 90, 90), BorderSizePixel = 0, ZIndex = 3 }, fovRow)
+	corner(fTrack, 3)
+	local fFill = new("Frame", { Size = UDim2.new(0.4, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, fTrack)
+	corner(fFill, 3)
+	local fKnob = new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.4, 0, 0.5, 0), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = CONF.txtMain, Text = "", BorderSizePixel = 0, ZIndex = 4 }, fTrack)
+	corner(fKnob, 8)
+	local fDrag = false
+	fKnob.InputBegan:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then fDrag = true end
+	end)
+	UserInput.InputEnded:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then fDrag = false end
+	end)
+	RunService.RenderStepped:Connect(function()
+		if fDrag then
+			local rel = math.clamp((Mouse.X - fTrack.AbsolutePosition.X) / math.max(fTrack.AbsoluteSize.X, 1), 0, 1)
+			fFill.Size = UDim2.new(rel, 0, 1, 0)
+			fKnob.Position = UDim2.new(rel, 0, 0.5, 0)
+			pcall(function()
+				local cam = workspace.CurrentCamera
+				if cam then cam.FieldOfView = 70 + rel * 50 end
+			end)
+		end
+	end)
+end
+
+----------------------------------------------------------------
+-- Pages · 玩家列表
+----------------------------------------------------------------
+local refreshList
+local function PagesPlayers()
+	local page = Win.addPage("玩家列表", 3)
+
+	local rfRow = makeRow(page, 1, "玩家列表", "点玩家一行传送到他身边")
+	local rfBtn = makeButton(rfRow, "刷新", function()
+		if refreshList then refreshList() end
+		Notify.show("玩家", "列表已刷新")
+	end, 56)
+	pinRight(rfRow)
+
+	local listHost = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1, LayoutOrder = 2,
+	}, page)
+	layout(listHost, 8)
+
+	refreshList = function()
+		for _, c in ipairs(listHost:GetChildren()) do
+			if c:IsA("TextButton") then c:Destroy() end
+		end
+		pcall(function()
+			local myChar = Players.LocalPlayer.Character
+			local myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
+			local n = 0
+			for _, plr in ipairs(Players:GetPlayers()) do
+				n = n + 1
+				local dist = "--"
+				if plr ~= LP and myHRP then
+					local c2 = plr.Character
+					local h = c2 and c2:FindFirstChild("HumanoidRootPart")
+					if h then dist = tostring(math.floor((h.Position - myHRP.Position).Magnitude)) .. "m" end
+				end
+				local row = new("TextButton", {
+					Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = CONF.card,
+					Text = "", AutoButtonColor = false, BorderSizePixel = 0, LayoutOrder = n,
+				}, listHost)
+				corner(row, 10)
+				hairline(row, 0.9)
+				new("TextLabel", {
+					BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0),
+					Size = UDim2.new(0.6, 0, 1, 0), Text = plr.Name,
+					TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 14,
+					TextXAlignment = Enum.TextXAlignment.Left,
+				}, row)
+				new("TextLabel", {
+					BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0.3, 0, 1, 0),
+					Text = (plr == LP) and "我" or dist,
+					TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 12,
+					TextXAlignment = Enum.TextXAlignment.Right,
+				}, row)
+				if plr ~= LP then
+					row.MouseButton1Click:Connect(function()
+						pcall(function()
+							local h = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+							local mc = Players.LocalPlayer.Character
+							local mine = mc and mc:FindFirstChild("HumanoidRootPart")
+							if h and mine then
+								mine.CFrame = h.CFrame + Vector3.new(2, 2, 2)
+								Notify.show("玩家", "已传送到 " .. plr.Name)
+							end
+						end)
+					end)
+				end
+			end
+		end)
+	end
+	refreshList()
 end
 
 ----------------------------------------------------------------
@@ -1596,6 +1772,7 @@ local okBoot, errBoot = pcall(function()
 	Win.build()
 	safeBuild("主页", PagesHome)
 	safeBuild("玩家页", PagesPlayer)
+	safeBuild("玩家列表", PagesPlayers)
 	safeBuild("设置页", PagesSettings)
 	safeBuild("主题市场", PagesMarket)
 	Win.finishSidebar()
@@ -1612,5 +1789,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00057 加载完成")
+	Notify.show("AT Hub", "v1.00058 加载完成")
 end)
