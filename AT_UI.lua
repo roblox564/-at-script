@@ -463,8 +463,8 @@ function Win.build()
 	}, closeBtn)
 	local x2 = x1:Clone(); x2.Rotation = -45; x2.Parent = closeBtn
 	closeBtn.MouseEnter:Connect(function()
-		tween(x1, CONF.tFast, CONF.easeOut, CONF.dirOut, { BackgroundColor3 = CONF.txtMain })
-		tween(x2, CONF.tFast, CONF.easeOut, CONF.dirOut, { BackgroundColor3 = CONF.txtMain })
+		tween(x1, CONF.tFast, CONF.easeOut, CONF.dirOut, { BackgroundColor3 = CONF.txtMain, Rotation = 225 })
+		tween(x2, CONF.tFast, CONF.easeOut, CONF.dirOut, { BackgroundColor3 = CONF.txtMain, Rotation = 135 })
 	end)
 	closeBtn.MouseLeave:Connect(function()
 		tween(x1, CONF.tNorm, CONF.easeOut, CONF.dirOut, { BackgroundColor3 = CONF.txtDim })
@@ -624,7 +624,16 @@ local function PagesHome()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	local checkBtn = makeButton(verCard, "检查更新", function()
-		Notify.show("AT Hub", "当前已是最新版本 v42")
+		Notify.show("AT Hub", "当前已是最新版本 v50")
+		-- 脉冲一圈
+		task.spawn(function()
+			for _ = 1, 2 do
+				tween(checkBtn, 0.2, CONF.easeOut, CONF.dirOut, { Size = UDim2.fromOffset(102, 36) })
+				task.wait(0.2)
+				tween(checkBtn, 0.2, CONF.easeBack, CONF.dirOut, { Size = UDim2.fromOffset(96, 34) })
+				task.wait(0.2)
+			end
+		end)
 	end, 96)
 	checkBtn.AnchorPoint = Vector2.new(1, 0.5)
 	checkBtn.Position = UDim2.new(1, -16, 0.5, 0)
@@ -653,6 +662,21 @@ local function PagesHome()
 			Text = def.name, TextColor3 = CONF.txtDim, Font = CONF.font,
 			TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
 		}, card)
+		-- 呼吸点
+		local breath = new("Frame", {
+			AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 2),
+			Size = UDim2.fromOffset(7, 7), BackgroundColor3 = Color3.fromRGB(120, 220, 140),
+			BorderSizePixel = 0, ZIndex = 3,
+		}, card)
+		corner(breath, 4)
+		task.spawn(function()
+			while breath.Parent do
+				tween(breath, 0.9, CONF.easeIn, Enum.EasingDirection.InOut, { BackgroundTransparency = 0.6 })
+				task.wait(0.9)
+				tween(breath, 0.9, CONF.easeOut, Enum.EasingDirection.InOut, { BackgroundTransparency = 0 })
+				task.wait(0.9)
+			end
+		end)
 		local val = new("TextLabel", {
 			BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 16),
 			Size = UDim2.new(1, 0, 0, 26), Text = "--",
@@ -737,6 +761,20 @@ local function PagesHome()
 	end, 90)
 	copyBtn.AnchorPoint = Vector2.new(1, 0.5)
 	copyBtn.Position = UDim2.new(1, -16, 0.5, 0)
+
+	-- 按时段问候
+	local hour = tonumber(os.date("%H"))
+	local hello = "晚上好"
+	if hour < 5 then hello = "夜深了"
+	elseif hour < 11 then hello = "早上好"
+	elseif hour < 14 then hello = "中午好"
+	elseif hour < 19 then hello = "下午好" end
+	local greet = new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
+		Text = hello .. "，欢迎回来", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 99,
+	}, page)
+	greet.LayoutOrder = -1
 end
 
 ----------------------------------------------------------------
@@ -1067,6 +1105,7 @@ function Win.makeOrb()
 			if pressed and not moved then
 				tween(canvas, 0.28, CONF.easeBack, CONF.dirOut, { GroupTransparency = 0 })
 			end
+			tween(orb, 0.15, CONF.easeBack, CONF.dirOut, { Size = UDim2.fromOffset(48, 48) })
 			pressed = false
 		end
 	end)
@@ -1076,6 +1115,7 @@ function Win.makeOrb()
 			if d.Magnitude > 6 then moved = true end
 			if moved then
 				orb.Position = UDim2.new(0, oStart.X.Offset + d.X, 0, oStart.Y.Offset + d.Y)
+				orb.Size = UDim2.fromOffset(54, 54)
 			end
 		end
 	end)
