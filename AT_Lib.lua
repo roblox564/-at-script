@@ -6,7 +6,7 @@
    ██║  ██║   ██║       ╚██████╔╝╚██████╔╝
    ╚═╝  ╚═╝   ╚═╝        ╚═════╝  ╚═════╝
 
-    AT Lib v33 · 黑白渐变极简风 · 自制纯界面库（原创实现）
+    AT Lib v34 · 黑白渐变极简风 · 自制纯界面库（原创实现）
     ────────────────────────────────────────────────────────────
     纯 UI 界面外壳，仅供界面设计练习与展示。
     所有控件只改界面本身：按钮只弹提示、开关只切动画，
@@ -1269,8 +1269,8 @@ function ATLib.CreateWindow(cfg)
 		Visible = false,
 		Parent = screen,
 	})
-	round(root, 6)
-	glowStroke(root, 1.5, 0.4)
+	round(root, 10)
+	make("UIStroke", { Color = Color3.fromRGB(45, 45, 45), Thickness = 1, Transparency = 0.3, Parent = root })
 	-- 黑底到白渐变背景层：对角线过渡，黑在左上、白在右下，丝滑可见
 	local gradBG = make("Frame", {
 		Size = UDim2.new(1, 0, 1, 0),
@@ -1291,7 +1291,7 @@ function ATLib.CreateWindow(cfg)
 			Parent = gradBG,
 		})
 	end)
-	local rootScale = make("UIScale", { Scale = 0.86 }, root)
+	local rootScale = make("UIScale", { Scale = 0.94 }, root)
 
 	local blur = make("BlurEffect", { Size = 0, Parent = Lighting })
 
@@ -1352,8 +1352,8 @@ function ATLib.CreateWindow(cfg)
 			miniBtn.Visible = false
 			root.Position = UDim2.new(0.5, 0, 0.5, 0)
 			root.Visible = true
-			rootScale.Scale = 0.86
-			spring(rootScale, { Scale = 1 })
+			rootScale.Scale = 0.94
+			TweenService:Create(rootScale, TweenInfo.new(0.38, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 			TweenService:Create(blur, TweenInfo.new(0.25), { Size = 10 }):Play()
 		else
 			local viewSize = screen.AbsoluteSize
@@ -1363,7 +1363,7 @@ function ATLib.CreateWindow(cfg)
 				math.clamp(center.Y, 40, math.max(viewSize.Y - 40, 40))
 			)
 			miniBtn.Visible = true
-			spring(rootScale, { Scale = 0.86 })
+			TweenService:Create(rootScale, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 0.94 }):Play()
 			TweenService:Create(blur, TweenInfo.new(0.25), { Size = 0 }):Play()
 			task.delay(0.26, function()
 				if not opened then
@@ -1408,53 +1408,20 @@ function ATLib.CreateWindow(cfg)
 
 	-- 标题栏：标题 + 关闭
 	local titleBar = make("Frame", {
-		Size = UDim2.new(1, 0, 0, 50),
-		BackgroundColor3 = Theme.Panel,
-		BackgroundTransparency = 0.15,
+		Size = UDim2.new(1, 0, 0, 36),
+		BackgroundColor3 = Color3.fromRGB(22, 22, 22),
 		BorderSizePixel = 0,
 		ZIndex = 10,
 		Parent = root,
 	})
-	-- 标题栏纵向微渐变：与卡片同款体积感
-	pcall(function()
-		make("UIGradient", {
-			Rotation = 90,
-			Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(165, 165, 165)),
-			}),
-			Parent = titleBar,
-		})
-	end)
-	make("Frame", { -- 标题栏底部分隔亮线
-		Position = UDim2.new(0, 0, 1, -1),
-		Size = UDim2.new(1, 0, 0, 1),
-		BackgroundColor3 = Theme.Accent,
-		BackgroundTransparency = 0.6,
-		BorderSizePixel = 0,
-		ZIndex = 10,
-		Parent = titleBar,
-	})
 	make("TextLabel", {
-		Position = UDim2.new(0, 16, 0, 7),
-		Size = UDim2.new(1, -110, 0, 18),
+		Size = UDim2.new(1, -130, 1, 0),
+		Position = UDim2.fromOffset(14, 0),
 		BackgroundTransparency = 1,
 		Text = cfg.Title or "AT 窗口",
-		TextSize = 16,
+		TextSize = 13,
 		Font = Theme.FontBold,
-		TextColor3 = Theme.Text,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		ZIndex = 11,
-		Parent = titleBar,
-	})
-	make("TextLabel", {
-		Position = UDim2.new(0, 16, 0, 27),
-		Size = UDim2.new(1, -110, 0, 14),
-		BackgroundTransparency = 1,
-		Text = cfg.Author or "",
-		TextSize = 11,
-		Font = Theme.Font,
-		TextColor3 = Theme.SubText,
+		TextColor3 = Color3.fromRGB(255, 255, 255),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 11,
 		Parent = titleBar,
@@ -1462,47 +1429,24 @@ function ATLib.CreateWindow(cfg)
 
 	local closeBtn = make("TextButton", {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -10, 0.5, 0),
-		Size = UDim2.fromOffset(30, 30),
+		Position = UDim2.new(1, -34, 0.5, -13),
+		Size = UDim2.fromOffset(26, 26),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency = 1,
-		Text = "",
+		Text = "\u{00d7}",
+		TextColor3 = Color3.fromRGB(150, 150, 150),
+		TextSize = 16,
+		Font = Theme.Font,
 		AutoButtonColor = false,
 		ZIndex = 11,
 		Parent = titleBar,
 	})
-	round(closeBtn, 99)
-	local x1 = make("Frame", { -- 手搓 ✕：两根圆头细条
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, 0),
-		Size = UDim2.fromOffset(14, 2),
-		Rotation = 45,
-		BackgroundColor3 = Theme.SubText,
-		BorderSizePixel = 0,
-		ZIndex = 12,
-		Parent = closeBtn,
-	})
-	round(x1, 99)
-	local x2 = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, 0),
-		Size = UDim2.fromOffset(14, 2),
-		Rotation = -45,
-		BackgroundColor3 = Theme.SubText,
-		BorderSizePixel = 0,
-		ZIndex = 12,
-		Parent = closeBtn,
-	})
-	round(x2, 99)
+	round(closeBtn, 6)
 	closeBtn.MouseEnter:Connect(function()
-		spring(closeBtn, { BackgroundTransparency = 0.92 })
-		spring(x1, { BackgroundColor3 = Color3.fromRGB(255, 255, 255) })
-		spring(x2, { BackgroundColor3 = Color3.fromRGB(255, 255, 255) })
+		TweenService:Create(closeBtn, HOVER_T, { BackgroundTransparency = 0.88 }):Play()
 	end)
 	closeBtn.MouseLeave:Connect(function()
-		spring(closeBtn, { BackgroundTransparency = 1 })
-		spring(x1, { BackgroundColor3 = Theme.SubText })
-		spring(x2, { BackgroundColor3 = Theme.SubText })
+		TweenService:Create(closeBtn, HOVER_T, { BackgroundTransparency = 1 }):Play()
 	end)
 	closeBtn.MouseButton1Down:Connect(function()
 		playClick()
@@ -1512,8 +1456,8 @@ function ATLib.CreateWindow(cfg)
 	-- 侧边栏 + 内容区
 	local sideFrac = cfg.SideBarWidth or 0.34
 	local sidebar = make("ScrollingFrame", {
-		Position = UDim2.new(0, 0, 0, 50),
-		Size = UDim2.new(sideFrac, 0, 1, -50),
+		Position = UDim2.new(0, 0, 0, 36),
+		Size = UDim2.new(sideFrac, 0, 1, -36),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 2,
@@ -1525,16 +1469,16 @@ function ATLib.CreateWindow(cfg)
 		Parent = root,
 	})
 	local content = make("Frame", {
-		Position = UDim2.new(sideFrac, 0, 0, 50),
-		Size = UDim2.new(1 - sideFrac, 0, 1, -50),
+		Position = UDim2.new(sideFrac, 0, 0, 36),
+		Size = UDim2.new(1 - sideFrac, 0, 1, -36),
 		BackgroundTransparency = 1,
 		ZIndex = 10,
 		Parent = root,
 	})
 	-- 选中高亮条：Septus TabMarker（白色低透明 + 圆角 7，Quint 滑动）
 	local highlight = make("Frame", {
-		Size = UDim2.new(1, -12, 0, 38),
-		Position = UDim2.new(0, 6, 0, 6),
+		Size = UDim2.new(1, -30, 0, 34),
+		Position = UDim2.new(0, 15, 0, 4),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency = 0.92,
 		BorderSizePixel = 0,
@@ -1544,11 +1488,12 @@ function ATLib.CreateWindow(cfg)
 	round(highlight, 7)
 
 	make("UIListLayout", {
-		Padding = UDim.new(0, 8),
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		Padding = UDim.new(0, 4),
+		HorizontalAlignment = Enum.HorizontalAlignment.Left,
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = sidebar,
 	})
+	make("UIPadding", { PaddingLeft = UDim.new(0, 15), PaddingRight = UDim.new(0, 15), Parent = sidebar })
 
 	local win = {}
 	local pages = {}
@@ -1594,7 +1539,7 @@ function ATLib.CreateWindow(cfg)
 		end
 		local direction = (i >= activeTab) and 1 or -1
 		local y = btn.AbsolutePosition.Y - sidebar.AbsolutePosition.Y + sidebar.CanvasPosition.Y
-		local target = UDim2.new(0, 6, 0, math.max(y, 6))
+		local target = UDim2.new(0, 15, 0, math.max(y, 4))
 		if animate then
 			TweenService:Create(highlight, TweenInfo.new(0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = target }):Play()
 		else
@@ -1613,7 +1558,7 @@ function ATLib.CreateWindow(cfg)
 				-- Septus 页面切换：方向感知滑入 + 瀑布渐显
 				p.Visible = true
 				p.Position = UDim2.new(0, 0, 0, 14 * direction)
-				TweenService:Create(p, TweenInfo.new(0.36, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.new(0, 0, 0, 0) }):Play()
+				TweenService:Create(p, TweenInfo.new(0.36, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, 0, false, 0.05), { Position = UDim2.new(0, 0, 0, 0) }):Play()
 				cascadeIn(p)
 			else
 				p.Visible = show
@@ -1646,7 +1591,7 @@ function ATLib.CreateWindow(cfg)
 		make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = page })
 
 		local btn = make("TextButton", {
-			Size = UDim2.new(1, -12, 0, 40),
+			Size = UDim2.new(1, -30, 0, 34),
 			BackgroundColor3 = Theme.Card,
 			BackgroundTransparency = 1,
 			Text = "",
@@ -1655,38 +1600,33 @@ function ATLib.CreateWindow(cfg)
 			LayoutOrder = index,
 			Parent = sidebar,
 		})
-		round(btn, 4)
+		round(btn, 7)
 
 		-- 页签小图标：暗色芯片 + 像素图标
 		local chip = make("Frame", {
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 7, 0.5, 0),
+			Position = UDim2.new(0, 2, 0.5, 0),
 			Size = UDim2.fromOffset(26, 26),
-			BackgroundColor3 = Theme.Accent,
-			BackgroundTransparency = 0.85,
+			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			ZIndex = 12,
 			Parent = btn,
 		})
-		round(chip, 4)
-		glowStroke(chip, 1, 0.6)
 		pixelIcon(chip, t.Icon or "fx", 2, 1, nil)
 
 		local label = make("TextLabel", {
-			Position = UDim2.new(0, 40, 0, 0),
-			Size = UDim2.new(1, -46, 1, 0),
+			Position = UDim2.new(0, 34, 0, 0),
+			Size = UDim2.new(1, -40, 1, 0),
 			BackgroundTransparency = 1,
 			Text = t.Title or "页签",
 			TextSize = 14,
-			Font = Theme.FontBold,
-			TextColor3 = Theme.Text,
+			Font = Theme.Font,
+			TextColor3 = Theme.SubText,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			ZIndex = 12,
 			Parent = btn,
 		})
 		tabLabels[index] = label
-
-		hoverPop(btn)
 		-- Septus 侧栏动效：悬停提亮 + 按压缩放回弹
 		btn.MouseEnter:Connect(function()
 			if index ~= activeTab then
@@ -1702,11 +1642,7 @@ function ATLib.CreateWindow(cfg)
 		end)
 		btn.MouseButton1Down:Connect(function()
 			playClick()
-			TweenService:Create(btn, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.new(1, -18, 0, 36) }):Play()
 			moveToTab(index, true)
-		end)
-		btn.MouseButton1Up:Connect(function()
-			TweenService:Create(btn, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.new(1, -12, 0, 40) }):Play()
 		end)
 
 		pages[index] = page
@@ -1716,54 +1652,87 @@ function ATLib.CreateWindow(cfg)
 		local tabObj = {}
 		tabObj.Page = page
 
-		-- 通用卡片：面板（圆角 + 细框）
+		-- 通用卡片：Septus 平面卡（无描边，圆角 8）
 		local function newCard(minHeight, interactive)
 			local card = make("Frame", {
 				BackgroundColor3 = Theme.Card,
-				BackgroundTransparency = 0.08,
+				BackgroundTransparency = 0.05,
 				Size = UDim2.new(1, -8, 0, minHeight or 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
 				BorderSizePixel = 0,
 				ZIndex = 11,
 				Parent = page,
 			})
-			round(card, 10)
-			local stroke = glowStroke(card, 1, 0.7)
-			stroke.Color = Color3.fromRGB(255, 255, 255)
-			-- 卡片纵向微渐变：顶部略亮、底部略暗，增加体积质感
-			pcall(function()
-				make("UIGradient", {
-					Rotation = 90,
-					Color = ColorSequence.new({
-						ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-						ColorSequenceKeypoint.new(1, Color3.fromRGB(178, 178, 178)),
-					}),
-					Parent = card,
-				})
-			end)
-			if interactive then
-				-- Septus HoverStroke：悬停时描边提亮
-				card.MouseEnter:Connect(function()
-					spring(stroke, { Transparency = 0.4 })
-				end)
-				card.MouseLeave:Connect(function()
-					spring(stroke, { Transparency = 0.95 })
-				end)
-			end
+			round(card, 8)
 			make("UIPadding", {
 				PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14),
-				PaddingTop = UDim.new(0, 11), PaddingBottom = UDim.new(0, 11),
+				PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12),
 				Parent = card,
 			})
 			return card
 		end
 
+		-- Septus 行组：连续控件并入同一张卡，行间细分隔线
+		local curGroup, curOrder = nil, 0
+		local function breakGroup()
+			curGroup = nil
+		end
+		local function addRow(height)
+			if not curGroup then
+				curGroup = make("Frame", {
+					BackgroundColor3 = Theme.Card,
+					BackgroundTransparency = 0.05,
+					Size = UDim2.new(1, -8, 0, 0),
+					AutomaticSize = Enum.AutomaticSize.Y,
+					BorderSizePixel = 0,
+					ZIndex = 11,
+					Parent = page,
+				})
+				round(curGroup, 8)
+				make("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Parent = curGroup })
+				curOrder = 0
+			end
+			curOrder = curOrder + 1
+			if curOrder > 1 then
+				make("Frame", {
+					Size = UDim2.new(1, -28, 0, 1),
+					BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+					BackgroundTransparency = 0.92,
+					BorderSizePixel = 0,
+					LayoutOrder = curOrder,
+					ZIndex = 12,
+					Parent = curGroup,
+				})
+				curOrder = curOrder + 1
+			end
+			local row = make("Frame", {
+				Size = UDim2.new(1, 0, 0, height),
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				LayoutOrder = curOrder,
+				ZIndex = 12,
+				Parent = curGroup,
+			})
+			return row
+		end
+		local function rowLit(row, amount)
+			return Theme.Card:Lerp(Color3.fromRGB(255, 255, 255), amount)
+		end
+		local function rowHover(row)
+			row.MouseEnter:Connect(function()
+				TweenService:Create(row, HOVER_T, { BackgroundColor3 = rowLit(row, 0.055), BackgroundTransparency = 0 }):Play()
+			end)
+			row.MouseLeave:Connect(function()
+				TweenService:Create(row, HOVER_T, { BackgroundColor3 = Theme.Card, BackgroundTransparency = 1 }):Play()
+			end)
+		end
+
 		local function addTitle(card, text)
 			return make("TextLabel", {
-				Size = UDim2.new(1, -64, 0, 16),
+				Size = UDim2.new(1, -30, 0, 16),
 				BackgroundTransparency = 1,
 				Text = text or "",
-				TextSize = 14,
+				TextSize = 13,
 				Font = Theme.FontBold,
 				TextColor3 = Theme.Text,
 				TextXAlignment = Enum.TextXAlignment.Left,
@@ -1794,67 +1763,132 @@ function ATLib.CreateWindow(cfg)
 
 		function tabObj:Section(t)
 			t = t or {}
-			local card = newCard()
-			local label = make("TextLabel", {
-				Size = UDim2.new(1, 0, 0, 0),
+			breakGroup()
+			local holder = make("Frame", {
+				Size = UDim2.new(1, -8, 0, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
 				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				ZIndex = 11,
+				Parent = page,
+			})
+			make("TextLabel", {
+				Size = UDim2.new(1, -8, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				Position = UDim2.new(0, 4, 0, 0),
+				BackgroundTransparency = 1,
 				Text = t.Title or "",
-				TextSize = 13,
-				Font = Theme.Font,
-				TextColor3 = Theme.SubText,
+				TextSize = 14,
+				Font = Theme.FontBold,
+				TextColor3 = Color3.fromRGB(220, 220, 220),
 				TextWrapped = true,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				ZIndex = 12,
-				Parent = card,
+				Parent = holder,
 			})
-			return label
+			return holder
 		end
 
 		function tabObj:Button(t)
 			t = t or {}
-			local card = newCard(nil, true)
-			addTitle(card, t.Title)
-			addDesc(card, t.Desc)
-			hoverPop(card)
-			card.InputBegan:Connect(function(input)
+			local row = addRow(52)
+			make("TextLabel", {
+				Position = UDim2.new(0, 14, 0, 8),
+				Size = UDim2.new(1, -30, 0, 20),
+				BackgroundTransparency = 1,
+				Text = t.Title or "",
+				TextSize = 13,
+				Font = Theme.FontBold,
+				TextColor3 = Theme.Text,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				ZIndex = 13,
+				Parent = row,
+			})
+			if t.Desc and t.Desc ~= "" then
+				make("TextLabel", {
+					Position = UDim2.new(0, 14, 0, 28),
+					Size = UDim2.new(1, -30, 0, 16),
+					BackgroundTransparency = 1,
+					Text = t.Desc,
+					TextSize = 11,
+					Font = Theme.Font,
+					TextColor3 = Theme.SubText,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextTruncate = Enum.TextTruncate.AtEnd,
+					ZIndex = 13,
+					Parent = row,
+				})
+			end
+			rowHover(row)
+			row.InputBegan:Connect(function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 					playClick()
+					TweenService:Create(row, PRESS_T, { BackgroundColor3 = rowLit(row, 0.105), BackgroundTransparency = 0 }):Play()
 					if t.Callback then
 						t.Callback()
 					end
 				end
 			end)
-			return card
+			row.InputEnded:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					TweenService:Create(row, HOVER_T, { BackgroundColor3 = Theme.Card, BackgroundTransparency = 1 }):Play()
+				end
+			end)
+			return row
 		end
 
 		function tabObj:Toggle(t)
 			t = t or {}
-			local card = newCard(nil, true)
-			addTitle(card, t.Title)
-			addDesc(card, t.Desc)
+			local row = addRow(50)
+			make("TextLabel", {
+				Position = UDim2.new(0, 14, 0, 7),
+				Size = UDim2.new(1, -70, 0, 20),
+				BackgroundTransparency = 1,
+				Text = t.Title or "",
+				TextSize = 13,
+				Font = Theme.FontBold,
+				TextColor3 = Theme.Text,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				ZIndex = 13,
+				Parent = row,
+			})
+			if t.Desc and t.Desc ~= "" then
+				make("TextLabel", {
+					Position = UDim2.new(0, 14, 0, 26),
+					Size = UDim2.new(1, -70, 0, 16),
+					BackgroundTransparency = 1,
+					Text = t.Desc,
+					TextSize = 11,
+					Font = Theme.Font,
+					TextColor3 = Theme.SubText,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextTruncate = Enum.TextTruncate.AtEnd,
+					ZIndex = 13,
+					Parent = row,
+				})
+			end
 
 			local state = t.Value == true
-			local track = make("Frame", {
+			local track = make("TextButton", {
 				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, 0, 0, 1),
-				Size = UDim2.fromOffset(44, 24),
-				BackgroundColor3 = state and Theme.SwitchOn or Theme.Line,
-				BorderSizePixel = 0,
-				ZIndex = 12,
-				Parent = card,
-			})
-			round(track, 4)
-			local knob = make("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = state and UDim2.new(1, -13, 0.5, 0) or UDim2.new(0, 13, 0.5, 0),
-				Size = UDim2.fromOffset(18, 18),
-				BackgroundColor3 = Theme.Background,
-				BorderSizePixel = 0,
+				Position = UDim2.new(1, -14, 0, 14),
+				Size = UDim2.fromOffset(40, 22),
+				BackgroundColor3 = state and Theme.SwitchOn or Color3.fromRGB(38, 38, 38),
+				Text = "",
+				AutoButtonColor = false,
 				ZIndex = 13,
+				Parent = row,
+			})
+			round(track, 99)
+			local knob = make("Frame", {
+				Position = state and UDim2.new(1, -19, 0, 3) or UDim2.new(0, 3, 0, 3),
+				Size = UDim2.fromOffset(16, 16),
+				BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+				BorderSizePixel = 0,
+				ZIndex = 14,
 				Parent = track,
 			})
-			round(knob, 3)
+			round(knob, 99)
 
 			local SW_MOVE = TweenInfo.new(0.46, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 			local SW_SHAPE = TweenInfo.new(0.42, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
@@ -1862,28 +1896,19 @@ function ATLib.CreateWindow(cfg)
 
 			local function set(state2)
 				state = state2
-				-- Septus 开关：滑块横向拉长后回弹，Back 缓动
-				knob.Size = UDim2.fromOffset(22, 16)
+				-- 滑块横向拉长后回弹
+				knob.Size = UDim2.fromOffset(20, 14)
 				TweenService:Create(knob, SW_MOVE, {
-					Position = state2 and UDim2.new(1, -13, 0.5, 0) or UDim2.new(0, 13, 0.5, 0),
+					Position = state2 and UDim2.new(1, -19, 0, 3) or UDim2.new(0, 3, 0, 3),
 				}):Play()
-				TweenService:Create(knob, SW_SHAPE, { Size = UDim2.fromOffset(18, 18) }):Play()
-				TweenService:Create(track, SW_COLOR, { BackgroundColor3 = state2 and Theme.SwitchOn or Theme.Line }):Play()
+				TweenService:Create(knob, SW_SHAPE, { Size = UDim2.fromOffset(16, 16) }):Play()
+				TweenService:Create(track, SW_COLOR, { BackgroundColor3 = state2 and Theme.SwitchOn or Color3.fromRGB(38, 38, 38) }):Play()
 				if t.Callback then
 					t.Callback(state2)
 				end
 			end
 
-			local hit = make("TextButton", {
-				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.new(1, 0, 0, 0),
-				Size = UDim2.fromOffset(52, 30),
-				BackgroundTransparency = 1,
-				Text = "",
-				ZIndex = 13,
-				Parent = card,
-			})
-			hit.MouseButton1Down:Connect(function()
+			track.MouseButton1Down:Connect(function()
 				playClick()
 				set(not state)
 			end)
@@ -1915,8 +1940,8 @@ function ATLib.CreateWindow(cfg)
 
 			local bar = make("Frame", {
 				Position = UDim2.new(0, 4, 0, 48),
-				Size = UDim2.new(1, -8, 0, 6),
-				BackgroundColor3 = Theme.Line,
+				Size = UDim2.new(1, -8, 0, 4),
+				BackgroundColor3 = Color3.fromRGB(38, 38, 38),
 				BorderSizePixel = 0,
 				ZIndex = 12,
 				Parent = card,
@@ -1933,14 +1958,13 @@ function ATLib.CreateWindow(cfg)
 			local knob = make("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.new((value - minV) / (maxV - minV), 0, 0.5, 0),
-				Size = UDim2.fromOffset(16, 16),
-				BackgroundColor3 = Theme.Background,
+				Size = UDim2.fromOffset(14, 14),
+				BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 				BorderSizePixel = 0,
 				ZIndex = 14,
 				Parent = bar,
 			})
-			round(knob, 3)
-			glowStroke(knob, 1.5, 0.3)
+			round(knob, 99)
 
 			local function apply(v)
 				v = math.clamp(v, minV, maxV)
@@ -2014,8 +2038,8 @@ function ATLib.CreateWindow(cfg)
 			local selBtn = make("TextButton", {
 				Position = UDim2.new(0, 0, 0, 22),
 				Size = UDim2.new(1, 0, 0, 30),
-				BackgroundColor3 = Theme.Panel,
-				BackgroundTransparency = 0.1,
+				BackgroundColor3 = Color3.fromRGB(22, 22, 22),
+				BackgroundTransparency = 0,
 				Text = current .. "  ▾",
 				TextSize = 13,
 				Font = Theme.Font,
@@ -2025,9 +2049,8 @@ function ATLib.CreateWindow(cfg)
 				ZIndex = 12,
 				Parent = card,
 			})
-			round(selBtn, 4)
-			glowStroke(selBtn, 1, 0.7)
-			make("UIPadding", { PaddingLeft = UDim.new(0, 8), Parent = selBtn })
+			round(selBtn, 6)
+			make("UIPadding", { PaddingLeft = UDim.new(0, 10), Parent = selBtn })
 
 			local list = make("Frame", {
 				Position = UDim2.new(0, 0, 0, 56),
@@ -2043,8 +2066,8 @@ function ATLib.CreateWindow(cfg)
 			for i, opt in ipairs(options) do
 				local ob = make("TextButton", {
 					Size = UDim2.new(1, 0, 0, 26),
-					BackgroundColor3 = Theme.Panel,
-					BackgroundTransparency = 0.15,
+					BackgroundColor3 = Color3.fromRGB(22, 22, 22),
+					BackgroundTransparency = 0,
 					Text = tostring(opt),
 					TextSize = 12,
 					Font = Theme.Font,
@@ -2054,7 +2077,7 @@ function ATLib.CreateWindow(cfg)
 					ZIndex = 13,
 					Parent = list,
 				})
-				round(ob, 4)
+				round(ob, 6)
 				ob.MouseButton1Down:Connect(function()
 					playClick()
 					current = tostring(opt)
@@ -2097,9 +2120,8 @@ function ATLib.CreateWindow(cfg)
 				ZIndex = 12,
 				Parent = card,
 			})
-			round(box, 4)
-			glowStroke(box, 1, 0.7)
-			make("UIPadding", { PaddingLeft = UDim.new(0, 8), Parent = box })
+			round(box, 6)
+			make("UIPadding", { PaddingLeft = UDim.new(0, 10), Parent = box })
 
 			box.FocusLost:Connect(function(enterPressed)
 				if enterPressed and t.Callback then
@@ -2203,7 +2225,7 @@ end
 
 local Window = ATLib.CreateWindow({
 	Title = "AT 界面库",
-	Author = "AT Lib v33 · 黑白渐变",
+	Author = "AT Lib v34 · 黑白渐变",
 	Folder = "AT-HUB",
 	Size = UDim2.fromOffset(560, 380),
 })
@@ -2247,7 +2269,7 @@ local verNum = make("TextLabel", {
 	Position = UDim2.fromOffset(58, 27),
 	Size = UDim2.new(0, 60, 0, 28),
 	BackgroundTransparency = 1,
-	Text = "v33",
+	Text = "v34",
 	TextSize = 22,
 	Font = Theme.FontBold,
 	TextColor3 = Color3.fromRGB(255, 255, 255),
@@ -2334,7 +2356,7 @@ verBtn.MouseButton1Down:Connect(function()
 		verDot.BackgroundTransparency = 0
 		verDot.BackgroundColor3 = Color3.fromRGB(96, 214, 128)
 		verPillText.Text = "已是最新"
-		Window:Notify({ Title = "检查更新", Content = "v33 已是最新版本", Duration = 2 })
+		Window:Notify({ Title = "检查更新", Content = "v34 已是最新版本", Duration = 2 })
 	end)
 end)
 
@@ -2362,23 +2384,12 @@ local function graphCard(title, floorVal, order)
 		LayoutOrder = order,
 		Parent = statsRow,
 	})
-	round(card, 10)
-	local stroke = glowStroke(card, 1, 0.7)
-	pcall(function()
-		make("UIGradient", { -- 卡片纵向微渐变：增加体积质感
-			Rotation = 90,
-			Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(178, 178, 178)),
-			}),
-			Parent = card,
-		})
-	end)
+	round(card, 8)
 	card.MouseEnter:Connect(function()
-		spring(stroke, { Transparency = 0.4 })
+		TweenService:Create(card, HOVER_T, { BackgroundColor3 = Theme.Card:Lerp(Color3.fromRGB(255, 255, 255), 0.055) }):Play()
 	end)
 	card.MouseLeave:Connect(function()
-		spring(stroke, { Transparency = 0.95 })
+		TweenService:Create(card, HOVER_T, { BackgroundColor3 = Theme.Card }):Play()
 	end)
 	make("TextLabel", {
 		Position = UDim2.fromOffset(12, 10),
@@ -2544,23 +2555,12 @@ local function copyCard(title, val, order)
 		LayoutOrder = order,
 		Parent = infoRow,
 	})
-	round(card, 10)
-	local stroke = glowStroke(card, 1, 0.7)
-	pcall(function()
-		make("UIGradient", { -- 卡片纵向微渐变：增加体积质感
-			Rotation = 90,
-			Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(178, 178, 178)),
-			}),
-			Parent = card,
-		})
-	end)
+	round(card, 8)
 	card.MouseEnter:Connect(function()
-		spring(stroke, { Transparency = 0.4 })
+		TweenService:Create(card, HOVER_T, { BackgroundColor3 = Theme.Card:Lerp(Color3.fromRGB(255, 255, 255), 0.055) }):Play()
 	end)
 	card.MouseLeave:Connect(function()
-		spring(stroke, { Transparency = 0.95 })
+		TweenService:Create(card, HOVER_T, { BackgroundColor3 = Theme.Card }):Play()
 	end)
 	make("TextLabel", {
 		Position = UDim2.fromOffset(12, 9),
@@ -2696,7 +2696,7 @@ end)
 
 local status = mainTab:Paragraph({
 	Title = "运行状态",
-	Desc = "版本: v33\n状态: 待机\n模式: 纯界面外壳",
+	Desc = "版本: v34\n状态: 待机\n模式: 纯界面外壳",
 })
 
 mainTab:Button({
@@ -2704,7 +2704,7 @@ mainTab:Button({
 	Desc = "演示按钮：点击只弹提示",
 	Callback = function()
 		Window:Notify({ Title = "已开始", Content = "演示：本界面无真实功能", Duration = 3 })
-		status:SetDesc("版本: v33\n状态: 运行中（演示）\n模式: 纯界面外壳")
+		status:SetDesc("版本: v34\n状态: 运行中（演示）\n模式: 纯界面外壳")
 	end,
 })
 
@@ -2712,7 +2712,7 @@ mainTab:Button({
 	Title = "全部停止",
 	Callback = function()
 		Window:Notify({ Title = "已停止", Content = "演示：本次运行 0 秒", Duration = 3 })
-		status:SetDesc("版本: v33\n状态: 待机\n模式: 纯界面外壳")
+		status:SetDesc("版本: v34\n状态: 待机\n模式: 纯界面外壳")
 	end,
 })
 
@@ -3388,18 +3388,6 @@ local function panelRow(page, order, label)
 		Parent = page,
 	})
 	round(row, 8)
-	local rowStroke = glowStroke(row, 1, 0.7)
-	rowStroke.Color = Color3.fromRGB(255, 255, 255)
-	pcall(function()
-		make("UIGradient", { -- 行卡片纵向微渐变，与主卡片统一质感
-			Rotation = 90,
-			Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(185, 185, 185)),
-			}),
-			Parent = row,
-		})
-	end)
 	make("TextLabel", {
 		Position = UDim2.new(0, 10, 0, 0),
 		Size = UDim2.new(1, -130, 1, 0),
