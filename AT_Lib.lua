@@ -24,6 +24,33 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil }
 
 ----------------------------------------------------------------
+-- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
+----------------------------------------------------------------
+local Prefs = { data = {} }
+local PREF_FILE = "AT_Hub_prefs.json"
+local okRF, rf = pcall(function() return readfile end)
+local okWF, wf = pcall(function() return writefile end)
+local okISF, isf = pcall(function() return isfile end)
+local function prefsLoad()
+	local ok, saved = pcall(function()
+		if ENV.__AT_HUB_PREFS then return ENV.__AT_HUB_PREFS end
+		if okRF and type(rf) == "function" and okISF and type(isf) == "function" and isf(PREF_FILE) then
+			return game:GetService("HttpService"):JSONDecode(rf(PREF_FILE))
+		end
+	end)
+	if ok and type(saved) == "table" then Prefs.data = saved end
+end
+local function prefsSave()
+	ENV.__AT_HUB_PREFS = Prefs.data
+	pcall(function()
+		if okWF and type(wf) == "function" then
+			wf(PREF_FILE, game:GetService("HttpService"):JSONEncode(Prefs.data))
+		end
+	end)
+end
+prefsLoad()
+
+----------------------------------------------------------------
 -- Core · 服务与常量
 ----------------------------------------------------------------
 local Players    = game:GetService("Players")
@@ -691,7 +718,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00062", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00063", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -707,10 +734,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00062" then
+			if remoteVer and remoteVer ~= "v1.00063" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00062")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00063")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1218,7 +1245,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00062", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00063", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -1385,6 +1412,9 @@ local function PagesMarket()
 		end)
 		card.MouseButton1Click:Connect(function()
 			applyThemePack(pack)
+			-- 记住选中的主题，下次加载自动套用
+			Prefs.data.theme = i
+			prefsSave()
 			Notify.show("主题市场", "已切换到「" .. pack.name .. "」")
 		end)
 	end
@@ -1744,7 +1774,14 @@ local function PagesPlayer()
 		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then fDrag = true end
 	end)
 	UserInput.InputEnded:Connect(function(io)
-		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then fDrag = false end
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
+			-- 松手时记住本次 FOV，下次加载自动恢复
+			if fDrag then
+				Prefs.data.fov = fFill.Size.Scale
+				prefsSave()
+			end
+			fDrag = false
+		end
 	end)
 	RunService.RenderStepped:Connect(function()
 		if fDrag then
@@ -1757,6 +1794,19 @@ local function PagesPlayer()
 			end)
 		end
 	end)
+	-- 恢复上次保存的 FOV
+	do
+		local savedRel = tonumber(Prefs.data.fov)
+		if savedRel then
+			local rel = math.clamp(savedRel, 0, 1)
+			fFill.Size = UDim2.new(rel, 0, 1, 0)
+			fKnob.Position = UDim2.new(rel, 0, 0.5, 0)
+			pcall(function()
+				local cam = workspace.CurrentCamera
+				if cam then cam.FieldOfView = 70 + rel * 50 end
+			end)
+		end
+	end
 
 	-- 回到出生点
 	local spRow = makeRow(page, 13, "回到出生点", "传回地图出生位置")
@@ -1928,6 +1978,11 @@ local okBoot, errBoot = pcall(function()
 	safeBuild("玩家列表", PagesPlayers)
 	safeBuild("设置页", PagesSettings)
 	safeBuild("主题市场", PagesMarket)
+	-- 套用上次保存的主题
+	local savedTheme = tonumber(Prefs.data.theme)
+	if savedTheme and THEME_PACKS[savedTheme] then
+		pcall(function() applyThemePack(THEME_PACKS[savedTheme]) end)
+	end
 	Win.finishSidebar()
 end)
 if not okBoot then fatalReport(errBoot) end
@@ -1952,5 +2007,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00062 加载完成")
+	Notify.show("AT Hub", "v1.00063 加载完成")
 end)
