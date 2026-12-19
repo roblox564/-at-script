@@ -42,12 +42,12 @@ local Mouse = LP:GetMouse()
 local CONF = {
 	-- 视觉基调：黑到白渐变 + 灰阶体系
 	bgDark    = Color3.fromRGB(12, 12, 12),
-	card      = Color3.fromRGB(34, 34, 34),
-	cardHover = Color3.fromRGB(46, 46, 46),
+	card      = Color3.fromRGB(60, 60, 60),
+	cardHover = Color3.fromRGB(76, 76, 76),
 	stroke    = Color3.fromRGB(255, 255, 255),
 	txtMain   = Color3.fromRGB(255, 255, 255),
-	txtDim    = Color3.fromRGB(150, 150, 150),
-	txtFaint  = Color3.fromRGB(95, 95, 95),
+	txtDim    = Color3.fromRGB(200, 200, 200),
+	txtFaint  = Color3.fromRGB(150, 150, 150),
 	accent    = Color3.fromRGB(255, 255, 255),
 	font      = Enum.Font.GothamMedium,
 	fontBold  = Enum.Font.GothamBold,
@@ -323,7 +323,7 @@ local marker
 
 function Win.playOpen()
 	tween(canvas, 0.28, CONF.easeOut, CONF.dirOut, {
-		GroupTransparency = 0, Size = UDim2.fromOffset(520, 360),
+		GroupTransparency = 0, Size = UDim2.fromOffset(440, 320),
 	})
 end
 
@@ -366,7 +366,7 @@ function Win.build()
 
 	canvas = new("CanvasGroup", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(520, 360), BackgroundColor3 = Color3.fromRGB(24, 24, 24),
+		Size = UDim2.fromOffset(440, 320), BackgroundColor3 = Color3.fromRGB(95, 95, 95),
 		BorderSizePixel = 0, GroupTransparency = 1,
 	}, rootGui)
 	corner(canvas, 16)
@@ -375,9 +375,9 @@ function Win.build()
 	-- 对角黑→白渐变背景（签名视觉）
 	new("UIGradient", {
 		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(28, 28, 28)),
-			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(78, 78, 78)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(242, 242, 242)),
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(105, 105, 105)),
+			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(175, 175, 175)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(248, 248, 248)),
 		}),
 		Rotation = 135,
 	}, canvas)
@@ -425,7 +425,7 @@ function Win.build()
 	}, minBtn)
 	minBtn.MouseButton1Click:Connect(function()
 		minimized = not minimized
-		local goal = minimized and UDim2.new(1, 0, 0, 36) or UDim2.fromOffset(520, 360)
+		local goal = minimized and UDim2.new(1, 0, 0, 36) or UDim2.fromOffset(440, 320)
 		tween(canvas, CONF.tSlide, CONF.easeOut, CONF.dirOut, { Size = goal })
 	end)
 
