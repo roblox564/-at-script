@@ -818,7 +818,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00092", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00093", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -834,10 +834,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00092" then
+			if remoteVer and remoteVer ~= "v1.00093" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00092")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00093")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1403,10 +1403,10 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00092", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00093", "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
-		"v1.00092 关于页版本历史",
+		"v1.00093 关于页版本历史",
 		"v1.00082 灵动岛质感升级",
 		"v1.00081 通知位置可切换",
 		"v1.00080 随机主题一键换装",
@@ -2151,9 +2151,19 @@ local function PagesPlayers()
 
 	local listHost = new("Frame", {
 		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundTransparency = 1, LayoutOrder = 2,
+		BackgroundTransparency = 1, LayoutOrder = 3,
 	}, page)
 	layout(listHost, 8)
+
+	-- 按距离排序：开启后最近玩家排最前
+	local sortOn = false
+	local sortRow = makeRow(page, 2, "按距离排序", "开启后离你最近的玩家排最前")
+	makeSwitch(sortRow, false, function(on)
+		sortOn = on
+		if refreshList then refreshList() end
+		Notify.show("玩家列表", on and "已按距离排序" or "已恢复默认排序")
+	end)
+	pinRight(sortRow)
 
 	refreshList = function()
 		for _, c in ipairs(listHost:GetChildren()) do
@@ -2162,15 +2172,26 @@ local function PagesPlayers()
 		pcall(function()
 			local myChar = Players.LocalPlayer.Character
 			local myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
-			local n = 0
+			local entries = {}
 			for _, plr in ipairs(Players:GetPlayers()) do
-				n = n + 1
 				local dist = "--"
+				local distNum = math.huge
 				if plr ~= LP and myHRP then
 					local c2 = plr.Character
 					local h = c2 and c2:FindFirstChild("HumanoidRootPart")
-					if h then dist = tostring(math.floor((h.Position - myHRP.Position).Magnitude)) .. "m" end
+					if h then
+						distNum = (h.Position - myHRP.Position).Magnitude
+						dist = tostring(math.floor(distNum)) .. "m"
+					end
 				end
+				table.insert(entries, { plr = plr, dist = dist, distNum = distNum })
+			end
+			if sortOn then
+				table.sort(entries, function(a, b) return a.distNum < b.distNum end)
+			end
+			local n = 0
+			for _, e in ipairs(entries) do
+				local plr, dist = e.plr, e.dist
 				local row = new("TextButton", {
 					Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = CONF.card,
 					Text = "", AutoButtonColor = false, BorderSizePixel = 0, LayoutOrder = n,
@@ -2330,5 +2351,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00092 加载完成")
+	Notify.show("AT Hub", "v1.00093 加载完成")
 end)
