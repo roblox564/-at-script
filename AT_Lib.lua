@@ -387,6 +387,13 @@ function Notify.show(title, body)
 		card.Position = UDim2.new(1.2, 0, card.Position.Y.Scale, card.Position.Y.Offset)
 		tween(card, 0.35, CONF.easeBack, CONF.dirOut, { BackgroundTransparency = 0, Position = UDim2.new(0, 0, card.Position.Y.Scale, card.Position.Y.Offset) })
 	end
+	-- 底部倒计时进度条：3.2 秒自动关闭前有预期
+	local prog = new("Frame", {
+		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0),
+		Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = CONF.txtMain,
+		BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 3,
+	}, card)
+	tween(prog, 3.2, CONF.easeOut, CONF.dirOut, { Size = UDim2.new(0, 0, 0, 2) })
 	task.delay(3.2, function()
 		tween(card, 0.25, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = 1 })
 		task.delay(0.3, function() card:Destroy() end)
@@ -818,7 +825,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00095", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00096", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -834,10 +841,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00095" then
+			if remoteVer and remoteVer ~= "v1.00096" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00095")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00096")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1403,10 +1410,23 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00095", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00096", "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
-		"v1.00095 关于页版本历史",
+		"v1.00096 通知倒计时进度条",
+		"v1.00095 手电筒光源",
+		"v1.00094 列表行悬停提亮",
+		"v1.00093 按距离排序",
+		"v1.00092 分段页签修复+加粗",
+		"v1.00091 重置偏好按钮",
+		"v1.00090 呼吸指示灯",
+		"v1.00089 本地隐身开关",
+		"v1.00088 滚动条优化",
+		"v1.00087 本局时长显示",
+		"v1.00086 通知滑入自适应",
+		"v1.00085 无重力开关",
+		"v1.00084 切换动画封顶",
+		"v1.00083 关于页版本历史",
 		"v1.00082 灵动岛质感升级",
 		"v1.00081 通知位置可切换",
 		"v1.00080 随机主题一键换装",
@@ -2374,5 +2394,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00095 加载完成")
+	Notify.show("AT Hub", "v1.00096 加载完成")
 end)
