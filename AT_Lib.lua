@@ -818,7 +818,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00094", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00095", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -834,10 +834,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00094" then
+			if remoteVer and remoteVer ~= "v1.00095" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00094")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00095")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1403,10 +1403,10 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00094", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00095", "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
-		"v1.00094 关于页版本历史",
+		"v1.00095 关于页版本历史",
 		"v1.00082 灵动岛质感升级",
 		"v1.00081 通知位置可切换",
 		"v1.00080 随机主题一键换装",
@@ -1951,6 +1951,28 @@ local function PagesPlayer()
 		Notify.show("玩家", on and "隐身已开启（仅本地）" or "隐身已关闭")
 	end)
 	pinRight(invisRow)
+	-- 手电筒：角色头顶挂光源，黑图探索不抓瞎
+	local torchLight = nil
+	local torchRow = makeRow(page, 18, "手电筒", "角色自带光源，黑暗地图好用")
+	makeSwitch(torchRow, false, function(on)
+		pcall(function()
+			local char = Players.LocalPlayer.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			if on then
+				if hrp and not torchLight then
+					torchLight = Instance.new("PointLight")
+					torchLight.Brightness = 2
+					torchLight.Range = 24
+					torchLight.Color = Color3.fromRGB(255, 240, 200)
+					torchLight.Parent = hrp
+				end
+			else
+				if torchLight then torchLight:Destroy() torchLight = nil end
+			end
+		end)
+		Notify.show("玩家", on and "手电筒已开启" or "手电筒已关闭")
+	end)
+	pinRight(torchRow)
 	local function xrClear()
 		for _, h in pairs(xrMarks) do
 			pcall(function() h:Destroy() end)
@@ -2352,5 +2374,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00094 加载完成")
+	Notify.show("AT Hub", "v1.00095 加载完成")
 end)
