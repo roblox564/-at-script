@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00159"
+local AT_VERSION = "v1.00160"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -901,6 +901,7 @@ function Win.finishSidebar()
 end
 
 -- 页签体检：每 2 秒数一遍，少了就自动重建，页签再也不会一去不回
+local lastHealNotify = 0
 task.spawn(function()
 	while rootGui and rootGui.Parent do
 		task.wait(2)
@@ -921,6 +922,11 @@ task.spawn(function()
 				if n < total then
 					warn("[AT Hub] 页签丢失，自动重建")
 					Win.rebuildTabs()
+					-- 自愈不再只写控制台：弹一条限流通知，方便确认它在你的设备上真的生效
+					if os.clock() - lastHealNotify > 30 then
+						lastHealNotify = os.clock()
+						Notify.show("AT Hub", "页签丢失已自动修复，若反复出现请截图给我")
+					end
 				end
 			end)
 		end
@@ -1665,6 +1671,7 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00160 页签自愈弹窗可见+加载报页签数",
 		"v1.00159 默认顶部横排页签，窗口一开就有",
 		"v1.00158 状态卡接真实帧率延迟+在线人数修复",
 		"v1.00157 纯黑平底界面+页签常亮胶囊底",
@@ -2870,5 +2877,6 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", AT_VERSION .. " 加载完成")
+	-- 加载完成时报出页签数量：一眼核对脚本是不是新版、页签建没建出来
+	Notify.show("AT Hub", AT_VERSION .. " 加载完成 · 页签 " .. tostring(#Win.pageOrder) .. " 个")
 end)
