@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00156"
+local AT_VERSION = "v1.00157"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -556,7 +556,7 @@ function Win.build()
 	Win.lastSize = UDim2.fromOffset(winW, winH)
 	canvas = new("CanvasGroup", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(winW, winH), BackgroundColor3 = Color3.fromRGB(95, 95, 95),
+		Size = UDim2.fromOffset(winW, winH), BackgroundColor3 = Color3.fromRGB(16, 16, 16),
 		BorderSizePixel = 0, GroupTransparency = 1,
 	}, rootGui)
 	corner(canvas, 16)
@@ -589,12 +589,12 @@ function Win.build()
 		end
 	end))
 
-	-- 对角黑→白渐变背景（签名视觉）：纯黑底掺点白
+	-- 改成主流脚本的纯黑平底风，干净不浑
 	Win.grad = new("UIGradient", {
 		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(52, 52, 52)),
-			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(78, 78, 78)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(135, 135, 135)),
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 16, 16)),
+			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(16, 16, 16)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 12, 12)),
 		}),
 		Rotation = 135,
 	}, canvas)
@@ -712,11 +712,13 @@ end
 -- 侧栏页签与顶部页签的创建逻辑抽出来：首次创建和丢失重建共用同一套代码
 local function attachSidebarBtn(e)
 	local btn = new("TextButton", {
-		Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = Color3.fromRGB(30, 30, 30),
+		BackgroundTransparency = 0.4,
 		Text = e.name, TextColor3 = CONF.txtDim, Font = CONF.font,
 		TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
 		LayoutOrder = e.order or #Win.pageOrder,
 	}, sideBar)
+	corner(btn, 8)
 	pad(btn, 12, 0, 0, 0)
 	btn:SetAttribute("ATFullName", e.name)
 	btn.MouseEnter:Connect(function()
@@ -793,8 +795,8 @@ function Win.showPage(target)
 	for _, e in ipairs(Win.pageOrder) do
 		e.page.Visible = (e.page == target)
 		e.btn.TextColor3 = (e.page == target) and CONF.txtMain or CONF.txtDim
-		-- 选中页签亮起底色块，一眼看清当前在哪页
-		tween(e.btn, CONF.tFast, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = (e.page == target) and 0.14 or 1 })
+		-- 页签常亮胶囊底：选中更实，未选中保持淡底，不再靠丢失自愈
+		tween(e.btn, CONF.tFast, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = (e.page == target) and 0.05 or 0.5 })
 	end
 	-- 顶部页签同步：选中亮底白字，未选中深底灰字
 	for b, p in pairs(topButtons) do
@@ -1380,10 +1382,10 @@ local function PagesSettings()
 			local rel = math.clamp((Mouse.X - bTrack.AbsolutePosition.X) / math.max(bTrack.AbsoluteSize.X, 1), 0, 1)
 			bFill.Size = UDim2.new(rel, 0, 1, 0)
 			bKnob.Position = UDim2.new(rel, 0, 0.5, 0)
-			-- 刻度与默认配色对齐：滑块正中就是默认的 52/78/135
-			local dark = math.floor(12 + rel * 80)
-			local mid = math.floor(38 + rel * 80)
-			local light = math.floor(15 + rel * 240)
+			-- 刻度与默认配色对齐：滑块正中就是默认的 22/16/12
+			local dark = math.floor(8 + rel * 28)
+			local mid = math.floor(6 + rel * 20)
+			local light = math.floor(4 + rel * 16)
 			Win.grad.Color = ColorSequence.new({
 				ColorSequenceKeypoint.new(0, Color3.fromRGB(dark, dark, dark)),
 				ColorSequenceKeypoint.new(0.55, Color3.fromRGB(mid, mid, mid)),
@@ -1524,9 +1526,9 @@ local function PagesSettings()
 		pcall(function()
 			if Win.grad then
 				Win.grad.Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromRGB(52, 52, 52)),
-					ColorSequenceKeypoint.new(0.55, Color3.fromRGB(78, 78, 78)),
-					ColorSequenceKeypoint.new(1, Color3.fromRGB(135, 135, 135)),
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 16, 16)),
+					ColorSequenceKeypoint.new(0.55, Color3.fromRGB(16, 16, 16)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 12, 12)),
 				})
 			end
 			if canvas then canvas.BackgroundTransparency = 0 end
@@ -1656,6 +1658,8 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00157 纯黑平底界面+页签常亮胶囊底",
+		"v1.00156 检查更新修复+阴影减淡+ESP全家桶",
 		"v1.00155 五十合一深度优化：连接生命周期+循环退出+滑块校准",
 		"v1.00104 恢复纯黑底配色",
 		"v1.00102 十项体验升级：配色回归+精简模式+透明度等",
