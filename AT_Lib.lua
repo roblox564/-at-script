@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00160"
+local AT_VERSION = "v1.00161"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -418,6 +418,8 @@ end
 local Win = { pages = {}, pageOrder = {} }
 -- 连接生命周期：所有常驻连接统一登记，关闭界面时一并断开，不再后台空转
 Win.conns = {}
+-- 关界面前要恢复的一次性状态（飞行部件/夜视/无重力等）统一登记，关掉就还原
+Win.onClose = {}
 local function keepConn(c)
 	table.insert(Win.conns, c)
 	return c
@@ -461,6 +463,11 @@ end
 function Win.playClose()
 	tween(canvas, 0.2, CONF.easeOut, CONF.dirOut, { GroupTransparency = 1 })
 	task.delay(0.22, function()
+		-- 先把玩家页开着的功能恢复原状（飞行部件/夜视/无重力/X光等），不留孤儿状态
+		for _, fn in ipairs(Win.onClose or {}) do
+			pcall(fn)
+		end
+		Win.onClose = {}
 		-- 断开所有常驻连接（拖拽/滑块/阴影/计数），关掉后后台不再空转
 		for _, c in ipairs(Win.conns) do
 			pcall(function() c:Disconnect() end)
@@ -1671,6 +1678,7 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00161 关界面自动还原功能状态（飞行/夜视/无重力等）",
 		"v1.00160 页签自愈弹窗可见+加载报页签数",
 		"v1.00159 默认顶部横排页签，窗口一开就有",
 		"v1.00158 状态卡接真实帧率延迟+在线人数修复",
@@ -2210,8 +2218,10 @@ local function PagesPlayer()
 	end)
 	pinRight(ffRow)
 	-- 无重力：全服重力置零，关闭恢复默认
+	local gravOn = false
 	local gravRow = makeRow(page, 16, "无重力", "全局重力归零，关闭恢复默认")
 	makeSwitch(gravRow, false, function(on)
+		gravOn = on
 		pcall(function()
 			game:GetService("Workspace").Gravity = on and 0 or 196.2
 		end)
@@ -2219,8 +2229,10 @@ local function PagesPlayer()
 	end)
 	pinRight(gravRow)
 	-- 隐身模式：本地把自己角色变透明（只有自己看不见自己）
+	local invisOn = false
 	local invisRow = makeRow(page, 17, "隐身模式", "本地隐藏自己的角色模型")
 	makeSwitch(invisRow, false, function(on)
+		invisOn = on
 		pcall(function()
 			local char = Players.LocalPlayer.Character
 			if char then
@@ -2300,6 +2312,40 @@ local function PagesPlayer()
 		Notify.show("玩家", "X 光" .. (on and " 已开启" or " 已关闭"))
 	end)
 	pinRight(xrRow)
+
+	-- 关界面统一收尾：开着的功能恢复原状，不留飞行部件、光源、特效和后台循环
+	table.insert(Win.onClose, function()
+		if infConn then pcall(function() infConn:Disconnect() end) infConn = nil end
+		if ncConn then pcall(function() ncConn:Disconnect() end) ncConn = nil end
+		if flyConn then pcall(function() flyConn:Disconnect() end) flyConn = nil end
+		if flyParts then
+			if flyParts.bg then pcall(function() flyParts.bg:Destroy() end) end
+			if flyParts.bv then pcall(function() flyParts.bv:Destroy() end) end
+			flyParts = nil
+		end
+		if ffConn then pcall(function() ffConn:Disconnect() end) ffConn = nil end
+		if nvFx then pcall(function() nvFx:Destroy() end) nvFx = nil end
+		if torchLight then pcall(function() torchLight:Destroy() end) torchLight = nil end
+		if xrConn then pcall(function() xrConn:Disconnect() end) xrConn = nil end
+		for _, c in ipairs(xrConns) do pcall(function() c:Disconnect() end) end
+		xrConns = {}
+		xrClear()
+		if gravOn then
+			gravOn = false
+			pcall(function() game:GetService("Workspace").Gravity = 196.2 end)
+		end
+		if invisOn then
+			invisOn = false
+			pcall(function()
+				local char = Players.LocalPlayer.Character
+				if char then
+					for _, p in ipairs(char:GetDescendants()) do
+						if p:IsA("BasePart") or p:IsA("Decal") then p.LocalTransparencyModifier = 0 end
+					end
+				end
+			end)
+		end
+	end)
 
 	-- ===== ESP 全家桶：玩家 ESP（含名字/距离细项）、NPC 透视、可互动物品 =====
 	local espOn, espNameOn, espDistOn = false, false, false
