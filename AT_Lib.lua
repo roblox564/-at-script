@@ -803,7 +803,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00086", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00087", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -819,10 +819,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00086" then
+			if remoteVer and remoteVer ~= "v1.00087" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00086")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00087")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1373,10 +1373,10 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00086", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00087", "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
-		"v1.00086 关于页版本历史",
+		"v1.00087 关于页版本历史",
 		"v1.00082 灵动岛质感升级",
 		"v1.00081 通知位置可切换",
 		"v1.00080 随机主题一键换装",
@@ -1652,7 +1652,11 @@ local function PagesPlayer()
 					jumpLbl.Text = "跳跃 " .. tostring(math.floor(hum.JumpPower * 10) / 10)
 				end
 				local okPing, ping = pcall(function() return plr:GetNetworkPing() end)
+				local dt = workspace.DistributedGameTime or 0
+				local mins = math.floor(dt / 60)
+				local secs = math.floor(dt % 60)
 				statLbl.Text = "帧率 " .. tostring(math.floor(fpsCount * 2)) .. " · 延迟 " .. (okPing and tostring(math.floor(ping * 1000)) .. "ms" or "--")
+					.. " · 本局 " .. string.format("%d:%02d", mins, secs)
 				fpsCount = 0
 			end)
 			task.wait(0.5)
@@ -2280,5 +2284,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00086 加载完成")
+	Notify.show("AT Hub", "v1.00087 加载完成")
 end)
