@@ -1368,7 +1368,8 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub v1.00083", "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
-		"v1.00083 灵动岛质感升级",
+		"v1.00083 关于页版本历史",
+		"v1.00082 灵动岛质感升级",
 		"v1.00081 通知位置可切换",
 		"v1.00080 随机主题一键换装",
 		"v1.00079 动画曲线统一",
@@ -1376,7 +1377,6 @@ local function PagesSettings()
 		"v1.00077 页面标题排版",
 		"v1.00076 保存点3槽位",
 		"v1.00075 主题色板选中态",
-		"v1.00074 玩家观察按钮",
 	}
 	for hi, htext in ipairs(hist) do
 		makeRow(segBodies[4], hi + 1, htext, "")
