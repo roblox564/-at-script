@@ -11,6 +11,11 @@ local ENV = envStore()
 if ENV.__AT_HUB_LIVE then
 	local alive = false
 	pcall(function()
+		-- 构建期间 gui 还没挂上，用 loading 标记防止连点两次导致双份界面叠加
+		if ENV.__AT_HUB_LIVE.loading and os.clock() - (ENV.__AT_HUB_LIVE.loadingSince or 0) < 20 then
+			alive = true
+			return
+		end
 		alive = ENV.__AT_HUB_LIVE.gui ~= nil and ENV.__AT_HUB_LIVE.gui.Parent ~= nil
 	end)
 	if alive then
@@ -21,7 +26,7 @@ if ENV.__AT_HUB_LIVE then
 		return
 	end
 end
-ENV.__AT_HUB_LIVE = { gui = nil }
+ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -521,6 +526,7 @@ function Win.build()
 	rootGui = new("ScreenGui", { Name = "ATHub", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 	rootGui.Parent = LP:WaitForChild("PlayerGui")
 	ENV.__AT_HUB_LIVE.gui = rootGui
+	ENV.__AT_HUB_LIVE.loading = nil
 
 	-- 窗口尺寸按屏幕自适应：小屏手机不超出屏幕
 	local vpCam = workspace.CurrentCamera
@@ -845,7 +851,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00102", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00103", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -861,10 +867,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00102" then
+			if remoteVer and remoteVer ~= "v1.00103" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00102")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00103")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -979,7 +985,7 @@ local function PagesHome()
 	-- 每秒刷新
 	task.spawn(function()
 		local hist = { {}, {}, {} }
-		while rootGui.Parent do
+		while rootGui and rootGui.Parent do
 			local vals = {}
 			vals[1] = math.random(55, 62)
 			vals[2] = math.random(18, 55)
@@ -1109,7 +1115,7 @@ local function fxSpawn(def)
 end
 
 task.spawn(function()
-	while rootGui.Parent do
+	while rootGui and rootGui.Parent do
 		if FX_STATE.current then fxSpawn(FX_STATE.current) end
 		task.wait(0.12)
 	end
@@ -1534,9 +1540,10 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00102", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00103", "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00103 修复双开竞态与特效循环报错",
 		"v1.00102 十项体验升级：配色回归+精简模式+透明度等",
 		"v1.00101 分享按钮：一键复制加载命令",
 		"v1.00100 修复切页消失+窗口变矮+瘦身",
@@ -2520,5 +2527,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00102 加载完成")
+	Notify.show("AT Hub", "v1.00103 加载完成")
 end)
