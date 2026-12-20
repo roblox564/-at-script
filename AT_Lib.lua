@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00158"
+local AT_VERSION = "v1.00159"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -670,9 +670,9 @@ function Win.build()
 		BackgroundTransparency = 1,
 	}, canvas)
 
-	-- 侧栏
+	-- 侧栏（默认收起：改用最常见、最稳的顶部横排页签）
 	sideBar = new("Frame", {
-		Size = UDim2.new(0, sideW, 1, 0), BackgroundTransparency = 1,
+		Size = UDim2.new(0, sideW, 1, 0), BackgroundTransparency = 1, Visible = false,
 	}, body)
 	pad(sideBar, 10, 10, 6, 10)
 	layout(sideBar, 4)
@@ -682,16 +682,16 @@ function Win.build()
 		BackgroundTransparency = 0.92, BorderSizePixel = 0,
 	}, sideBar)
 
-	-- 页面容器
+	-- 页面容器（顶部页签模式：内容从页签栏下方开始）
 	pageHost = new("Frame", {
-		Position = UDim2.new(0, sideW, 0, 0), Size = UDim2.new(1, -sideW, 1, 0),
+		Position = UDim2.new(0, 0, 0, 34), Size = UDim2.new(1, 0, 1, -34),
 		BackgroundTransparency = 1, ClipsDescendants = true,
 	}, body)
 
-	-- 顶部标签栏：横排页签（Septus 同款），设置里可切换
+	-- 顶部标签栏：横排页签，最常见的形式，窗口一打开就有
 	topBar = new("Frame", {
 		Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 34),
-		BackgroundTransparency = 1, Visible = false,
+		BackgroundTransparency = 1, Visible = true,
 	}, body)
 	pad(topBar, 10, 6, 10, 0)
 	new("UIListLayout", {
@@ -1427,16 +1427,19 @@ local function PagesSettings()
 		end
 	end))
 
-	-- 标签栏位置：侧边栏 / 顶部横排页签（记忆上次选择）
+	-- 标签栏位置：默认顶部横排页签（最常见形式），这次强制启用，老设置不再覆盖
 	local tabRow = makeRow(segBodies[1], 6, "顶部标签栏", "开=顶部横排页签，关=左侧边栏")
 	local tabSwitch
-	tabSwitch = makeSwitch(tabRow, Prefs.data.tabbar == true, function(on)
+	tabSwitch = makeSwitch(tabRow, true, function(on)
 		Win.applyTabMode(on)
 		Prefs.data.tabbar = on
 		prefsSave()
 		Notify.show("设置", on and "已切换到顶部标签栏" or "已切换到侧边栏")
 	end)
-	if Prefs.data.tabbar == true then Win.applyTabMode(true) end
+	-- 不管以前存过什么，这次都从顶部页签起步，保证页签一定能加载出来
+	Prefs.data.tabbar = true
+	prefsSave()
+	Win.applyTabMode(true)
 	pinRight(tabRow)
 
 	-- 通知位置：顶部 / 底部
@@ -1662,6 +1665,7 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00159 默认顶部横排页签，窗口一开就有",
 		"v1.00158 状态卡接真实帧率延迟+在线人数修复",
 		"v1.00157 纯黑平底界面+页签常亮胶囊底",
 		"v1.00156 检查更新修复+阴影减淡+ESP全家桶",
