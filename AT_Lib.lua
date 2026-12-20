@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00168"
+local AT_VERSION = "v1.00169"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -300,7 +300,7 @@ end
 
 local function makeButton(parent, text, onClick, w)
 	local btn = new("TextButton", {
-		Size = UDim2.new(0, w or 110, 0, 38), BackgroundColor3 = Color3.fromRGB(52, 54, 64),
+		Size = UDim2.new(0, w or 110, 0, 38), BackgroundColor3 = Color3.fromRGB(56, 52, 92),
 		Text = text or "按钮", TextColor3 = CONF.txtMain, Font = CONF.font,
 		TextSize = 14, AutoButtonColor = false, BorderSizePixel = 0,
 	}, parent)
@@ -310,7 +310,7 @@ local function makeButton(parent, text, onClick, w)
 		Rotation = 90,
 	}, btn)
 	hairline(btn, 0.9)
-	hoverable(btn, Color3.fromRGB(45, 45, 45), Color3.fromRGB(60, 60, 60))
+	hoverable(btn, Color3.fromRGB(56, 52, 92), Color3.fromRGB(74, 68, 120))
 	btn.MouseButton1Click:Connect(function()
 		tween(btn, 0.08, CONF.easeOut, CONF.dirOut, { Size = UDim2.new(0, btn.Size.Width.Offset - 3, 0, btn.Size.Height.Offset - 2) })
 		task.delay(0.08, function()
@@ -444,6 +444,39 @@ local marker
 local pageGen = 0
 local sideW = 150
 
+-- 通用滑块拖动：记录手指真实位置，手机/鼠标都跟手（设置页四个滑块此前用过期 Mouse 坐标，手机上一拖就飞）
+local function bindSliderDrag(knob, track, fill, onRel, onRelease)
+	local dragging = false
+	local lastPos = nil
+	knob.InputBegan:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			lastPos = Vector2.new(io.Position.X, io.Position.Y)
+		end
+	end)
+	keepConn(UserInput.InputChanged:Connect(function(io)
+		if dragging and (io.UserInputType == Enum.UserInputType.MouseMovement or io.UserInputType == Enum.UserInputType.Touch) then
+			lastPos = Vector2.new(io.Position.X, io.Position.Y)
+		end
+	end))
+	keepConn(UserInput.InputEnded:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
+			if dragging and onRelease then pcall(onRelease) end
+			dragging = false
+		end
+	end))
+	keepConn(RunService.RenderStepped:Connect(function()
+		-- 收起或关掉界面后立刻停手，不再跟着手指改数值
+		if dragging and canvas and canvas.Visible and not minimized then
+			local px = lastPos and lastPos.X or Mouse.X
+			local rel = math.clamp((px - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
+			fill.Size = UDim2.new(rel, 0, 1, 0)
+			knob.Position = UDim2.new(rel, 0, 0.5, 0)
+			pcall(onRel, rel)
+		end
+	end))
+end
+
 function Win.playOpen()
 	-- 记住当前尺寸：收起再展开不再被硬编码重置，小屏也不会被撑爆
 	local sz = Win.lastSize or canvas.Size
@@ -564,11 +597,11 @@ function Win.build()
 	ENV.__AT_HUB_LIVE.gui = rootGui
 	ENV.__AT_HUB_LIVE.loading = nil
 
-	-- 窗口尺寸按屏幕自适应：小屏手机不超出屏幕
+	-- 窗口尺寸按屏幕自适应：按屏幕比例给足空间，不再被 232px 顶死（又小又挤的根源）
 	local vpCam = workspace.CurrentCamera
 	local vpSize = vpCam and vpCam.ViewportSize or Vector2.new(1024, 768)
-	local winW = math.clamp(vpSize.X - 24, 300, 440)
-	local winH = math.clamp(vpSize.Y - 24, 200, 232)
+	local winW = math.clamp(math.floor(vpSize.X * 0.4), 320, 520)
+	local winH = math.clamp(math.floor(vpSize.Y * 0.62), 260, 560)
 	Win.lastSize = UDim2.fromOffset(winW, winH)
 	canvas = new("CanvasGroup", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
@@ -1088,11 +1121,11 @@ local function PagesHome()
 			else
 				Notify.show("AT Hub", "已是最新版本 " .. AT_VERSION)
 			end
-			-- 脉冲一圈
+			-- 脉冲一圈：结束恢复原尺寸，不再点一次矮一截
 			for _ = 1, 2 do
-				tween(checkBtn, 0.2, CONF.easeOut, CONF.dirOut, { Size = UDim2.fromOffset(102, 36) })
+				tween(checkBtn, 0.2, CONF.easeOut, CONF.dirOut, { Size = UDim2.fromOffset(102, 41) })
 				task.wait(0.2)
-				tween(checkBtn, 0.2, CONF.easeBack, CONF.dirOut, { Size = UDim2.fromOffset(96, 34) })
+				tween(checkBtn, 0.2, CONF.easeBack, CONF.dirOut, { Size = UDim2.fromOffset(96, 38) })
 				task.wait(0.2)
 			end
 		end)
@@ -1437,18 +1470,8 @@ local function PagesSettings()
 	corner(bFill, 3)
 	local bKnob = new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = CONF.txtMain, Text = "", BorderSizePixel = 0, ZIndex = 4 }, bTrack)
 	corner(bKnob, 8)
-	local bDrag = false
-	bKnob.InputBegan:Connect(function(io)
-		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then bDrag = true end
-	end)
-	keepConn(UserInput.InputEnded:Connect(function(io)
-		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then bDrag = false end
-	end))
-	keepConn(RunService.RenderStepped:Connect(function()
-		if bDrag and Win.grad then
-			local rel = math.clamp((Mouse.X - bTrack.AbsolutePosition.X) / math.max(bTrack.AbsoluteSize.X, 1), 0, 1)
-			bFill.Size = UDim2.new(rel, 0, 1, 0)
-			bKnob.Position = UDim2.new(rel, 0, 0.5, 0)
+	bindSliderDrag(bKnob, bTrack, bFill, function(rel)
+		if Win.grad then
 			-- 刻度与默认配色对齐：滑块正中就是默认的深紫夜色（44/40/78 → 26/24/46）
 			local dr = math.floor(12 + rel * 64)
 			local dg = math.floor(8 + rel * 64)
@@ -1465,7 +1488,7 @@ local function PagesSettings()
 				ColorSequenceKeypoint.new(1, Color3.fromRGB(lr, lg, lb)),
 			})
 		end
-	end))
+	end)
 
 	-- 窗口大小滑块
 	local sizeRow = makeRow(segBodies[1], 5, "窗口大小", "拖动调整窗口尺寸")
@@ -1475,26 +1498,16 @@ local function PagesSettings()
 	corner(sFill2, 3)
 	local sKnob = new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = CONF.txtMain, Text = "", BorderSizePixel = 0, ZIndex = 4 }, sTrack)
 	corner(sKnob, 8)
-	local sDrag2 = false
-	sKnob.InputBegan:Connect(function(io)
-		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then sDrag2 = true end
-	end)
-	keepConn(UserInput.InputEnded:Connect(function(io)
-		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then sDrag2 = false end
-	end))
-	keepConn(RunService.RenderStepped:Connect(function()
-		if sDrag2 then
-			local rel = math.clamp((Mouse.X - sTrack.AbsolutePosition.X) / math.max(sTrack.AbsoluteSize.X, 1), 0, 1)
-			sFill2.Size = UDim2.new(rel, 0, 1, 0)
-			sKnob.Position = UDim2.new(rel, 0, 0.5, 0)
-			local w = math.floor(360 + rel * 280)
-			local h = math.floor(w * 232 / 440)
-			if not minimized then
-				canvas.Size = UDim2.fromOffset(w, h)
-				Win.lastSize = canvas.Size
-			end
+	bindSliderDrag(sKnob, sTrack, sFill2, function(rel)
+		local w = math.floor(360 + rel * 280)
+		-- 高宽比跟随当前窗口，不再写死旧尺寸的比例
+		local ratio = (Win.lastSize and Win.lastSize.Height.Offset / math.max(Win.lastSize.Width.Offset, 1)) or 0.6
+		local h = math.floor(w * ratio)
+		if not minimized then
+			canvas.Size = UDim2.fromOffset(w, h)
+			Win.lastSize = canvas.Size
 		end
-	end))
+	end)
 
 	-- 标签栏位置：默认顶部横排页签（最常见形式），这次强制启用，老设置不再覆盖
 	local tabRow = makeRow(segBodies[1], 6, "顶部标签栏", "开=顶部横排页签，关=左侧边栏")
@@ -1578,21 +1591,9 @@ local function PagesSettings()
 	corner(aFill, 3)
 	local aKnob = new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = CONF.txtMain, Text = "", BorderSizePixel = 0, ZIndex = 4 }, aTrack)
 	corner(aKnob, 8)
-	local aDrag = false
-	aKnob.InputBegan:Connect(function(io)
-		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then aDrag = true end
+	bindSliderDrag(aKnob, aTrack, aFill, function(rel)
+		canvas.BackgroundTransparency = rel * 0.6
 	end)
-	keepConn(UserInput.InputEnded:Connect(function(io)
-		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then aDrag = false end
-	end))
-	keepConn(RunService.RenderStepped:Connect(function()
-		if aDrag and canvas then
-			local rel = math.clamp((Mouse.X - aTrack.AbsolutePosition.X) / math.max(aTrack.AbsoluteSize.X, 1), 0, 1)
-			aFill.Size = UDim2.new(rel, 0, 1, 0)
-			aKnob.Position = UDim2.new(rel, 0, 0.5, 0)
-			canvas.BackgroundTransparency = rel * 0.6
-		end
-	end))
 
 	-- 重置偏好：清空记忆的设置，外观一并回到默认
 	local resetRow = makeRow(segBodies[1], 13, "恢复默认", "清空记忆并还原外观")
@@ -1712,28 +1713,17 @@ local function PagesSettings()
 	corner(tFill, 3)
 	local tKnob = new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = CONF.txtMain, Text = "", BorderSizePixel = 0, ZIndex = 4 }, tTrack)
 	corner(tKnob, 8)
-	local tDrag = false
-	tKnob.InputBegan:Connect(function(io)
-		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then tDrag = true end
+	bindSliderDrag(tKnob, tTrack, tFill, function(rel)
+		pcall(function()
+			game:GetService("Lighting").ClockTime = rel * 24
+		end)
 	end)
-	keepConn(UserInput.InputEnded:Connect(function(io)
-		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then tDrag = false end
-	end))
-	keepConn(RunService.RenderStepped:Connect(function()
-		if tDrag then
-			local rel = math.clamp((Mouse.X - tTrack.AbsolutePosition.X) / math.max(tTrack.AbsoluteSize.X, 1), 0, 1)
-			tFill.Size = UDim2.new(rel, 0, 1, 0)
-			tKnob.Position = UDim2.new(rel, 0, 0.5, 0)
-			pcall(function()
-				game:GetService("Lighting").ClockTime = rel * 24
-			end)
-		end
-	end))
 
 	-- 关于页
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00169 窗口加大不再挤+设置滑块手机跟手+40套主题真彩色+按钮紫调统一",
 		"v1.00168 深紫夜色主题+窗口月亮夜景，修好渐变乘法发黑的根源",
 		"v1.00167 关窗自动还原移速/跳跃，不再卡在调高的数值",
 		"v1.00166 通知卡底色对齐冷炭蓝调，补齐重做遗漏",
@@ -1848,34 +1838,32 @@ end
 ----------------------------------------------------------------
 -- Expansion II · 主题市场
 ----------------------------------------------------------------
--- 30 套主题：{名字, 暗点, 中点, 亮点, 强调色}
+-- 40 套主题：{名字, 暗点RGB, 中点RGB, 亮点RGB, 强调色RGB}——真彩色，不再是全灰
 local function pack(n, d, m, l, a) return { name = n, dark = d, mid = m, light = l, accent = a } end
+local function rgb3(c) return Color3.fromRGB(c[1], c[2], c[3]) end
 local THEME_PACKS = {
-	pack("晨雾",105,175,248,{ 255,255,255 }), pack("曜石",12,40,90,{ 255,255,255 }), pack("墨玉",20,55,130,{ 180,255,200 }),
-	pack("象牙",140,200,252,{ 60,60,60 }), pack("血月",30,70,120,{ 255,80,80 }), pack("深海",10,35,80,{ 80,160,255 }),
-	pack("毒液",15,45,95,{ 120,255,80 }), pack("日落",40,90,160,{ 255,160,60 }), pack("赛博",18,50,110,{ 200,80,255 }),
-	pack("沙漠",60,130,210,{ 230,190,100 }), pack("极地",160,215,250,{ 90,180,255 }), pack("熔岩",25,60,110,{ 255,100,40 }),
-	pack("薄荷",120,190,240,{ 100,230,180 }), pack("玫瑰",130,195,245,{ 255,120,160 }), pack("鎏金",45,110,180,{ 255,215,100 }),
-	pack("森林",25,65,115,{ 100,220,120 }), pack("紫晶",30,75,140,{ 180,120,255 }), pack("冰蓝",35,85,150,{ 140,220,255 }),
-	pack("琥珀",50,115,190,{ 255,190,80 }), pack("钢青",40,95,165,{ 150,180,220 }), pack("樱粉",150,210,250,{ 255,150,190 }),
-	pack("橄榄",55,120,195,{ 180,210,100 }), pack("靛蓝",22,58,118,{ 100,120,255 }), pack("珊瑚",65,135,205,{ 255,130,120 }),
-	pack("松石",30,80,145,{ 80,220,200 }), pack("暗夜紫",16,42,92,{ 160,100,255 }), pack("青铜",48,105,172,{ 200,170,110 }),
-	pack("月光",28,72,138,{ 220,225,255 }), pack("焰橙",35,88,155,{ 255,140,50 }), pack("青柠",70,145,215,{ 180,255,80 }),
-	pack("蜜桃",165,205,248,{ 255,170,180 }), pack("海盐",140,190,240,{ 190,230,255 }), pack("抹茶",110,175,190,{ 160,235,170 }),
-	pack("乌梅",35,60,110,{ 210,140,255 }), pack("焦糖",70,125,185,{ 235,180,110 }), pack("雾蓝",55,105,170,{ 150,200,255 }),
-	pack("暖砂",95,155,215,{ 240,205,150 }), pack("紫藤",120,170,235,{ 225,180,255 }), pack("苔原",60,115,160,{ 170,225,190 })
+	pack("夜紫",{44,40,78},{34,31,60},{26,24,46},{150,140,255}), pack("晨雾",{52,58,74},{66,74,94},{84,94,118},{200,215,255}), pack("曜石",{18,18,24},{28,28,38},{40,40,54},{255,255,255}), pack("墨玉",{16,34,28},{24,50,42},{34,70,58},{160,255,200}),
+	pack("象牙",{120,118,110},{160,158,148},{205,203,195},{60,60,60}), pack("血月",{40,16,20},{64,24,30},{92,36,44},{255,80,80}), pack("深海",{10,24,44},{16,38,68},{24,56,98},{80,160,255}), pack("毒液",{18,36,20},{28,56,30},{40,80,44},{120,255,80}),
+	pack("日落",{52,30,18},{84,48,26},{120,70,38},{255,160,60}), pack("赛博",{24,14,44},{38,22,70},{56,34,100},{200,80,255}), pack("沙漠",{70,54,34},{105,82,52},{145,114,74},{230,190,100}), pack("极地",{60,84,104},{88,120,146},{122,160,190},{140,220,255}),
+	pack("熔岩",{40,18,14},{66,30,22},{96,46,34},{255,100,40}), pack("薄荷",{22,48,42},{34,72,62},{50,100,86},{100,230,180}), pack("玫瑰",{52,22,32},{80,34,48},{112,48,66},{255,120,160}), pack("鎏金",{48,38,18},{76,60,28},{108,86,42},{255,215,100}),
+	pack("森林",{18,38,22},{28,58,34},{42,82,50},{100,220,120}), pack("紫晶",{34,20,52},{52,32,78},{74,46,108},{180,120,255}), pack("冰蓝",{20,36,52},{32,56,80},{46,78,110},{140,220,255}), pack("琥珀",{56,40,18},{88,62,28},{124,88,42},{255,190,80}),
+	pack("钢青",{28,38,50},{44,58,76},{62,80,104},{150,180,220}), pack("樱粉",{56,34,44},{86,52,66},{120,74,92},{255,150,190}), pack("橄榄",{40,44,26},{62,68,40},{88,96,58},{180,210,100}), pack("靛蓝",{20,24,52},{32,38,80},{46,56,112},{100,120,255}),
+	pack("珊瑚",{56,28,24},{86,44,38},{120,64,54},{255,130,120}), pack("松石",{16,44,48},{26,68,74},{38,96,104},{80,220,200}), pack("暗夜紫",{24,16,44},{38,26,70},{56,40,100},{160,100,255}), pack("青铜",{44,36,24},{68,56,38},{96,80,54},{200,170,110}),
+	pack("月光",{30,34,52},{46,54,80},{66,78,112},{220,225,255}), pack("焰橙",{48,26,14},{76,42,22},{108,62,34},{255,140,50}), pack("青柠",{34,44,20},{54,68,32},{78,96,46},{180,255,80}), pack("蜜桃",{64,44,44},{96,66,64},{132,92,88},{255,170,180}),
+	pack("海盐",{40,56,68},{62,84,100},{88,116,136},{190,230,255}), pack("抹茶",{36,46,34},{56,70,50},{80,98,70},{160,235,170}), pack("乌梅",{40,20,44},{62,32,68},{88,48,96},{210,140,255}), pack("焦糖",{56,38,24},{86,60,38},{120,86,56},{235,180,110}),
+	pack("雾蓝",{30,42,58},{46,64,88},{66,90,122},{150,200,255}), pack("暖砂",{58,48,38},{88,74,58},{122,102,80},{240,205,150}), pack("紫藤",{44,32,58},{68,50,88},{96,72,122},{225,180,255}), pack("苔原",{30,42,38},{46,64,58},{66,90,82},{170,225,190})
 }
 
 local function applyThemePack(pack)
 	if Win.grad then
 		Win.grad.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(pack.dark, pack.dark, pack.dark)),
-			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(pack.mid, pack.mid, pack.mid)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(pack.light, pack.light, pack.light)),
+			ColorSequenceKeypoint.new(0, rgb3(pack.dark)),
+			ColorSequenceKeypoint.new(0.55, rgb3(pack.mid)),
+			ColorSequenceKeypoint.new(1, rgb3(pack.light)),
 		})
 	end
 	if pack.accent then
-		CONF.accent = Color3.fromRGB(pack.accent[1], pack.accent[2], pack.accent[3])
+		CONF.accent = rgb3(pack.accent)
 	end
 end
 
@@ -1884,7 +1872,7 @@ local function PagesMarket()
 
 	new("TextLabel", {
 		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
-		Text = "30 款主题 · 点击即换", TextColor3 = CONF.txtDim, Font = CONF.font,
+		Text = tostring(#THEME_PACKS) .. " 款主题 · 点击即换", TextColor3 = CONF.txtDim, Font = CONF.font,
 		TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
 	}, page)
 
@@ -1899,7 +1887,7 @@ local function PagesMarket()
 
 	for i, pack in ipairs(THEME_PACKS) do
 		local card = new("TextButton", {
-			BackgroundColor3 = Color3.fromRGB(pack.dark, pack.dark, pack.dark),
+			BackgroundColor3 = rgb3(pack.dark),
 			Text = "", AutoButtonColor = false, BorderSizePixel = 0, LayoutOrder = i,
 		}, grid)
 		corner(card, 10)
@@ -1919,8 +1907,8 @@ local function PagesMarket()
 		end)
 		new("UIGradient", {
 			Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(pack.dark, pack.dark, pack.dark)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(pack.light, pack.light, pack.light)),
+				ColorSequenceKeypoint.new(0, rgb3(pack.dark)),
+				ColorSequenceKeypoint.new(1, rgb3(pack.light)),
 			}),
 			Rotation = 120,
 		}, card)
@@ -1929,16 +1917,11 @@ local function PagesMarket()
 			BackgroundTransparency = 1, ZIndex = 3,
 		}, card)
 		layout(barHost, 3, Enum.FillDirection.Horizontal)
-		local packCols = {
-			{ pack.dark, pack.dark, pack.dark },
-			{ pack.mid, pack.mid, pack.mid },
-			{ pack.light, pack.light, pack.light },
-			pack.accent,
-		}
+		local packCols = { pack.dark, pack.mid, pack.light, pack.accent }
 		for ci, cc in ipairs(packCols) do
 			local chip = new("Frame", {
 				Size = UDim2.new(0.25, -3, 1, 0),
-				BackgroundColor3 = Color3.fromRGB(cc[1], cc[2], cc[3]),
+				BackgroundColor3 = rgb3(cc),
 				BorderSizePixel = 0, LayoutOrder = ci, ZIndex = 3,
 			}, barHost)
 			corner(chip, 3)
@@ -1946,7 +1929,7 @@ local function PagesMarket()
 		new("TextLabel", {
 			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6),
 			Size = UDim2.new(1, -16, 0, 16), BackgroundTransparency = 1,
-			Text = pack.name, TextColor3 = Color3.fromRGB(pack.accent[1], pack.accent[2], pack.accent[3]),
+			Text = pack.name, TextColor3 = rgb3(pack.accent),
 			Font = CONF.font, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
 		}, card)
 		card.MouseButton1Click:Connect(function()
