@@ -378,8 +378,15 @@ function Notify.show(title, body)
 		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
 		TextWrapped = true,
 	}, card)
-	card.Position = UDim2.new(1.2, 0, card.Position.Y.Scale, card.Position.Y.Offset)
-	tween(card, 0.35, CONF.easeBack, CONF.dirOut, { BackgroundTransparency = 0, Position = UDim2.new(0, 0, card.Position.Y.Scale, card.Position.Y.Offset) })
+	-- 进入方向自适应：通知在底部时从下滑入，否则从右滑入
+	local fromBottom = Notify.holder.AnchorPoint.Y == 1
+	if fromBottom then
+		card.Position = UDim2.new(card.Position.X.Scale, card.Position.X.Offset, 1.4, 0)
+		tween(card, 0.35, CONF.easeBack, CONF.dirOut, { BackgroundTransparency = 0, Position = UDim2.new(0, 0, 1, 0) })
+	else
+		card.Position = UDim2.new(1.2, 0, card.Position.Y.Scale, card.Position.Y.Offset)
+		tween(card, 0.35, CONF.easeBack, CONF.dirOut, { BackgroundTransparency = 0, Position = UDim2.new(0, 0, card.Position.Y.Scale, card.Position.Y.Offset) })
+	end
 	task.delay(3.2, function()
 		tween(card, 0.25, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = 1 })
 		task.delay(0.3, function() card:Destroy() end)
@@ -796,7 +803,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00085", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00086", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -812,10 +819,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00085" then
+			if remoteVer and remoteVer ~= "v1.00086" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00085")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00086")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1366,10 +1373,10 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00085", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00086", "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
-		"v1.00085 关于页版本历史",
+		"v1.00086 关于页版本历史",
 		"v1.00082 灵动岛质感升级",
 		"v1.00081 通知位置可切换",
 		"v1.00080 随机主题一键换装",
@@ -2273,5 +2280,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00085 加载完成")
+	Notify.show("AT Hub", "v1.00086 加载完成")
 end)
