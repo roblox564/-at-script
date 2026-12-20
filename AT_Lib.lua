@@ -766,7 +766,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00065", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00066", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -782,10 +782,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00065" then
+			if remoteVer and remoteVer ~= "v1.00066" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00065")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00066")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1293,7 +1293,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00065", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00066", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -1510,12 +1510,14 @@ local function PagesPlayer()
 		TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, infoCard)
-	new("TextLabel", {
+	local statLbl = new("TextLabel", {
 		BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 50),
-		Size = UDim2.new(1, 0, 0, 16), Text = "进入地图后自动读取数值",
+		Size = UDim2.new(1, 0, 0, 16), Text = "帧率 -- · 延迟 --",
 		TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, infoCard)
+	local fpsCount = 0
+	RunService.RenderStepped:Connect(function() fpsCount = fpsCount + 1 end)
 	task.spawn(function()
 		while infoCard.Parent do
 			pcall(function()
@@ -1526,6 +1528,9 @@ local function PagesPlayer()
 					speedLbl.Text = "速度 " .. tostring(math.floor(hum.WalkSpeed * 10) / 10)
 					jumpLbl.Text = "跳跃 " .. tostring(math.floor(hum.JumpPower * 10) / 10)
 				end
+				local okPing, ping = pcall(function() return plr:GetNetworkPing() end)
+				statLbl.Text = "帧率 " .. tostring(math.floor(fpsCount * 2)) .. " · 延迟 " .. (okPing and tostring(math.floor(ping * 1000)) .. "ms" or "--")
+				fpsCount = 0
 			end)
 			task.wait(0.5)
 		end
@@ -2055,5 +2060,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00065 加载完成")
+	Notify.show("AT Hub", "v1.00066 加载完成")
 end)
