@@ -244,6 +244,13 @@ local function makeRow(parentCard, order, title, subtitle)
 		LayoutOrder = order or 0,
 	}, parentCard)
 	pad(row, 14, 8, 14, 8)
+	-- 卡片质感：纵向微渐变 + 发丝描边，告别平面贴纸感
+	-- 渐变用亮度系数（白→浅灰），与底色相乘，不干扰悬停变色
+	new("UIGradient", {
+		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(212, 212, 212)),
+		Rotation = 90,
+	}, row)
+	hairline(row, 0.94)
 	-- 顶部微高光：一条 1px 亮线让卡片有体积感
 	new("Frame", {
 		Size = UDim2.new(1, -8, 0, 1), Position = UDim2.new(0, 4, 0, 0),
@@ -283,6 +290,11 @@ local function makeButton(parent, text, onClick, w)
 		TextSize = 13, AutoButtonColor = false, BorderSizePixel = 0,
 	}, parent)
 	corner(btn, 10)
+	new("UIGradient", {
+		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(198, 198, 198)),
+		Rotation = 90,
+	}, btn)
+	hairline(btn, 0.9)
 	hoverable(btn, Color3.fromRGB(45, 45, 45), Color3.fromRGB(60, 60, 60))
 	btn.MouseButton1Click:Connect(function()
 		tween(btn, 0.08, CONF.easeIn, CONF.dirIn, { Size = UDim2.new(0, btn.Size.Width.Offset - 3, 0, btn.Size.Height.Offset - 2) })
@@ -443,9 +455,9 @@ function Win.bindDrag()
 				local pos = canvas.Position
 				local snapX, snapY = nil, nil
 				if pos.X.Offset < 60 then snapX = 10 end
-				if pos.X.Offset > vp.X - 60 then snapX = vp.X - 450 end
+				if pos.X.Offset > vp.X - 60 then snapX = vp.X - canvas.AbsoluteSize.X - 10 end
 				if pos.Y.Offset < 60 then snapY = 10 end
-				if pos.Y.Offset > vp.Y - 60 then snapY = vp.Y - 330 end
+				if pos.Y.Offset > vp.Y - 60 then snapY = vp.Y - canvas.AbsoluteSize.Y - 10 end
 				if snapX or snapY then
 					tween(canvas, 0.25, CONF.easeBack, CONF.dirOut, {
 						Position = UDim2.new(0, snapX or pos.X.Offset, 0, snapY or pos.Y.Offset),
@@ -473,13 +485,40 @@ function Win.build()
 	rootGui.Parent = LP:WaitForChild("PlayerGui")
 	ENV.__AT_HUB_LIVE.gui = rootGui
 
+	-- 窗口尺寸按屏幕自适应：小屏手机不超出屏幕
+	local vpCam = workspace.CurrentCamera
+	local vpSize = vpCam and vpCam.ViewportSize or Vector2.new(1024, 768)
+	local winW = math.clamp(vpSize.X - 24, 300, 440)
+	local winH = math.clamp(vpSize.Y - 24, 220, 320)
 	canvas = new("CanvasGroup", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(440, 320), BackgroundColor3 = Color3.fromRGB(95, 95, 95),
+		Size = UDim2.fromOffset(winW, winH), BackgroundColor3 = Color3.fromRGB(95, 95, 95),
 		BorderSizePixel = 0, GroupTransparency = 1,
 	}, rootGui)
 	corner(canvas, 16)
 	hairline(canvas)
+
+	-- 窗口投影：双层柔影，浮在游戏画面上而不是贴片上
+	local shadow1 = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = canvas.Position,
+		Size = UDim2.new(0, winW + 32, 0, winH + 32),
+		BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = 0.82,
+		BorderSizePixel = 0, ZIndex = 0,
+	}, rootGui)
+	corner(shadow1, 26)
+	local shadow2 = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = canvas.Position,
+		Size = UDim2.new(0, winW + 14, 0, winH + 14),
+		BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = 0.68,
+		BorderSizePixel = 0, ZIndex = 0,
+	}, rootGui)
+	corner(shadow2, 22)
+	RunService.RenderStepped:Connect(function()
+		shadow1.Position = canvas.Position
+		shadow2.Position = canvas.Position
+		shadow1.Visible = canvas.Visible
+		shadow2.Visible = canvas.Visible
+	end)
 
 	-- 对角黑→白渐变背景（签名视觉）
 	Win.grad = new("UIGradient", {
@@ -727,7 +766,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00064", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00065", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -743,10 +782,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00064" then
+			if remoteVer and remoteVer ~= "v1.00065" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00064")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00065")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1254,7 +1293,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00064", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00065", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -2016,5 +2055,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00064 加载完成")
+	Notify.show("AT Hub", "v1.00065 加载完成")
 end)
