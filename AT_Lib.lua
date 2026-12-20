@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00162"
+local AT_VERSION = "v1.00163"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -71,7 +71,7 @@ local Mouse = LP:GetMouse()
 
 local CONF = {
 	-- 视觉基调：黑到白渐变 + 灰阶体系
-	bgDark    = Color3.fromRGB(12, 12, 12),
+	bgDark    = Color3.fromRGB(30, 30, 30),
 	card      = Color3.fromRGB(60, 60, 60),
 	cardHover = Color3.fromRGB(76, 76, 76),
 	stroke    = Color3.fromRGB(255, 255, 255),
@@ -571,7 +571,7 @@ function Win.build()
 	Win.lastSize = UDim2.fromOffset(winW, winH)
 	canvas = new("CanvasGroup", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(winW, winH), BackgroundColor3 = Color3.fromRGB(16, 16, 16),
+		Size = UDim2.fromOffset(winW, winH), BackgroundColor3 = Color3.fromRGB(38, 38, 38),
 		BorderSizePixel = 0, GroupTransparency = 1,
 	}, rootGui)
 	corner(canvas, 16)
@@ -607,9 +607,9 @@ function Win.build()
 	-- 改成主流脚本的纯黑平底风，干净不浑
 	Win.grad = new("UIGradient", {
 		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 16, 16)),
-			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(16, 16, 16)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 12, 12)),
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(46, 46, 46)),
+			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(38, 38, 38)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 30, 30)),
 		}),
 		Rotation = 135,
 	}, canvas)
@@ -727,7 +727,7 @@ end
 -- 侧栏页签与顶部页签的创建逻辑抽出来：首次创建和丢失重建共用同一套代码
 local function attachSidebarBtn(e)
 	local btn = new("TextButton", {
-		Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = Color3.fromRGB(30, 30, 30),
+		Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = Color3.fromRGB(52, 52, 52),
 		BackgroundTransparency = 0.4,
 		Text = e.name, TextColor3 = CONF.txtDim, Font = CONF.font,
 		TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
@@ -760,7 +760,7 @@ local function attachTopBtn(e)
 	if not topBar then return end
 	local tbtn = new("TextButton", {
 		Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundColor3 = Color3.fromRGB(45, 45, 45), BackgroundTransparency = 0.35,
+		BackgroundColor3 = Color3.fromRGB(58, 58, 58), BackgroundTransparency = 0.35,
 		Text = e.name, TextColor3 = CONF.txtDim,
 		Font = CONF.font, TextSize = 14,
 		LayoutOrder = e.order or #Win.pageOrder,
@@ -1405,10 +1405,10 @@ local function PagesSettings()
 			local rel = math.clamp((Mouse.X - bTrack.AbsolutePosition.X) / math.max(bTrack.AbsoluteSize.X, 1), 0, 1)
 			bFill.Size = UDim2.new(rel, 0, 1, 0)
 			bKnob.Position = UDim2.new(rel, 0, 0.5, 0)
-			-- 刻度与默认配色对齐：滑块正中就是默认的 22/16/12
-			local dark = math.floor(8 + rel * 28)
-			local mid = math.floor(6 + rel * 20)
-			local light = math.floor(4 + rel * 16)
+			-- 刻度与默认配色对齐：滑块正中就是默认的 46/38/30
+			local dark = math.floor(30 + rel * 32)
+			local mid = math.floor(30 + rel * 16)
+			local light = math.floor(24 + rel * 12)
 			Win.grad.Color = ColorSequence.new({
 				ColorSequenceKeypoint.new(0, Color3.fromRGB(dark, dark, dark)),
 				ColorSequenceKeypoint.new(0.55, Color3.fromRGB(mid, mid, mid)),
@@ -1552,9 +1552,9 @@ local function PagesSettings()
 		pcall(function()
 			if Win.grad then
 				Win.grad.Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 16, 16)),
-					ColorSequenceKeypoint.new(0.55, Color3.fromRGB(16, 16, 16)),
-					ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 12, 12)),
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(46, 46, 46)),
+					ColorSequenceKeypoint.new(0.55, Color3.fromRGB(38, 38, 38)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 30, 30)),
 				})
 			end
 			if canvas then canvas.BackgroundTransparency = 0 end
@@ -1632,7 +1632,7 @@ local function PagesSettings()
 		local fxStroke = new("UIStroke", { Color = CONF.stroke, Thickness = 1.2, Transparency = 0.4 }, fxCard)
 		local preview = new("Frame", {
 			Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 52),
-			BackgroundColor3 = Color3.fromRGB(16, 16, 16), BorderSizePixel = 0,
+			BackgroundColor3 = Color3.fromRGB(24, 24, 24), BorderSizePixel = 0,
 		}, fxCard)
 		corner(preview, 8)
 		fxPreview(def, preview)
@@ -1684,6 +1684,7 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00163 界面整体调亮一档，不再黑成一团",
 		"v1.00162 帧率计数合并为一条每帧连接，省一份开销",
 		"v1.00161 关界面自动还原功能状态（飞行/夜视/无重力等）",
 		"v1.00160 页签自愈弹窗可见+加载报页签数",
