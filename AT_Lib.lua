@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00163"
+local AT_VERSION = "v1.00164"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -70,18 +70,18 @@ local LP = Players.LocalPlayer
 local Mouse = LP:GetMouse()
 
 local CONF = {
-	-- 视觉基调：黑到白渐变 + 灰阶体系
-	bgDark    = Color3.fromRGB(30, 30, 30),
-	card      = Color3.fromRGB(60, 60, 60),
-	cardHover = Color3.fromRGB(76, 76, 76),
+	-- 视觉基调：冷炭底 + 蓝点缀（0 基础重做的设计语言）
+	bgDark    = Color3.fromRGB(22, 23, 28),
+	card      = Color3.fromRGB(44, 46, 56),
+	cardHover = Color3.fromRGB(56, 58, 70),
 	stroke    = Color3.fromRGB(255, 255, 255),
 	txtMain   = Color3.fromRGB(255, 255, 255),
-	txtDim    = Color3.fromRGB(200, 200, 200),
-	txtFaint  = Color3.fromRGB(150, 150, 150),
-	accent    = Color3.fromRGB(255, 255, 255),
+	txtDim    = Color3.fromRGB(195, 197, 205),
+	txtFaint  = Color3.fromRGB(150, 152, 160),
+	accent    = Color3.fromRGB(100, 145, 255),
 	font      = Enum.Font.GothamMedium,
 	fontBold  = Enum.Font.GothamBold,
-	radius    = 14,
+	radius    = 12,
 	-- 动效
 	tFast  = 0.14,
 	tNorm  = 0.2,
@@ -299,7 +299,7 @@ end
 
 local function makeButton(parent, text, onClick, w)
 	local btn = new("TextButton", {
-		Size = UDim2.new(0, w or 110, 0, 38), BackgroundColor3 = Color3.fromRGB(45, 45, 45),
+		Size = UDim2.new(0, w or 110, 0, 38), BackgroundColor3 = Color3.fromRGB(52, 54, 64),
 		Text = text or "按钮", TextColor3 = CONF.txtMain, Font = CONF.font,
 		TextSize = 14, AutoButtonColor = false, BorderSizePixel = 0,
 	}, parent)
@@ -571,7 +571,7 @@ function Win.build()
 	Win.lastSize = UDim2.fromOffset(winW, winH)
 	canvas = new("CanvasGroup", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(winW, winH), BackgroundColor3 = Color3.fromRGB(38, 38, 38),
+		Size = UDim2.fromOffset(winW, winH), BackgroundColor3 = Color3.fromRGB(28, 29, 34),
 		BorderSizePixel = 0, GroupTransparency = 1,
 	}, rootGui)
 	corner(canvas, 16)
@@ -607,9 +607,9 @@ function Win.build()
 	-- 改成主流脚本的纯黑平底风，干净不浑
 	Win.grad = new("UIGradient", {
 		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(46, 46, 46)),
-			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(38, 38, 38)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 30, 30)),
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(36, 38, 46)),
+			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(28, 29, 34)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(22, 23, 28)),
 		}),
 		Rotation = 135,
 	}, canvas)
@@ -624,15 +624,22 @@ function Win.build()
 		Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = CONF.txtMain,
 		BackgroundTransparency = 0.9, BorderSizePixel = 0,
 	}, titleBar)
+	-- 标题左侧主题蓝圆点：一眼认出品牌色
+	local logoDot = new("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0),
+		Size = UDim2.fromOffset(7, 7), BackgroundColor3 = CONF.accent,
+		BorderSizePixel = 0,
+	}, titleBar)
+	corner(logoDot, 4)
 	new("TextLabel", {
-		BackgroundTransparency = 1, Size = UDim2.new(0, 200, 1, 0),
+		BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0), Size = UDim2.new(0, 186, 1, 0),
 		Text = "AT HUB", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left,
 	}, titleBar)
 	-- 标题栏呼吸指示灯：像系统状态灯一样缓慢明灭
 	local tDot = new("Frame", {
 		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(0, -8, 0.5, 0),
-		Size = UDim2.fromOffset(6, 6), BackgroundColor3 = CONF.txtMain,
+		Size = UDim2.fromOffset(6, 6), BackgroundColor3 = CONF.accent,
 		BackgroundTransparency = 0.3, BorderSizePixel = 0,
 	}, titleBar)
 	corner(tDot, 3)
@@ -727,7 +734,7 @@ end
 -- 侧栏页签与顶部页签的创建逻辑抽出来：首次创建和丢失重建共用同一套代码
 local function attachSidebarBtn(e)
 	local btn = new("TextButton", {
-		Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = Color3.fromRGB(52, 52, 52),
+		Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = Color3.fromRGB(54, 56, 66),
 		BackgroundTransparency = 0.4,
 		Text = e.name, TextColor3 = CONF.txtDim, Font = CONF.font,
 		TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
@@ -760,7 +767,7 @@ local function attachTopBtn(e)
 	if not topBar then return end
 	local tbtn = new("TextButton", {
 		Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundColor3 = Color3.fromRGB(58, 58, 58), BackgroundTransparency = 0.35,
+		BackgroundColor3 = Color3.fromRGB(54, 56, 66), BackgroundTransparency = 0.35,
 		Text = e.name, TextColor3 = CONF.txtDim,
 		Font = CONF.font, TextSize = 14,
 		LayoutOrder = e.order or #Win.pageOrder,
@@ -810,15 +817,19 @@ function Win.showPage(target)
 	for _, e in ipairs(Win.pageOrder) do
 		e.page.Visible = (e.page == target)
 		e.btn.TextColor3 = (e.page == target) and CONF.txtMain or CONF.txtDim
-		-- 页签常亮胶囊底：选中更实，未选中保持淡底，不再靠丢失自愈
-		tween(e.btn, CONF.tFast, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = (e.page == target) and 0.05 or 0.5 })
+		-- 页签常亮胶囊底：选中染上主题蓝，未选中保持淡底
+		tween(e.btn, CONF.tFast, CONF.easeOut, CONF.dirOut, {
+			BackgroundTransparency = (e.page == target) and 0.05 or 0.5,
+			BackgroundColor3 = (e.page == target) and CONF.accent or Color3.fromRGB(54, 56, 66),
+		})
 	end
-	-- 顶部页签同步：选中亮底白字，未选中深底灰字
+	-- 顶部页签同步：选中蓝底白字，未选中深底灰字
 	for b, p in pairs(topButtons) do
 		local sel = (p == target)
 		tween(b, CONF.tFast, CONF.easeOut, CONF.dirOut, {
 			TextColor3 = sel and CONF.txtMain or CONF.txtDim,
 			BackgroundTransparency = sel and 0.1 or 0.55,
+			BackgroundColor3 = sel and CONF.accent or Color3.fromRGB(54, 56, 66),
 		})
 		local under = b:FindFirstChild("ATUnder")
 		if under then
@@ -1323,7 +1334,7 @@ end
 -- Pages · 设置
 ----------------------------------------------------------------
 local function PagesSettings()
-	local page = Win.addPage("设置", 4)
+	local page = Win.addPage("设置", 5)
 
 	-- 分段标签条
 	local seg = new("Frame", {
@@ -1405,10 +1416,10 @@ local function PagesSettings()
 			local rel = math.clamp((Mouse.X - bTrack.AbsolutePosition.X) / math.max(bTrack.AbsoluteSize.X, 1), 0, 1)
 			bFill.Size = UDim2.new(rel, 0, 1, 0)
 			bKnob.Position = UDim2.new(rel, 0, 0.5, 0)
-			-- 刻度与默认配色对齐：滑块正中就是默认的 46/38/30
-			local dark = math.floor(30 + rel * 32)
-			local mid = math.floor(30 + rel * 16)
-			local light = math.floor(24 + rel * 12)
+			-- 刻度与默认配色对齐：滑块正中就是默认的 36/28/22
+			local dark = math.floor(20 + rel * 32)
+			local mid = math.floor(20 + rel * 16)
+			local light = math.floor(16 + rel * 12)
 			Win.grad.Color = ColorSequence.new({
 				ColorSequenceKeypoint.new(0, Color3.fromRGB(dark, dark, dark)),
 				ColorSequenceKeypoint.new(0.55, Color3.fromRGB(mid, mid, mid)),
@@ -1552,9 +1563,9 @@ local function PagesSettings()
 		pcall(function()
 			if Win.grad then
 				Win.grad.Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromRGB(46, 46, 46)),
-					ColorSequenceKeypoint.new(0.55, Color3.fromRGB(38, 38, 38)),
-					ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 30, 30)),
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(36, 38, 46)),
+					ColorSequenceKeypoint.new(0.55, Color3.fromRGB(28, 29, 34)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(22, 23, 28)),
 				})
 			end
 			if canvas then canvas.BackgroundTransparency = 0 end
@@ -1684,6 +1695,7 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00164 界面0基础重做：冷炭蓝调+页签重新分类",
 		"v1.00163 界面整体调亮一档，不再黑成一团",
 		"v1.00162 帧率计数合并为一条每帧连接，省一份开销",
 		"v1.00161 关界面自动还原功能状态（飞行/夜视/无重力等）",
@@ -1825,7 +1837,7 @@ local function applyThemePack(pack)
 end
 
 local function PagesMarket()
-	local page = Win.addPage("主题市场", 11)
+	local page = Win.addPage("外观", 4)
 
 	new("TextLabel", {
 		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
@@ -2710,7 +2722,7 @@ end
 ----------------------------------------------------------------
 local refreshList
 local function PagesPlayers()
-	local page = Win.addPage("玩家列表", 3)
+	local page = Win.addPage("在线玩家", 3)
 
 	local rfRow = makeRow(page, 1, "玩家列表", "点玩家一行传送到他身边")
 	-- 在线人数：随刷新实时更新
