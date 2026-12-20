@@ -803,7 +803,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00088", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00089", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -819,10 +819,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00088" then
+			if remoteVer and remoteVer ~= "v1.00089" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00088")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00089")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1373,10 +1373,10 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00088", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00089", "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
-		"v1.00088 关于页版本历史",
+		"v1.00089 关于页版本历史",
 		"v1.00082 灵动岛质感升级",
 		"v1.00081 通知位置可切换",
 		"v1.00080 随机主题一键换装",
@@ -1905,6 +1905,22 @@ local function PagesPlayer()
 		Notify.show("玩家", on and "无重力已开启" or "重力已恢复")
 	end)
 	pinRight(gravRow)
+	-- 隐身模式：本地把自己角色变透明（只有自己看不见自己）
+	local invisRow = makeRow(page, 17, "隐身模式", "本地隐藏自己的角色模型")
+	makeSwitch(invisRow, false, function(on)
+		pcall(function()
+			local char = Players.LocalPlayer.Character
+			if char then
+				for _, p in ipairs(char:GetDescendants()) do
+					if p:IsA("BasePart") or p:IsA("Decal") then
+						p.LocalTransparencyModifier = on and 1 or 0
+					end
+				end
+			end
+		end)
+		Notify.show("玩家", on and "隐身已开启（仅本地）" or "隐身已关闭")
+	end)
+	pinRight(invisRow)
 	local function xrClear()
 		for _, h in pairs(xrMarks) do
 			pcall(function() h:Destroy() end)
@@ -2284,5 +2300,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00088 加载完成")
+	Notify.show("AT Hub", "v1.00089 加载完成")
 end)
