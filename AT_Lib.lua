@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00167"
+local AT_VERSION = "v1.00168"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -70,15 +70,15 @@ local LP = Players.LocalPlayer
 local Mouse = LP:GetMouse()
 
 local CONF = {
-	-- 视觉基调：冷炭底 + 蓝点缀（0 基础重做的设计语言）
-	bgDark    = Color3.fromRGB(22, 23, 28),
-	card      = Color3.fromRGB(44, 46, 56),
-	cardHover = Color3.fromRGB(56, 58, 70),
+	-- 视觉基调：深紫夜色 + 亮紫点缀（参考主流脚本 UI 的夜空风格）
+	bgDark    = Color3.fromRGB(26, 24, 46),
+	card      = Color3.fromRGB(48, 44, 84),
+	cardHover = Color3.fromRGB(60, 55, 100),
 	stroke    = Color3.fromRGB(255, 255, 255),
 	txtMain   = Color3.fromRGB(255, 255, 255),
-	txtDim    = Color3.fromRGB(195, 197, 205),
-	txtFaint  = Color3.fromRGB(150, 152, 160),
-	accent    = Color3.fromRGB(100, 145, 255),
+	txtDim    = Color3.fromRGB(200, 198, 215),
+	txtFaint  = Color3.fromRGB(155, 152, 175),
+	accent    = Color3.fromRGB(150, 140, 255),
 	font      = Enum.Font.GothamMedium,
 	fontBold  = Enum.Font.GothamBold,
 	radius    = 12,
@@ -254,6 +254,7 @@ end
 local function makeRow(parentCard, order, title, subtitle)
 	local row = new("TextButton", {
 		Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = CONF.card,
+		BackgroundTransparency = 0.12,
 		Text = "", AutoButtonColor = false, BorderSizePixel = 0,
 		LayoutOrder = order or 0,
 	}, parentCard)
@@ -571,7 +572,7 @@ function Win.build()
 	Win.lastSize = UDim2.fromOffset(winW, winH)
 	canvas = new("CanvasGroup", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(winW, winH), BackgroundColor3 = Color3.fromRGB(28, 29, 34),
+		Size = UDim2.fromOffset(winW, winH), BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		BorderSizePixel = 0, GroupTransparency = 1,
 	}, rootGui)
 	corner(canvas, 16)
@@ -604,15 +605,47 @@ function Win.build()
 		end
 	end))
 
-	-- 改成主流脚本的纯黑平底风，干净不浑
+	-- 深紫夜色底：窗口自带夜空背景（参考主流脚本 UI 的氛围感）
 	Win.grad = new("UIGradient", {
 		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(36, 38, 46)),
-			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(28, 29, 34)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(22, 23, 28)),
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(44, 40, 78)),
+			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(34, 31, 60)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(26, 24, 46)),
 		}),
 		Rotation = 135,
 	}, canvas)
+
+	-- 夜空布景：月亮 + 远山剪影，垫在所有内容下面（ZIndex 0）
+	local backdrop = new("Frame", {
+		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1,
+		BorderSizePixel = 0, ZIndex = 0,
+	}, canvas)
+	-- 月亮：右上角一轮米白圆月，带一圈柔光
+	local moonGlow = new("Frame", {
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 10),
+		Size = UDim2.fromOffset(52, 52), BackgroundColor3 = Color3.fromRGB(230, 225, 255),
+		BackgroundTransparency = 0.88, BorderSizePixel = 0, ZIndex = 0,
+	}, backdrop)
+	corner(moonGlow, 26)
+	local moon = new("Frame", {
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 10),
+		Size = UDim2.fromOffset(34, 34), BackgroundColor3 = Color3.fromRGB(235, 230, 250),
+		BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 0,
+	}, backdrop)
+	corner(moon, 17)
+	-- 远山剪影：底部两坨深色圆弧，营造层次
+	local hill1 = new("Frame", {
+		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, -30, 1, 8),
+		Size = UDim2.new(0.7, 0, 0, 44), BackgroundColor3 = Color3.fromRGB(18, 16, 34),
+		BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 0,
+	}, backdrop)
+	corner(hill1, 40)
+	local hill2 = new("Frame", {
+		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 24, 1, 4),
+		Size = UDim2.new(0.75, 0, 0, 34), BackgroundColor3 = Color3.fromRGB(20, 18, 38),
+		BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 0,
+	}, backdrop)
+	corner(hill2, 34)
 
 	-- 标题栏
 	titleBar = new("Frame", {
@@ -1416,14 +1449,20 @@ local function PagesSettings()
 			local rel = math.clamp((Mouse.X - bTrack.AbsolutePosition.X) / math.max(bTrack.AbsoluteSize.X, 1), 0, 1)
 			bFill.Size = UDim2.new(rel, 0, 1, 0)
 			bKnob.Position = UDim2.new(rel, 0, 0.5, 0)
-			-- 刻度与默认配色对齐：滑块正中就是默认的 36/28/22
-			local dark = math.floor(20 + rel * 32)
-			local mid = math.floor(20 + rel * 16)
-			local light = math.floor(16 + rel * 12)
+			-- 刻度与默认配色对齐：滑块正中就是默认的深紫夜色（44/40/78 → 26/24/46）
+			local dr = math.floor(12 + rel * 64)
+			local dg = math.floor(8 + rel * 64)
+			local db = math.floor(14 + rel * 128)
+			local mr = math.floor(2 + rel * 64)
+			local mg = math.floor(0 + rel * 62)
+			local mb = math.floor(0 + rel * 120)
+			local lr = math.floor(0 + rel * 52)
+			local lg = math.floor(0 + rel * 48)
+			local lb = math.floor(0 + rel * 92)
 			Win.grad.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(dark, dark, dark)),
-				ColorSequenceKeypoint.new(0.55, Color3.fromRGB(mid, mid, mid)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(light, light, light)),
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(dr, dg, db)),
+				ColorSequenceKeypoint.new(0.55, Color3.fromRGB(mr, mg, mb)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(lr, lg, lb)),
 			})
 		end
 	end))
@@ -1563,9 +1602,9 @@ local function PagesSettings()
 		pcall(function()
 			if Win.grad then
 				Win.grad.Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromRGB(36, 38, 46)),
-					ColorSequenceKeypoint.new(0.55, Color3.fromRGB(28, 29, 34)),
-					ColorSequenceKeypoint.new(1, Color3.fromRGB(22, 23, 28)),
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(44, 40, 78)),
+					ColorSequenceKeypoint.new(0.55, Color3.fromRGB(34, 31, 60)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(26, 24, 46)),
 				})
 			end
 			if canvas then canvas.BackgroundTransparency = 0 end
@@ -1695,6 +1734,7 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00168 深紫夜色主题+窗口月亮夜景，修好渐变乘法发黑的根源",
 		"v1.00167 关窗自动还原移速/跳跃，不再卡在调高的数值",
 		"v1.00166 通知卡底色对齐冷炭蓝调，补齐重做遗漏",
 		"v1.00165 飞行可上升+滑块跟手修复+移速跳跃循环生效",
