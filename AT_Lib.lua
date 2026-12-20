@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00165"
+local AT_VERSION = "v1.00166"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -354,7 +354,7 @@ function Notify.show(title, body)
 	-- 精简模式：更矮更透明，不挡游戏画面
 	local mini = Prefs.data.notifmini == true
 	local card = new("TextButton", {
-		Size = UDim2.new(1, 0, 0, mini and 46 or 64), BackgroundColor3 = Color3.fromRGB(38, 38, 38),
+		Size = UDim2.new(1, 0, 0, mini and 46 or 64), BackgroundColor3 = Color3.fromRGB(34, 36, 44),
 		BorderSizePixel = 0, BackgroundTransparency = mini and 0.25 or 1,
 		Text = "", AutoButtonColor = false,
 	}, Notify.holder)
@@ -1695,6 +1695,7 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00166 通知卡底色对齐冷炭蓝调，补齐重做遗漏",
 		"v1.00165 飞行可上升+滑块跟手修复+移速跳跃循环生效",
 		"v1.00164 界面0基础重做：冷炭蓝调+页签重新分类",
 		"v1.00163 界面整体调亮一档，不再黑成一团",
