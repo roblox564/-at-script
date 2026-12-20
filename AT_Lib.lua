@@ -818,7 +818,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00091", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00092", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -834,10 +834,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00091" then
+			if remoteVer and remoteVer ~= "v1.00092" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00091")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00092")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1140,18 +1140,24 @@ local function PagesSettings()
 	end
 
 	local segNames = { "界面", "主题", "特效", "关于" }
+	local segBtns = {}
 	for i, nm in ipairs(segNames) do
 		local b = new("TextButton", {
 			Size = UDim2.new(1/4, 0, 1, 0), BackgroundTransparency = 1,
 			Text = nm, TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13,
 			LayoutOrder = i,
 		}, segHost)
+		segBtns[i] = b
 		b.MouseButton1Click:Connect(function()
 			tween(segMark, 0.28, CONF.easeOut, CONF.dirOut, {
 				Position = UDim2.new((i - 1) / 4, 0, 0, 0),
 			})
-			for j = 1, 3 do
+			for j = 1, 4 do
 				if segBodies[j] then segBodies[j].Visible = (j == i) end
+			end
+			-- 选中页签加粗，其余常规
+			for j = 1, 4 do
+				if segBtns[j] then segBtns[j].Font = (j == i) and CONF.fontBold or CONF.font end
 			end
 		end)
 	end
@@ -1397,10 +1403,10 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00091", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00092", "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
-		"v1.00091 关于页版本历史",
+		"v1.00092 关于页版本历史",
 		"v1.00082 灵动岛质感升级",
 		"v1.00081 通知位置可切换",
 		"v1.00080 随机主题一键换装",
@@ -2324,5 +2330,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00091 加载完成")
+	Notify.show("AT Hub", "v1.00092 加载完成")
 end)
