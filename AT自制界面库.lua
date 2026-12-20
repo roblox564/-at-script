@@ -1512,7 +1512,10 @@ local function PagesSettings()
 	corner(sFill2, 3)
 	local sKnob = new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = CONF.txtMain, Text = "", BorderSizePixel = 0, ZIndex = 4 }, sTrack)
 	corner(sKnob, 8)
-	bindSliderDrag(sKnob, sTrack, sFill2, function(rel)
+	-- 窗口大小记忆：松手存档，重进按当前窗口比例还原
+	local sizeRel = 0.5
+	local function applySize(rel)
+		sizeRel = rel
 		local w = math.floor(360 + rel * 280)
 		-- 高宽比跟随当前窗口，不再写死旧尺寸的比例
 		local ratio = (Win.lastSize and Win.lastSize.Height.Offset / math.max(Win.lastSize.Width.Offset, 1)) or 0.6
@@ -1521,7 +1524,17 @@ local function PagesSettings()
 			canvas.Size = UDim2.fromOffset(w, h)
 			Win.lastSize = canvas.Size
 		end
+	end
+	bindSliderDrag(sKnob, sTrack, sFill2, applySize, function()
+		Prefs.data.winsize = sizeRel
+		prefsSave()
 	end)
+	if type(Prefs.data.winsize) == "number" then
+		local r = math.clamp(Prefs.data.winsize, 0, 1)
+		sFill2.Size = UDim2.new(r, 0, 1, 0)
+		sKnob.Position = UDim2.new(r, 0, 0.5, 0)
+		applySize(r)
+	end
 
 	-- 标签栏位置：默认顶部横排页签（最常见形式），这次强制启用，老设置不再覆盖
 	local tabRow = makeRow(segBodies[1], 6, "顶部标签栏", "开=顶部横排页签，关=左侧边栏")
@@ -1605,9 +1618,21 @@ local function PagesSettings()
 	corner(aFill, 3)
 	local aKnob = new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = CONF.txtMain, Text = "", BorderSizePixel = 0, ZIndex = 4 }, aTrack)
 	corner(aKnob, 8)
+	-- 透明度记忆：松手存档，重进还原
+	local alphaRel = 0
 	bindSliderDrag(aKnob, aTrack, aFill, function(rel)
+		alphaRel = rel
 		canvas.BackgroundTransparency = rel * 0.6
+	end, function()
+		Prefs.data.alpha = alphaRel
+		prefsSave()
 	end)
+	if type(Prefs.data.alpha) == "number" then
+		local r = math.clamp(Prefs.data.alpha, 0, 1)
+		aFill.Size = UDim2.new(r, 0, 1, 0)
+		aKnob.Position = UDim2.new(r, 0, 0.5, 0)
+		canvas.BackgroundTransparency = r * 0.6
+	end
 
 	-- 重置偏好：清空记忆的设置，外观一并回到默认
 	local resetRow = makeRow(segBodies[1], 13, "恢复默认", "清空记忆并还原外观")
@@ -1627,6 +1652,13 @@ local function PagesSettings()
 			bFill.Size = UDim2.new(0.5, 0, 1, 0)
 			bKnob.Position = UDim2.new(0.5, 0, 0.5, 0)
 			brightRel = 0.5
+			-- 大小/透明度滑块一并回默认
+			sizeRel = 0.5
+			sFill2.Size = UDim2.new(0.5, 0, 1, 0)
+			sKnob.Position = UDim2.new(0.5, 0, 0.5, 0)
+			alphaRel = 0
+			aFill.Size = UDim2.new(0, 0, 1, 0)
+			aKnob.Position = UDim2.new(0, 0, 0.5, 0)
 			Win.applySideCompact(false)
 			if Win.homeCards then
 				if Win.homeCards.statRow then Win.homeCards.statRow.Visible = true end
