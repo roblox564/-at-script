@@ -351,7 +351,7 @@ function Notify.show(title, body)
 	-- 精简模式：更矮更透明，不挡游戏画面
 	local mini = Prefs.data.notifmini == true
 	local card = new("TextButton", {
-		Size = UDim2.new(1, 0, 0, mini and 46 or 64), BackgroundColor3 = Color3.fromRGB(26, 26, 26),
+		Size = UDim2.new(1, 0, 0, mini and 46 or 64), BackgroundColor3 = Color3.fromRGB(38, 38, 38),
 		BorderSizePixel = 0, BackgroundTransparency = mini and 0.25 or 1,
 		Text = "", AutoButtonColor = false,
 	}, Notify.holder)
@@ -567,9 +567,9 @@ function Win.build()
 	-- 对角黑→白渐变背景（签名视觉）：纯黑底掺点白
 	Win.grad = new("UIGradient", {
 		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(105, 105, 105)),
-			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(175, 175, 175)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(248, 248, 248)),
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(52, 52, 52)),
+			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(78, 78, 78)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(135, 135, 135)),
 		}),
 		Rotation = 135,
 	}, canvas)
@@ -851,7 +851,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00103", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00104", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -867,10 +867,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00103" then
+			if remoteVer and remoteVer ~= "v1.00104" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00103")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00104")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1153,7 +1153,7 @@ local function PagesSettings()
 
 	-- 分段标签条
 	local seg = new("Frame", {
-		Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = Color3.fromRGB(28, 28, 28),
+		Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = Color3.fromRGB(40, 40, 40),
 		BorderSizePixel = 0,
 	}, page)
 	corner(seg, 10)
@@ -1411,9 +1411,9 @@ local function PagesSettings()
 		pcall(function()
 			if Win.grad then
 				Win.grad.Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromRGB(105, 105, 105)),
-					ColorSequenceKeypoint.new(0.55, Color3.fromRGB(175, 175, 175)),
-					ColorSequenceKeypoint.new(1, Color3.fromRGB(248, 248, 248)),
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(52, 52, 52)),
+					ColorSequenceKeypoint.new(0.55, Color3.fromRGB(78, 78, 78)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(135, 135, 135)),
 				})
 			end
 			if canvas then canvas.BackgroundTransparency = 0 end
@@ -1540,10 +1540,10 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00103", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00104", "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
-		"v1.00103 修复双开竞态与特效循环报错",
+		"v1.00104 恢复纯黑底配色",
 		"v1.00102 十项体验升级：配色回归+精简模式+透明度等",
 		"v1.00101 分享按钮：一键复制加载命令",
 		"v1.00100 修复切页消失+窗口变矮+瘦身",
@@ -2527,5 +2527,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00103 加载完成")
+	Notify.show("AT Hub", "v1.00104 加载完成")
 end)
