@@ -702,16 +702,6 @@ function Win.addPage(name, order)
 	}, pageHost)
 	pad(page, 14, 12, 14, 12)
 	layout(page, 8)
-	-- 页面标题排版：大字标题+发丝分隔线
-	new("TextLabel", {
-		Size = UDim2.new(1, 0, 0, 26), BackgroundTransparency = 1,
-		Text = name, TextColor3 = CONF.txtMain, Font = CONF.fontBold,
-		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
-	}, page)
-	new("Frame", {
-		Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = CONF.txtMain,
-		BackgroundTransparency = 0.88, BorderSizePixel = 0,
-	}, page)
 	pageButtons[btn] = page
 	table.insert(Win.pageOrder, { btn = btn, page = page })
 	btn.MouseButton1Click:Connect(function() Win.showPage(page) end)
@@ -825,7 +815,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00096", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00097", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -841,10 +831,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00096" then
+			if remoteVer and remoteVer ~= "v1.00097" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00096")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00097")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1410,9 +1400,10 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00096", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00097", "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00097 撤销页面标题更紧凑",
 		"v1.00096 通知倒计时进度条",
 		"v1.00095 手电筒光源",
 		"v1.00094 列表行悬停提亮",
@@ -2394,5 +2385,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00096 加载完成")
+	Notify.show("AT Hub", "v1.00097 加载完成")
 end)
