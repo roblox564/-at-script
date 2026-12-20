@@ -779,7 +779,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00069", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00070", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -795,10 +795,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00069" then
+			if remoteVer and remoteVer ~= "v1.00070" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00069")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00070")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1306,7 +1306,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00069", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00070", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -1756,6 +1756,26 @@ local function PagesPlayer()
 	-- X 光
 	local xrConn, xrConns, xrMarks = nil, {}, {}
 	local xrRow = makeRow(page, 9, "X 光", "隔墙看见其他玩家轮廓")
+	-- 防摔落：下落过快时缓冲，防止摔死
+	local ffConn = nil
+	local ffRow = makeRow(page, 15, "防摔落", "高处掉落自动缓冲，不怕摔死")
+	makeSwitch(ffRow, false, function(on)
+		pcall(function()
+			if on then
+				ffConn = RunService.Heartbeat:Connect(function()
+					local hum = getHuman()
+					local root = hum and hum.RootPart
+					if root and root.AssemblyLinearVelocity.Y < -120 then
+						root.AssemblyLinearVelocity = Vector3.new(root.AssemblyLinearVelocity.X, -60, root.AssemblyLinearVelocity.Z)
+					end
+				end)
+			else
+				if ffConn then ffConn:Disconnect() ffConn = nil end
+			end
+		end)
+		Notify.show("玩家", "防摔落" .. (on and " 已开启" or " 已关闭"))
+	end)
+	pinRight(ffRow)
 	local function xrClear()
 		for _, h in pairs(xrMarks) do
 			pcall(function() h:Destroy() end)
@@ -2096,5 +2116,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00069 加载完成")
+	Notify.show("AT Hub", "v1.00070 加载完成")
 end)
