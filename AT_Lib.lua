@@ -785,7 +785,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00074", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00075", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -801,10 +801,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00074" then
+			if remoteVer and remoteVer ~= "v1.00075" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00074")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00075")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1226,17 +1226,35 @@ local function PagesSettings()
 		CellSize = UDim2.new(1/6, -6, 0, 40), CellPadding = UDim2.new(0, 6, 0, 6),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, grid)
+	local swStrokes = {}
+	local function markSwatch(sel)
+		for i = 1, 12 do
+			local st = swStrokes[i]
+			if st then
+				st.Transparency = (i == sel) and 0 or 0.95
+				st.Thickness = (i == sel) and 2.4 or 1
+			end
+		end
+	end
 	for i = 1, 12 do
 		local sw = new("TextButton", {
 			BackgroundColor3 = PALETTE[i], Text = "", BorderSizePixel = 0, LayoutOrder = i,
 		}, grid)
 		corner(sw, 8)
 		hairline(sw, 0.85)
+		swStrokes[i] = new("UIStroke", {
+			Color = Color3.new(1, 1, 1), Thickness = 1, Transparency = 0.95,
+		}, sw)
 		sw.MouseButton1Click:Connect(function()
 			Theme.apply(i)
+			Prefs.data.theme = i
+			Prefs.save()
+			markSwatch(i)
 			Notify.show("AT Hub", "主题已切换")
 		end)
 	end
+	local initSw = tonumber(Prefs.data.theme)
+	if initSw and initSw >= 1 and initSw <= 12 then markSwatch(initSw) end
 
 	-- 特效页：效果卡片网格（带迷你预览，点击即选）
 	new("TextLabel", {
@@ -1312,7 +1330,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00074", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00075", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -2160,5 +2178,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00074 加载完成")
+	Notify.show("AT Hub", "v1.00075 加载完成")
 end)
