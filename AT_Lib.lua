@@ -706,14 +706,16 @@ end
 ----------------------------------------------------------------
 -- Sidebar · 页签与滑动标记
 ----------------------------------------------------------------
-function Win.addPage(name, order)
+-- 侧栏页签与顶部页签的创建逻辑抽出来：首次创建和丢失重建共用同一套代码
+local function attachSidebarBtn(e)
 	local btn = new("TextButton", {
 		Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1,
-		Text = name, TextColor3 = CONF.txtDim, Font = CONF.font,
+		Text = e.name, TextColor3 = CONF.txtDim, Font = CONF.font,
 		TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
-		LayoutOrder = order or #Win.pageOrder + 1,
+		LayoutOrder = e.order or #Win.pageOrder,
 	}, sideBar)
 	pad(btn, 12, 0, 0, 0)
+	btn:SetAttribute("ATFullName", e.name)
 	btn.MouseEnter:Connect(function()
 		if not marker or btn.TextColor3 ~= CONF.txtMain then
 			tween(btn, CONF.tFast, CONF.easeOut, CONF.dirOut, { TextColor3 = Color3.fromRGB(230, 230, 230) })
@@ -721,13 +723,40 @@ function Win.addPage(name, order)
 	end)
 	btn.MouseLeave:Connect(function()
 		local isSel = false
-		for _, e in ipairs(Win.pageOrder) do
-			if e.btn == btn and e.page.Visible then isSel = true end
+		for _, e2 in ipairs(Win.pageOrder) do
+			if e2.btn == btn and e2.page.Visible then isSel = true end
 		end
 		if not isSel then
 			tween(btn, CONF.tNorm, CONF.easeOut, CONF.dirOut, { TextColor3 = CONF.txtDim })
 		end
 	end)
+	pageButtons[btn] = e.page
+	btn.MouseButton1Click:Connect(function() Win.showPage(e.page) end)
+	e.btn = btn
+	return btn
+end
+
+local function attachTopBtn(e)
+	if not topBar then return end
+	local tbtn = new("TextButton", {
+		Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = Color3.fromRGB(45, 45, 45), BackgroundTransparency = 0.35,
+		Text = e.name, TextColor3 = CONF.txtDim,
+		Font = CONF.font, TextSize = 14,
+		LayoutOrder = e.order or #Win.pageOrder,
+	}, topBar)
+	corner(tbtn, 9)
+	pad(tbtn, 8, 0, 8, 0)
+	new("Frame", {
+		Name = "ATUnder", AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -16, 0, 2),
+		BackgroundColor3 = CONF.txtMain, BackgroundTransparency = 1, BorderSizePixel = 0,
+	}, tbtn)
+	topButtons[tbtn] = e.page
+	tbtn.MouseButton1Click:Connect(function() Win.showPage(e.page) end)
+end
+
+function Win.addPage(name, order)
 	local page = new("ScrollingFrame", {
 		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1,
 		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
@@ -737,29 +766,11 @@ function Win.addPage(name, order)
 	}, pageHost)
 	pad(page, 14, 12, 14, 12)
 	layout(page, 8)
-	pageButtons[btn] = page
-	btn:SetAttribute("ATFullName", name)
-	table.insert(Win.pageOrder, { btn = btn, page = page })
-	btn.MouseButton1Click:Connect(function() Win.showPage(page) end)
+	local e = { page = page, name = name, order = order }
+	table.insert(Win.pageOrder, e)
+	attachSidebarBtn(e)
 	-- 顶部横排页签同步创建（带胶囊底色，一眼可见）
-	if topBar then
-		local tbtn = new("TextButton", {
-			Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = Color3.fromRGB(45, 45, 45), BackgroundTransparency = 0.35,
-			Text = name, TextColor3 = CONF.txtDim,
-			Font = CONF.font, TextSize = 14,
-			LayoutOrder = order or #Win.pageOrder,
-		}, topBar)
-		corner(tbtn, 9)
-		pad(tbtn, 8, 0, 8, 0)
-		new("Frame", {
-			Name = "ATUnder", AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -16, 0, 2),
-			BackgroundColor3 = CONF.txtMain, BackgroundTransparency = 1, BorderSizePixel = 0,
-		}, tbtn)
-		topButtons[tbtn] = page
-		tbtn.MouseButton1Click:Connect(function() Win.showPage(page) end)
-	end
+	attachTopBtn(e)
 	return page
 end
 
@@ -847,15 +858,119 @@ function Win.showPage(target)
 	end)
 end
 
-function Win.finishSidebar()
+function Win.attachMarker()
 	marker = new("Frame", {
 		Size = UDim2.new(0, 3, 0, 34), Position = UDim2.fromOffset(0, 0),
 		BackgroundColor3 = CONF.txtMain, BackgroundTransparency = 0.5, BorderSizePixel = 0,
 	}, sideBar)
 	corner(marker, 2)
+end
+
+-- 页签自愈：页签被游戏脚本清掉或加载竞态弄丢时，整套重建回来
+function Win.rebuildTabs()
+	pcall(function()
+		for _, e in ipairs(Win.pageOrder) do
+			if e.btn then pcall(function() e.btn:Destroy() end) end
+			e.btn = nil
+		end
+		for b in pairs(topButtons) do pcall(function() b:Destroy() end) end
+		pageButtons = {}
+		topButtons = {}
+		if marker then pcall(function() marker:Destroy() end) marker = nil end
+		for _, e in ipairs(Win.pageOrder) do
+			attachSidebarBtn(e)
+			attachTopBtn(e)
+		end
+		-- 重新套用精简名称
+		if Prefs.data.sidecompact == true then Win.applySideCompact(true) end
+		if sideBar and sideBar.Visible then Win.attachMarker() end
+		if currentPage then Win.showPage(currentPage) end
+	end)
+end
+
+function Win.finishSidebar()
+	Win.attachMarker()
 	if Win.pageOrder[1] then
 		Win.showPage(Win.pageOrder[1].page)
 	end
+end
+
+-- 页签体检：每 2 秒数一遍，少了就自动重建，页签再也不会一去不回
+task.spawn(function()
+	while rootGui and rootGui.Parent do
+		task.wait(2)
+		if not minimized then
+			pcall(function()
+				local total = #Win.pageOrder
+				if total == 0 then return end
+				local n = 0
+				if topBar and topBar.Visible then
+					for b in pairs(topButtons) do
+						if b.Parent == topBar then n = n + 1 end
+					end
+				else
+					for _, e in ipairs(Win.pageOrder) do
+						if e.btn and e.btn.Parent == sideBar then n = n + 1 end
+					end
+				end
+				if n < total then
+					warn("[AT Hub] 页签丢失，自动重建")
+					Win.rebuildTabs()
+				end
+			end)
+		end
+	end
+end)
+
+----------------------------------------------------------------
+-- 模式切换 · 侧边栏精简 / 顶部标签栏（提升到全局层，重建页签也能复用）
+----------------------------------------------------------------
+-- 侧边栏精简：页签缩成两个字，省出内容空间
+function Win.shortName(s)
+	local okOff, e1 = pcall(utf8.offset, s, 2)
+	if okOff and e1 then return s:sub(1, e1 - 1) end
+	return s:sub(1, 6)
+end
+
+function Win.applySideCompact(on)
+	pcall(function()
+		sideW = on and 56 or 150
+		if sideBar and pageHost then
+			sideBar.Size = UDim2.new(0, sideW, 1, 0)
+			if topBar and topBar.Visible then
+				-- 顶部页签模式下几何由 applyTabMode 管，这里不抢，修掉两个开关打架
+				pageHost.Position = UDim2.new(0, 0, 0, 34)
+				pageHost.Size = UDim2.new(1, 0, 1, -34)
+			else
+				pageHost.Position = UDim2.new(0, sideW, 0, 0)
+				pageHost.Size = UDim2.new(1, -sideW, 1, 0)
+			end
+		end
+		for _, e in ipairs(Win.pageOrder) do
+			if e.btn then
+				local full = e.btn:GetAttribute("ATFullName") or e.name or e.btn.Text
+				e.btn.Text = on and Win.shortName(full) or full
+			end
+		end
+		if currentPage then Win.showPage(currentPage) end
+	end)
+end
+
+function Win.applyTabMode(on)
+	pcall(function()
+		if topBar and sideBar and pageHost then
+			topBar.Visible = on
+			sideBar.Visible = not on
+			if on then
+				pageHost.Position = UDim2.new(0, 0, 0, 34)
+				pageHost.Size = UDim2.new(1, 0, 1, -34)
+			else
+				pageHost.Position = UDim2.new(0, sideW, 0, 0)
+				pageHost.Size = UDim2.new(1, -sideW, 1, 0)
+			end
+			if currentPage then Win.showPage(currentPage) end
+		end
+	end)
 end
 
 ----------------------------------------------------------------
@@ -873,7 +988,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00154", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00155", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -889,10 +1004,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00154" then
+			if remoteVer and remoteVer ~= "v1.00155" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00154")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00155")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1296,51 +1411,14 @@ local function PagesSettings()
 
 	-- 标签栏位置：侧边栏 / 顶部横排页签（记忆上次选择）
 	local tabRow = makeRow(segBodies[1], 6, "顶部标签栏", "开=顶部横排页签，关=左侧边栏")
-	-- 侧边栏精简：页签缩成两个字，省出内容空间
-	local function shortName(s)
-		local okOff, e1 = pcall(utf8.offset, s, 2)
-		if okOff and e1 then return s:sub(1, e1 - 1) end
-		return s:sub(1, 6)
-	end
-	local function applySideCompact(on)
-		pcall(function()
-			sideW = on and 56 or 150
-			if sideBar and pageHost then
-				sideBar.Size = UDim2.new(0, sideW, 1, 0)
-				pageHost.Position = UDim2.new(0, sideW, 0, 0)
-				pageHost.Size = UDim2.new(1, -sideW, 1, 0)
-			end
-			for _, e in ipairs(Win.pageOrder) do
-				local full = e.btn:GetAttribute("ATFullName") or e.btn.Text
-				e.btn.Text = on and shortName(full) or full
-			end
-			if currentPage then Win.showPage(currentPage) end
-		end)
-	end
-	local function applyTabMode(on)
-		pcall(function()
-			if topBar and sideBar and pageHost then
-				topBar.Visible = on
-				sideBar.Visible = not on
-				if on then
-					pageHost.Position = UDim2.new(0, 0, 0, 34)
-					pageHost.Size = UDim2.new(1, 0, 1, -34)
-				else
-					pageHost.Position = UDim2.new(0, sideW, 0, 0)
-					pageHost.Size = UDim2.new(1, -sideW, 1, 0)
-				end
-				if currentPage then Win.showPage(currentPage) end
-			end
-		end)
-	end
 	local tabSwitch
 	tabSwitch = makeSwitch(tabRow, Prefs.data.tabbar == true, function(on)
-		applyTabMode(on)
+		Win.applyTabMode(on)
 		Prefs.data.tabbar = on
 		prefsSave()
 		Notify.show("设置", on and "已切换到顶部标签栏" or "已切换到侧边栏")
 	end)
-	if Prefs.data.tabbar == true then applyTabMode(true) end
+	if Prefs.data.tabbar == true then Win.applyTabMode(true) end
 	pinRight(tabRow)
 
 	-- 通知位置：顶部 / 底部
@@ -1396,11 +1474,11 @@ local function PagesSettings()
 	makeSwitch(compactRow, Prefs.data.sidecompact == true, function(on)
 		Prefs.data.sidecompact = on
 		prefsSave()
-		applySideCompact(on)
+		Win.applySideCompact(on)
 		Notify.show("设置", on and "侧边栏已精简" or "侧边栏已恢复完整")
 	end)
 	pinRight(compactRow)
-	if Prefs.data.sidecompact == true then applySideCompact(true) end
+	if Prefs.data.sidecompact == true then Win.applySideCompact(true) end
 
 	-- 窗口透明度滑块
 	local alphaRow = makeRow(segBodies[1], 12, "窗口透明度", "拖动调整窗口透不透")
@@ -1440,7 +1518,7 @@ local function PagesSettings()
 				})
 			end
 			if canvas then canvas.BackgroundTransparency = 0 end
-			applySideCompact(false)
+			Win.applySideCompact(false)
 			if Win.homeCards then
 				if Win.homeCards.statRow then Win.homeCards.statRow.Visible = true end
 				if Win.homeCards.infoCard then Win.homeCards.infoCard.Visible = true end
@@ -1563,10 +1641,10 @@ local function PagesSettings()
 	end))
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00154", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00155", "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
-		"v1.00154 五十合一深度优化：连接生命周期+循环退出+滑块校准",
+		"v1.00155 五十合一深度优化：连接生命周期+循环退出+滑块校准",
 		"v1.00104 恢复纯黑底配色",
 		"v1.00102 十项体验升级：配色回归+精简模式+透明度等",
 		"v1.00101 分享按钮：一键复制加载命令",
@@ -2550,5 +2628,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00154 加载完成")
+	Notify.show("AT Hub", "v1.00155 加载完成")
 end)
