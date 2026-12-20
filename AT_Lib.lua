@@ -795,7 +795,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00082", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00083", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -811,10 +811,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00082" then
+			if remoteVer and remoteVer ~= "v1.00083" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00082")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00083")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1365,7 +1365,22 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00082", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00083", "自研界面库 · 本代码为原创实现")
+	-- 版本历史：最近更新一览
+	local hist = {
+		"v1.00083 灵动岛质感升级",
+		"v1.00081 通知位置可切换",
+		"v1.00080 随机主题一键换装",
+		"v1.00079 动画曲线统一",
+		"v1.00078 标签栏选择记忆",
+		"v1.00077 页面标题排版",
+		"v1.00076 保存点3槽位",
+		"v1.00075 主题色板选中态",
+		"v1.00074 玩家观察按钮",
+	}
+	for hi, htext in ipairs(hist) do
+		makeRow(segBodies[4], hi + 1, htext, "")
+	end
 end
 
 ----------------------------------------------------------------
@@ -2248,5 +2263,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00082 加载完成")
+	Notify.show("AT Hub", "v1.00083 加载完成")
 end)
