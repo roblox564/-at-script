@@ -795,7 +795,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00077", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00078", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -811,10 +811,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00077" then
+			if remoteVer and remoteVer ~= "v1.00078" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00077")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00078")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1206,9 +1206,9 @@ local function PagesSettings()
 		end
 	end)
 
-	-- 标签栏位置：侧边栏 / 顶部横排页签
+	-- 标签栏位置：侧边栏 / 顶部横排页签（记忆上次选择）
 	local tabRow = makeRow(segBodies[1], 6, "顶部标签栏", "开=顶部横排页签，关=左侧边栏")
-	makeSwitch(tabRow, false, function(on)
+	local function applyTabMode(on)
 		pcall(function()
 			if topBar and sideBar and pageHost then
 				topBar.Visible = on
@@ -1223,8 +1223,15 @@ local function PagesSettings()
 				if currentPage then Win.showPage(currentPage) end
 			end
 		end)
+	end
+	local tabSwitch
+	tabSwitch = makeSwitch(tabRow, Prefs.data.tabbar == true, function(on)
+		applyTabMode(on)
+		Prefs.data.tabbar = on
+		Prefs.save()
 		Notify.show("设置", on and "已切换到顶部标签栏" or "已切换到侧边栏")
 	end)
+	if Prefs.data.tabbar == true then applyTabMode(true) end
 	pinRight(tabRow)
 
 	-- 主题页：12 色色板网格
@@ -1340,7 +1347,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00077", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00078", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -2195,5 +2202,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00077 加载完成")
+	Notify.show("AT Hub", "v1.00078 加载完成")
 end)
