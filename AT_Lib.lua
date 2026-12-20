@@ -412,10 +412,13 @@ local pageButtons = {}
 local topButtons = {}
 local currentPage = nil
 local marker
+local pageGen = 0
 
 function Win.playOpen()
+	-- 记住当前尺寸：收起再展开不再被硬编码重置，小屏也不会被撑爆
+	local sz = Win.lastSize or canvas.Size
 	tween(canvas, 0.28, CONF.easeBack, CONF.dirOut, {
-		GroupTransparency = 0, Size = UDim2.fromOffset(440, 320),
+		GroupTransparency = 0, Size = sz,
 	})
 end
 
@@ -520,7 +523,8 @@ function Win.build()
 	local vpCam = workspace.CurrentCamera
 	local vpSize = vpCam and vpCam.ViewportSize or Vector2.new(1024, 768)
 	local winW = math.clamp(vpSize.X - 24, 300, 440)
-	local winH = math.clamp(vpSize.Y - 24, 220, 320)
+	local winH = math.clamp(vpSize.Y - 24, 200, 256)
+	Win.lastSize = UDim2.fromOffset(winW, winH)
 	canvas = new("CanvasGroup", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(winW, winH), BackgroundColor3 = Color3.fromRGB(95, 95, 95),
@@ -768,7 +772,10 @@ function Win.showPage(target)
 		end
 	end
 	-- 瀑布渐显 + 方向滑入（更快更跟手）
-	-- 原始状态记在属性里：快速连点页签也不会把中间态当成原始值，避免整页变空白
+	-- 原始状态记在属性里 + 代数计数：只有最新一次切页的延迟动画生效，
+	-- 快速连点、切页中途收起都不会再把内容卡在透明态（整页消失的根源）
+	pageGen = pageGen + 1
+	local gen = pageGen
 	local i = 0
 	for _, child in ipairs(target:GetChildren()) do
 		if child:IsA("Frame") or child:IsA("TextButton") then
@@ -786,12 +793,26 @@ function Win.showPage(target)
 			child.Position = UDim2.new(origPos.X.Scale, origPos.X.Offset + 12 * dir, origPos.Y.Scale, origPos.Y.Offset)
 			-- 错峰封顶 0.25s：长页面后半段不再干等
 			task.delay(math.min(i * 0.025, 0.25), function()
-				if child.Parent then
+				-- 过期的动画直接跳过，由最新一次切页负责恢复
+				if gen ~= pageGen or not child.Parent then return end
+				pcall(function()
 					tween(child, 0.2, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = orig, Position = origPos })
-				end
+				end)
 			end)
 		end
 	end
+	-- 兜底：0.4s 后把还没恢复的元素强制拉回原状，页面永不空白
+	task.delay(0.4, function()
+		if gen ~= pageGen then return end
+		for _, child in ipairs(target:GetChildren()) do
+			if child:IsA("Frame") or child:IsA("TextButton") then
+				local orig = child:GetAttribute("ATOrigT")
+				if orig and child.BackgroundTransparency ~= orig then
+					pcall(function() child.BackgroundTransparency = orig end)
+				end
+			end
+		end
+	end)
 end
 
 function Win.finishSidebar()
@@ -820,7 +841,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00099", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00100", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -836,10 +857,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00099" then
+			if remoteVer and remoteVer ~= "v1.00100" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00099")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00100")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1230,9 +1251,10 @@ local function PagesSettings()
 			sFill2.Size = UDim2.new(rel, 0, 1, 0)
 			sKnob.Position = UDim2.new(rel, 0, 0.5, 0)
 			local w = math.floor(360 + rel * 280)
-			local h = math.floor(w * 320 / 440)
+			local h = math.floor(w * 256 / 440)
 			if not minimized then
 				canvas.Size = UDim2.fromOffset(w, h)
+				Win.lastSize = canvas.Size
 			end
 		end
 	end)
@@ -1405,9 +1427,10 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00099", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00100", "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00100 修复切页消失+窗口变矮+瘦身",
 		"v1.00099 纯黑掺白配色",
 		"v1.00098 撤销页面标题更紧凑",
 		"v1.00096 通知倒计时进度条",
@@ -1492,37 +1515,19 @@ end
 ----------------------------------------------------------------
 -- Expansion II · 主题市场
 ----------------------------------------------------------------
+-- 30 套主题：{名字, 暗点, 中点, 亮点, 强调色}
+local function pack(n, d, m, l, a) return { name = n, dark = d, mid = m, light = l, accent = a } end
 local THEME_PACKS = {
-	{ name = "晨雾",   dark = 105, mid = 175, light = 248, accent = { 255, 255, 255 } },
-	{ name = "曜石",   dark = 12,  mid = 40,  light = 90,  accent = { 255, 255, 255 } },
-	{ name = "墨玉",   dark = 20,  mid = 55,  light = 130, accent = { 180, 255, 200 } },
-	{ name = "象牙",   dark = 140, mid = 200, light = 252, accent = { 60, 60, 60 } },
-	{ name = "血月",   dark = 30,  mid = 70,  light = 120, accent = { 255, 80, 80 } },
-	{ name = "深海",   dark = 10,  mid = 35,  light = 80,  accent = { 80, 160, 255 } },
-	{ name = "毒液",   dark = 15,  mid = 45,  light = 95,  accent = { 120, 255, 80 } },
-	{ name = "日落",   dark = 40,  mid = 90,  light = 160, accent = { 255, 160, 60 } },
-	{ name = "赛博",   dark = 18,  mid = 50,  light = 110, accent = { 200, 80, 255 } },
-	{ name = "沙漠",   dark = 60,  mid = 130, light = 210, accent = { 230, 190, 100 } },
-	{ name = "极地",   dark = 160, mid = 215, light = 250, accent = { 90, 180, 255 } },
-	{ name = "熔岩",   dark = 25,  mid = 60,  light = 110, accent = { 255, 100, 40 } },
-	{ name = "薄荷",   dark = 120, mid = 190, light = 240, accent = { 100, 230, 180 } },
-	{ name = "玫瑰",   dark = 130, mid = 195, light = 245, accent = { 255, 120, 160 } },
-	{ name = "鎏金",   dark = 45,  mid = 110, light = 180, accent = { 255, 215, 100 } },
-	{ name = "森林",   dark = 25,  mid = 65,  light = 115, accent = { 100, 220, 120 } },
-	{ name = "紫晶",   dark = 30,  mid = 75,  light = 140, accent = { 180, 120, 255 } },
-	{ name = "冰蓝",   dark = 35,  mid = 85,  light = 150, accent = { 140, 220, 255 } },
-	{ name = "琥珀",   dark = 50,  mid = 115, light = 190, accent = { 255, 190, 80 } },
-	{ name = "钢青",   dark = 40,  mid = 95,  light = 165, accent = { 150, 180, 220 } },
-	{ name = "樱粉",   dark = 150, mid = 210, light = 250, accent = { 255, 150, 190 } },
-	{ name = "橄榄",   dark = 55,  mid = 120, light = 195, accent = { 180, 210, 100 } },
-	{ name = "靛蓝",   dark = 22,  mid = 58,  light = 118, accent = { 100, 120, 255 } },
-	{ name = "珊瑚",   dark = 65,  mid = 135, light = 205, accent = { 255, 130, 120 } },
-	{ name = "松石",   dark = 30,  mid = 80,  light = 145, accent = { 80, 220, 200 } },
-	{ name = "暗夜紫", dark = 16,  mid = 42,  light = 92,  accent = { 160, 100, 255 } },
-	{ name = "青铜",   dark = 48,  mid = 105, light = 172, accent = { 200, 170, 110 } },
-	{ name = "月光",   dark = 28,  mid = 72,  light = 138, accent = { 220, 225, 255 } },
-	{ name = "焰橙",   dark = 35,  mid = 88,  light = 155, accent = { 255, 140, 50 } },
-	{ name = "青柠",   dark = 70,  mid = 145, light = 215, accent = { 180, 255, 80 } },
+	pack("晨雾",105,175,248,{ 255,255,255 }), pack("曜石",12,40,90,{ 255,255,255 }), pack("墨玉",20,55,130,{ 180,255,200 }),
+	pack("象牙",140,200,252,{ 60,60,60 }), pack("血月",30,70,120,{ 255,80,80 }), pack("深海",10,35,80,{ 80,160,255 }),
+	pack("毒液",15,45,95,{ 120,255,80 }), pack("日落",40,90,160,{ 255,160,60 }), pack("赛博",18,50,110,{ 200,80,255 }),
+	pack("沙漠",60,130,210,{ 230,190,100 }), pack("极地",160,215,250,{ 90,180,255 }), pack("熔岩",25,60,110,{ 255,100,40 }),
+	pack("薄荷",120,190,240,{ 100,230,180 }), pack("玫瑰",130,195,245,{ 255,120,160 }), pack("鎏金",45,110,180,{ 255,215,100 }),
+	pack("森林",25,65,115,{ 100,220,120 }), pack("紫晶",30,75,140,{ 180,120,255 }), pack("冰蓝",35,85,150,{ 140,220,255 }),
+	pack("琥珀",50,115,190,{ 255,190,80 }), pack("钢青",40,95,165,{ 150,180,220 }), pack("樱粉",150,210,250,{ 255,150,190 }),
+	pack("橄榄",55,120,195,{ 180,210,100 }), pack("靛蓝",22,58,118,{ 100,120,255 }), pack("珊瑚",65,135,205,{ 255,130,120 }),
+	pack("松石",30,80,145,{ 80,220,200 }), pack("暗夜紫",16,42,92,{ 160,100,255 }), pack("青铜",48,105,172,{ 200,170,110 }),
+	pack("月光",28,72,138,{ 220,225,255 }), pack("焰橙",35,88,155,{ 255,140,50 }), pack("青柠",70,145,215,{ 180,255,80 })
 }
 
 local function applyThemePack(pack)
@@ -2391,5 +2396,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00099 加载完成")
+	Notify.show("AT Hub", "v1.00100 加载完成")
 end)
