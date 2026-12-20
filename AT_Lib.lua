@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00161"
+local AT_VERSION = "v1.00162"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -424,6 +424,14 @@ local function keepConn(c)
 	table.insert(Win.conns, c)
 	return c
 end
+
+-- 全局帧率计数：状态卡和信息卡共用这一个每帧连接，不再各开一个空转
+-- 两个独立计数器，各消费方自己清零，互不抢帧
+local fpsFrames, fpsFrames2 = 0, 0
+keepConn(RunService.RenderStepped:Connect(function()
+	fpsFrames = fpsFrames + 1
+	fpsFrames2 = fpsFrames2 + 1
+end))
 
 local rootGui, canvas, body, sideBar, pageHost, titleBar, topBar
 local island
@@ -1146,15 +1154,13 @@ local function PagesHome()
 		stats[idx] = { def = def, val = val, bars = bars }
 	end
 
-	-- 每秒刷新：FPS/延迟用真实数据，不再用随机数装样子
-	local statFps = 0
-	keepConn(RunService.RenderStepped:Connect(function() statFps = statFps + 1 end))
+	-- 每秒刷新：FPS/延迟用真实数据，不再用随机数装样子（帧率走全局共享计数）
 	task.spawn(function()
 		local hist = { {}, {}, {} }
 		while rootGui and rootGui.Parent do
 			local vals = {}
-			vals[1] = statFps
-			statFps = 0
+			vals[1] = fpsFrames
+			fpsFrames = 0
 			local okPing, ping = pcall(function() return Players.LocalPlayer:GetNetworkPing() end)
 			vals[2] = okPing and math.max(1, math.floor(ping * 1000)) or 0
 			vals[3] = #Players:GetPlayers()
@@ -1678,6 +1684,7 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00162 帧率计数合并为一条每帧连接，省一份开销",
 		"v1.00161 关界面自动还原功能状态（飞行/夜视/无重力等）",
 		"v1.00160 页签自愈弹窗可见+加载报页签数",
 		"v1.00159 默认顶部横排页签，窗口一开就有",
@@ -1961,7 +1968,6 @@ local function PagesPlayer()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, infoCard)
 	local fpsCount = 0
-	keepConn(RunService.RenderStepped:Connect(function() fpsCount = fpsCount + 1 end))
 	task.spawn(function()
 		while infoCard.Parent do
 			pcall(function()
@@ -1976,9 +1982,10 @@ local function PagesPlayer()
 				local dt = workspace.DistributedGameTime or 0
 				local mins = math.floor(dt / 60)
 				local secs = math.floor(dt % 60)
+				fpsCount = fpsFrames2
+				fpsFrames2 = 0
 				statLbl.Text = "帧率 " .. tostring(math.floor(fpsCount * 2)) .. " · 延迟 " .. (okPing and tostring(math.floor(ping * 1000)) .. "ms" or "--")
 					.. " · 本局 " .. string.format("%d:%02d", mins, secs)
-				fpsCount = 0
 			end)
 			task.wait(0.5)
 		end
