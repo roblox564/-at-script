@@ -795,7 +795,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00081", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00082", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -811,10 +811,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00081" then
+			if remoteVer and remoteVer ~= "v1.00082" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00081")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00082")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1365,7 +1365,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00081", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00082", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -1380,6 +1380,18 @@ function Win.makeIsland()
 	}, rootGui)
 	corner(island, 15)
 	new("UIStroke", { Color = CONF.txtMain, Transparency = 0.7, Thickness = 1 }, island)
+	-- 质感：纵向微渐变 + 悬停放大
+	new("UIGradient", {
+		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 190, 190)),
+		Rotation = 90,
+	}, island)
+	local islandScale = new("UIScale", { Scale = 1 }, island)
+	island.MouseEnter:Connect(function()
+		tween(islandScale, 0.15, CONF.easeOut, CONF.dirOut, { Scale = 1.06 })
+	end)
+	island.MouseLeave:Connect(function()
+		tween(islandScale, 0.2, CONF.easeOut, CONF.dirOut, { Scale = 1 })
+	end)
 	-- 左侧呼吸小圆点
 	local dot = new("Frame", {
 		AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 11, 0.5, 0),
@@ -2236,5 +2248,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00081 加载完成")
+	Notify.show("AT Hub", "v1.00082 加载完成")
 end)
