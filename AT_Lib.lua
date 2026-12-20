@@ -795,7 +795,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00079", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00080", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -811,10 +811,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00079" then
+			if remoteVer and remoteVer ~= "v1.00080" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00079")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00080")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1347,7 +1347,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00079", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00080", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -1520,6 +1520,22 @@ local function PagesMarket()
 			Notify.show("主题市场", "已切换到「" .. pack.name .. "」")
 		end)
 	end
+
+	-- 随机主题：一键换装
+	local rndBtn = new("TextButton", {
+		Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = CONF.card,
+		Text = "🎲 随机主题", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		TextSize = 14, BorderSizePixel = 0, AutoButtonColor = false,
+	}, page)
+	corner(rndBtn, 10)
+	hairline(rndBtn, 0.8)
+	rndBtn.MouseButton1Click:Connect(function()
+		local pick = math.random(1, #THEME_PACKS)
+		applyThemePack(THEME_PACKS[pick])
+		Prefs.data.theme = pick
+		prefsSave()
+		Notify.show("主题市场", "随机到「" .. THEME_PACKS[pick].name .. "」")
+	end)
 end
 
 ----------------------------------------------------------------
@@ -2202,5 +2218,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00079 加载完成")
+	Notify.show("AT Hub", "v1.00080 加载完成")
 end)
