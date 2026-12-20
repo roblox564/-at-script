@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00164"
+local AT_VERSION = "v1.00165"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -1695,6 +1695,7 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00165 飞行可上升+滑块跟手修复+移速跳跃循环生效",
 		"v1.00164 界面0基础重做：冷炭蓝调+页签重新分类",
 		"v1.00163 界面整体调亮一档，不再黑成一团",
 		"v1.00162 帧率计数合并为一条每帧连接，省一份开销",
@@ -2033,19 +2034,29 @@ local function PagesPlayer()
 		corner(knob, 8)
 		hairline(knob, 0.7)
 		local dragging = false
+		local lastPos = nil
 		knob.InputBegan:Connect(function(io)
 			if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
 				dragging = true
+				-- 记住手指真实位置，不再依赖可能过期的 Mouse 坐标（手机上一点就归零的根源）
+				lastPos = Vector2.new(io.Position.X, io.Position.Y)
 			end
 		end)
+		keepConn(UserInput.InputChanged:Connect(function(io)
+			if dragging and (io.UserInputType == Enum.UserInputType.MouseMovement or io.UserInputType == Enum.UserInputType.Touch) then
+				lastPos = Vector2.new(io.Position.X, io.Position.Y)
+			end
+		end))
 		keepConn(UserInput.InputEnded:Connect(function(io)
 			if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
 				dragging = false
 			end
 		end))
 		keepConn(RunService.RenderStepped:Connect(function()
-			if dragging then
-				local rel = math.clamp((Mouse.X - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
+			-- 收起或关掉界面后立刻停手，不再跟着手指改数值
+			if dragging and canvas and canvas.Visible and not minimized then
+				local px = lastPos and lastPos.X or Mouse.X
+				local rel = math.clamp((px - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
 				fill.Size = UDim2.new(rel, 0, 1, 0)
 				knob.Position = UDim2.new(rel, 0, 0.5, 0)
 				local v = math.floor(minV + rel * (maxV - minV) + 0.5)
@@ -2076,6 +2087,27 @@ local function PagesPlayer()
 			end)
 		end)
 	end
+
+	-- 每 0.5 秒循环生效：游戏把速度/跳跃改回去也马上补回来，调多少就是多少
+	task.spawn(function()
+		while rootGui and rootGui.Parent do
+			task.wait(0.5)
+			pcall(function()
+				local hum = getHuman()
+				if hum then
+					if reapplied.speed and math.abs((hum.WalkSpeed or 16) - reapplied.speed) > 0.01 then
+						hum.WalkSpeed = reapplied.speed
+					end
+					if reapplied.jump then
+						if hum.UseJumpPower == false then hum.UseJumpPower = true end
+						if math.abs((hum.JumpPower or 50) - reapplied.jump) > 0.01 then
+							hum.JumpPower = reapplied.jump
+						end
+					end
+				end
+			end)
+		end
+	end)
 
 	makeSlider(page, 2, "移动速度", 16, 500, 16, function(v)
 		reapplied.speed = v
@@ -2154,8 +2186,9 @@ local function PagesPlayer()
 	pinRight(ncRow)
 
 	-- 飞行模式
-	local flyConn, flyParts = nil, nil
-	local flyRow = makeRow(page, 7, "飞行模式", "悬空飞行，方向跟着人走")
+	local flyConn, flyJumpConn, flyParts = nil, nil, nil
+	local flyUp = false
+	local flyRow = makeRow(page, 7, "飞行模式", "悬空飞行 · 按住跳跃键往上飞")
 	makeSwitch(flyRow, false, function(on)
 		pcall(function()
 			local char = Players.LocalPlayer.Character
@@ -2172,16 +2205,23 @@ local function PagesPlayer()
 					bv.Velocity = Vector3.zero
 					bv.Parent = hrp
 					flyParts = { bg = bg, bv = bv }
+					-- 按住跳跃键（手机跳跃钮 / 空格）持续上升
+					flyJumpConn = UserInput.JumpRequest:Connect(function()
+						flyUp = true
+					end)
 					flyConn = RunService.RenderStepped:Connect(function()
 						local hum2 = getHuman()
 						if hum2 and flyParts and flyParts.bv.Parent then
 							local v = hum2.MoveDirection * 60
-							flyParts.bv.Velocity = Vector3.new(v.X, 0, v.Z)
+							local y = flyUp and 45 or 0
+							flyUp = false
+							flyParts.bv.Velocity = Vector3.new(v.X, y, v.Z)
 						end
 					end)
 				end
 			else
 				if flyConn then flyConn:Disconnect() flyConn = nil end
+				if flyJumpConn then flyJumpConn:Disconnect() flyJumpConn = nil end
 				if flyParts then
 					if flyParts.bg then flyParts.bg:Destroy() end
 					if flyParts.bv then flyParts.bv:Destroy() end
@@ -2338,6 +2378,7 @@ local function PagesPlayer()
 		if infConn then pcall(function() infConn:Disconnect() end) infConn = nil end
 		if ncConn then pcall(function() ncConn:Disconnect() end) ncConn = nil end
 		if flyConn then pcall(function() flyConn:Disconnect() end) flyConn = nil end
+		if flyJumpConn then pcall(function() flyJumpConn:Disconnect() end) flyJumpConn = nil end
 		if flyParts then
 			if flyParts.bg then pcall(function() flyParts.bg:Destroy() end) end
 			if flyParts.bv then pcall(function() flyParts.bv:Destroy() end) end
@@ -2649,9 +2690,18 @@ local function PagesPlayer()
 	local fKnob = new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.4, 0, 0.5, 0), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = CONF.txtMain, Text = "", BorderSizePixel = 0, ZIndex = 4 }, fTrack)
 	corner(fKnob, 8)
 	local fDrag = false
+	local fLastPos = nil
 	fKnob.InputBegan:Connect(function(io)
-		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then fDrag = true end
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
+			fDrag = true
+			fLastPos = Vector2.new(io.Position.X, io.Position.Y)
+		end
 	end)
+	keepConn(UserInput.InputChanged:Connect(function(io)
+		if fDrag and (io.UserInputType == Enum.UserInputType.MouseMovement or io.UserInputType == Enum.UserInputType.Touch) then
+			fLastPos = Vector2.new(io.Position.X, io.Position.Y)
+		end
+	end))
 	keepConn(UserInput.InputEnded:Connect(function(io)
 		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
 			-- 松手时记住本次 FOV，下次加载自动恢复
@@ -2663,8 +2713,10 @@ local function PagesPlayer()
 		end
 	end))
 	keepConn(RunService.RenderStepped:Connect(function()
-		if fDrag then
-			local rel = math.clamp((Mouse.X - fTrack.AbsolutePosition.X) / math.max(fTrack.AbsoluteSize.X, 1), 0, 1)
+		-- 收起或关掉界面后立刻停手，视角不再跟着手指忽大忽小
+		if fDrag and canvas and canvas.Visible and not minimized then
+			local px = fLastPos and fLastPos.X or Mouse.X
+			local rel = math.clamp((px - fTrack.AbsolutePosition.X) / math.max(fTrack.AbsoluteSize.X, 1), 0, 1)
 			fFill.Size = UDim2.new(rel, 0, 1, 0)
 			fKnob.Position = UDim2.new(rel, 0, 0.5, 0)
 			pcall(function()
