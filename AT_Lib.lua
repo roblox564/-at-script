@@ -402,6 +402,8 @@ function Notify.show(title, body)
 	}, card)
 	tween(prog, 3.2, CONF.easeOut, CONF.dirOut, { Size = UDim2.new(0, 0, 0, 2) })
 	task.delay(3.2, function()
+		-- 手动点掉的通知不再重复补动画
+		if not card.Parent then return end
 		tween(card, 0.25, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = 1 })
 		task.delay(0.3, function() card:Destroy() end)
 	end)
@@ -411,6 +413,12 @@ end
 -- Window · 窗口外壳
 ----------------------------------------------------------------
 local Win = { pages = {}, pageOrder = {} }
+-- 连接生命周期：所有常驻连接统一登记，关闭界面时一并断开，不再后台空转
+Win.conns = {}
+local function keepConn(c)
+	table.insert(Win.conns, c)
+	return c
+end
 
 local rootGui, canvas, body, sideBar, pageHost, titleBar, topBar
 local island
@@ -450,6 +458,15 @@ end
 function Win.playClose()
 	tween(canvas, 0.2, CONF.easeOut, CONF.dirOut, { GroupTransparency = 1 })
 	task.delay(0.22, function()
+		-- 断开所有常驻连接（拖拽/滑块/阴影/计数），关掉后后台不再空转
+		for _, c in ipairs(Win.conns) do
+			pcall(function() c:Disconnect() end)
+		end
+		Win.conns = {}
+		-- 重生恢复连接也一并断开，避免旧实例残留
+		if ENV.__AT_HUB_LIVE and ENV.__AT_HUB_LIVE.reapplyConn then
+			pcall(function() ENV.__AT_HUB_LIVE.reapplyConn:Disconnect() end)
+		end
 		rootGui:Destroy()
 		ENV.__AT_HUB_LIVE = nil
 	end)
@@ -465,11 +482,11 @@ function Win.bindDrag()
 			startPos = canvas.Position
 		end
 	end)
-	UserInput.InputEnded:Connect(function(io)
+	keepConn(UserInput.InputEnded:Connect(function(io)
 		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
 			dragging = false
 		end
-	end)
+	end))
 	-- 双击标题栏最小化/还原
 	local lastClick = 0
 	titleBar.InputBegan:Connect(function(io)
@@ -481,16 +498,16 @@ function Win.bindDrag()
 			lastClick = now
 		end
 	end)
-	RunService.RenderStepped:Connect(function()
+	keepConn(RunService.RenderStepped:Connect(function()
 		if dragging and dragStart then
 			local d = Mouse:GetLocation() - dragStart
 			local goal = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
 			canvas.Position = canvas.Position:Lerp(goal, 0.35)
 		end
-	end)
+	end))
 	-- 拖动结束：靠近屏幕边缘自动吸附
-	RunService.RenderStepped:Connect(function()
-		if not dragging and startPos and canvas.Position ~= startPos and not dragging then
+	keepConn(RunService.RenderStepped:Connect(function()
+		if not dragging and startPos and canvas.Position ~= startPos then
 			local cam = workspace.CurrentCamera
 			if cam then
 				local vp = cam.ViewportSize
@@ -508,7 +525,7 @@ function Win.bindDrag()
 				end
 			end
 		end
-	end)
+	end))
 end
 
 function Win.build()
@@ -557,12 +574,17 @@ function Win.build()
 		BorderSizePixel = 0, ZIndex = 0,
 	}, rootGui)
 	corner(shadow2, 22)
-	RunService.RenderStepped:Connect(function()
-		shadow1.Position = canvas.Position
-		shadow2.Position = canvas.Position
-		shadow1.Visible = canvas.Visible
-		shadow2.Visible = canvas.Visible
-	end)
+	-- 阴影跟随：位置没变就跳过，省掉每帧白做的属性写入
+	local lastShadowPos = nil
+	keepConn(RunService.RenderStepped:Connect(function()
+		if canvas.Position ~= lastShadowPos or shadow1.Visible ~= canvas.Visible then
+			lastShadowPos = canvas.Position
+			shadow1.Position = canvas.Position
+			shadow2.Position = canvas.Position
+			shadow1.Visible = canvas.Visible
+			shadow2.Visible = canvas.Visible
+		end
+	end))
 
 	-- 对角黑→白渐变背景（签名视觉）：纯黑底掺点白
 	Win.grad = new("UIGradient", {
@@ -851,7 +873,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00104", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00154", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -867,10 +889,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00104" then
+			if remoteVer and remoteVer ~= "v1.00154" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00104")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00154")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1223,24 +1245,25 @@ local function PagesSettings()
 	bKnob.InputBegan:Connect(function(io)
 		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then bDrag = true end
 	end)
-	UserInput.InputEnded:Connect(function(io)
+	keepConn(UserInput.InputEnded:Connect(function(io)
 		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then bDrag = false end
-	end)
-	RunService.RenderStepped:Connect(function()
+	end))
+	keepConn(RunService.RenderStepped:Connect(function()
 		if bDrag and Win.grad then
 			local rel = math.clamp((Mouse.X - bTrack.AbsolutePosition.X) / math.max(bTrack.AbsoluteSize.X, 1), 0, 1)
 			bFill.Size = UDim2.new(rel, 0, 1, 0)
 			bKnob.Position = UDim2.new(rel, 0, 0.5, 0)
-			local dark = math.floor(30 + rel * 140)
-			local mid = math.floor(90 + rel * 130)
-			local light = math.floor(180 + rel * 75)
+			-- 刻度与默认配色对齐：滑块正中就是默认的 52/78/135
+			local dark = math.floor(12 + rel * 80)
+			local mid = math.floor(38 + rel * 80)
+			local light = math.floor(15 + rel * 240)
 			Win.grad.Color = ColorSequence.new({
 				ColorSequenceKeypoint.new(0, Color3.fromRGB(dark, dark, dark)),
 				ColorSequenceKeypoint.new(0.55, Color3.fromRGB(mid, mid, mid)),
 				ColorSequenceKeypoint.new(1, Color3.fromRGB(light, light, light)),
 			})
 		end
-	end)
+	end))
 
 	-- 窗口大小滑块
 	local sizeRow = makeRow(segBodies[1], 5, "窗口大小", "拖动调整窗口尺寸")
@@ -1254,10 +1277,10 @@ local function PagesSettings()
 	sKnob.InputBegan:Connect(function(io)
 		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then sDrag2 = true end
 	end)
-	UserInput.InputEnded:Connect(function(io)
+	keepConn(UserInput.InputEnded:Connect(function(io)
 		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then sDrag2 = false end
-	end)
-	RunService.RenderStepped:Connect(function()
+	end))
+	keepConn(RunService.RenderStepped:Connect(function()
 		if sDrag2 then
 			local rel = math.clamp((Mouse.X - sTrack.AbsolutePosition.X) / math.max(sTrack.AbsoluteSize.X, 1), 0, 1)
 			sFill2.Size = UDim2.new(rel, 0, 1, 0)
@@ -1269,7 +1292,7 @@ local function PagesSettings()
 				Win.lastSize = canvas.Size
 			end
 		end
-	end)
+	end))
 
 	-- 标签栏位置：侧边栏 / 顶部横排页签（记忆上次选择）
 	local tabRow = makeRow(segBodies[1], 6, "顶部标签栏", "开=顶部横排页签，关=左侧边栏")
@@ -1391,17 +1414,17 @@ local function PagesSettings()
 	aKnob.InputBegan:Connect(function(io)
 		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then aDrag = true end
 	end)
-	UserInput.InputEnded:Connect(function(io)
+	keepConn(UserInput.InputEnded:Connect(function(io)
 		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then aDrag = false end
-	end)
-	RunService.RenderStepped:Connect(function()
+	end))
+	keepConn(RunService.RenderStepped:Connect(function()
 		if aDrag and canvas then
 			local rel = math.clamp((Mouse.X - aTrack.AbsolutePosition.X) / math.max(aTrack.AbsoluteSize.X, 1), 0, 1)
 			aFill.Size = UDim2.new(rel, 0, 1, 0)
 			aKnob.Position = UDim2.new(rel, 0, 0.5, 0)
 			canvas.BackgroundTransparency = rel * 0.6
 		end
-	end)
+	end))
 
 	-- 重置偏好：清空记忆的设置，外观一并回到默认
 	local resetRow = makeRow(segBodies[1], 13, "恢复默认", "清空记忆并还原外观")
@@ -1525,10 +1548,10 @@ local function PagesSettings()
 	tKnob.InputBegan:Connect(function(io)
 		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then tDrag = true end
 	end)
-	UserInput.InputEnded:Connect(function(io)
+	keepConn(UserInput.InputEnded:Connect(function(io)
 		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then tDrag = false end
-	end)
-	RunService.RenderStepped:Connect(function()
+	end))
+	keepConn(RunService.RenderStepped:Connect(function()
 		if tDrag then
 			local rel = math.clamp((Mouse.X - tTrack.AbsolutePosition.X) / math.max(tTrack.AbsoluteSize.X, 1), 0, 1)
 			tFill.Size = UDim2.new(rel, 0, 1, 0)
@@ -1537,12 +1560,13 @@ local function PagesSettings()
 				game:GetService("Lighting").ClockTime = rel * 24
 			end)
 		end
-	end)
+	end))
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00104", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00154", "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00154 五十合一深度优化：连接生命周期+循环退出+滑块校准",
 		"v1.00104 恢复纯黑底配色",
 		"v1.00102 十项体验升级：配色回归+精简模式+透明度等",
 		"v1.00101 分享按钮：一键复制加载命令",
@@ -1699,15 +1723,17 @@ local function PagesMarket()
 		}, grid)
 		corner(card, 10)
 		hairline(card, 0.8)
-		-- 悬停放大 + 描边提亮
+		-- 悬停放大 + 描边提亮 + 底色变透（合并为一组事件，不再重复挂两遍）
 		local cardStroke = card:FindFirstChildOfClass("UIStroke")
 		local cardScale = new("UIScale", { Scale = 1 }, card)
 		card.MouseEnter:Connect(function()
 			tween(cardScale, 0.15, CONF.easeOut, CONF.dirOut, { Scale = 1.04 })
+			tween(card, 0.12, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = 0.15 })
 			if cardStroke then tween(cardStroke, 0.15, CONF.easeOut, CONF.dirOut, { Transparency = 0.1 }) end
 		end)
 		card.MouseLeave:Connect(function()
 			tween(cardScale, 0.2, CONF.easeOut, CONF.dirOut, { Scale = 1 })
+			tween(card, 0.18, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = 0 })
 			if cardStroke then tween(cardStroke, 0.2, CONF.easeOut, CONF.dirOut, { Transparency = 0.8 }) end
 		end)
 		new("UIGradient", {
@@ -1742,12 +1768,6 @@ local function PagesMarket()
 			Text = pack.name, TextColor3 = Color3.fromRGB(pack.accent[1], pack.accent[2], pack.accent[3]),
 			Font = CONF.font, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
 		}, card)
-		card.MouseEnter:Connect(function()
-			tween(card, 0.12, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = 0.15 })
-		end)
-		card.MouseLeave:Connect(function()
-			tween(card, 0.18, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = 0 })
-		end)
 		card.MouseButton1Click:Connect(function()
 			applyThemePack(pack)
 			-- 记住选中的主题，下次加载自动套用
@@ -1823,7 +1843,7 @@ local function PagesPlayer()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, infoCard)
 	local fpsCount = 0
-	RunService.RenderStepped:Connect(function() fpsCount = fpsCount + 1 end)
+	keepConn(RunService.RenderStepped:Connect(function() fpsCount = fpsCount + 1 end))
 	task.spawn(function()
 		while infoCard.Parent do
 			pcall(function()
@@ -1880,12 +1900,12 @@ local function PagesPlayer()
 				dragging = true
 			end
 		end)
-		UserInput.InputEnded:Connect(function(io)
+		keepConn(UserInput.InputEnded:Connect(function(io)
 			if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
 				dragging = false
 			end
-		end)
-		RunService.RenderStepped:Connect(function()
+		end))
+		keepConn(RunService.RenderStepped:Connect(function()
 			if dragging then
 				local rel = math.clamp((Mouse.X - track.AbsolutePosition.X) / math.max(track.AbsoluteSize.X, 1), 0, 1)
 				fill.Size = UDim2.new(rel, 0, 1, 0)
@@ -1894,7 +1914,7 @@ local function PagesPlayer()
 				if sub then sub.Text = tostring(v) end
 				onApply(v)
 			end
-		end)
+		end))
 		return sub
 	end
 
@@ -2213,7 +2233,8 @@ local function PagesPlayer()
 		afkOn = on
 		if on then
 			task.spawn(function()
-				while afkOn do
+				-- 界面关闭后循环退出，不再后台空转
+				while afkOn and rootGui and rootGui.Parent do
 					pcall(function()
 						local vu = game:GetService("VirtualUser")
 						vu:CaptureController()
@@ -2239,7 +2260,7 @@ local function PagesPlayer()
 	fKnob.InputBegan:Connect(function(io)
 		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then fDrag = true end
 	end)
-	UserInput.InputEnded:Connect(function(io)
+	keepConn(UserInput.InputEnded:Connect(function(io)
 		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
 			-- 松手时记住本次 FOV，下次加载自动恢复
 			if fDrag then
@@ -2248,8 +2269,8 @@ local function PagesPlayer()
 			end
 			fDrag = false
 		end
-	end)
-	RunService.RenderStepped:Connect(function()
+	end))
+	keepConn(RunService.RenderStepped:Connect(function()
 		if fDrag then
 			local rel = math.clamp((Mouse.X - fTrack.AbsolutePosition.X) / math.max(fTrack.AbsoluteSize.X, 1), 0, 1)
 			fFill.Size = UDim2.new(rel, 0, 1, 0)
@@ -2259,7 +2280,7 @@ local function PagesPlayer()
 				if cam then cam.FieldOfView = 70 + rel * 50 end
 			end)
 		end
-	end)
+	end))
 	-- 恢复上次保存的 FOV
 	do
 		local savedRel = tonumber(Prefs.data.fov)
@@ -2431,9 +2452,9 @@ local function PagesPlayers()
 	end
 	refreshList()
 
-	-- 页面可见时每 5 秒自动刷新列表
+	-- 页面可见时每 5 秒自动刷新列表（界面关闭后循环退出，不再空转）
 	task.spawn(function()
-		while true do
+		while rootGui and rootGui.Parent do
 			task.wait(5)
 			pcall(function()
 				if page.Visible then refreshList() end
@@ -2459,6 +2480,8 @@ end
 -- 兜底报错：任何启动错误都在屏幕上弹红卡，不再无声空白
 local function fatalReport(err)
 	warn("[AT Hub] 启动出错: " .. tostring(err))
+	-- 启动失败立刻解除加载锁，不用干等 20 秒就能重新加载
+	pcall(function() ENV.__AT_HUB_LIVE = nil end)
 	pcall(function()
 		local pg = LP:FindFirstChildOfClass("PlayerGui")
 		if not pg then return end
@@ -2527,5 +2550,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00104 加载完成")
+	Notify.show("AT Hub", "v1.00154 加载完成")
 end)
