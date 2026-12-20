@@ -28,6 +28,9 @@ if ENV.__AT_HUB_LIVE then
 end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
+-- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
+local AT_VERSION = "v1.00156"
+
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
 ----------------------------------------------------------------
@@ -559,21 +562,21 @@ function Win.build()
 	corner(canvas, 16)
 	hairline(canvas)
 
-	-- 窗口投影：双层柔影，浮在游戏画面上而不是贴片上
+	-- 窗口投影：双层柔影（轻薄款，不再糊成一坨黑边）
 	local shadow1 = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = canvas.Position,
-		Size = UDim2.new(0, winW + 32, 0, winH + 32),
-		BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = 0.82,
+		Size = UDim2.new(0, winW + 28, 0, winH + 28),
+		BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = 0.93,
 		BorderSizePixel = 0, ZIndex = 0,
 	}, rootGui)
-	corner(shadow1, 26)
+	corner(shadow1, 24)
 	local shadow2 = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = canvas.Position,
-		Size = UDim2.new(0, winW + 14, 0, winH + 14),
-		BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = 0.68,
+		Size = UDim2.new(0, winW + 10, 0, winH + 10),
+		BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = 0.87,
 		BorderSizePixel = 0, ZIndex = 0,
 	}, rootGui)
-	corner(shadow2, 22)
+	corner(shadow2, 18)
 	-- 阴影跟随：位置没变就跳过，省掉每帧白做的属性写入
 	local lastShadowPos = nil
 	keepConn(RunService.RenderStepped:Connect(function()
@@ -988,7 +991,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00155", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  " .. AT_VERSION, TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -1000,14 +1003,23 @@ local function PagesHome()
 	local checkBtn = makeButton(verCard, "检查更新", function()
 		Notify.show("AT Hub", "正在检查更新…")
 		task.spawn(function()
+			-- 加时间戳穿透缓存：执行器缓存旧文件时也能拿到真正的云端版本
 			local ok, remote = pcall(function()
-				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
+				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua?nocache=" .. tostring(os.time()))
 			end)
-			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00155" then
+			-- 检查失败和「真是最新」必须分开说，不再糊弄
+			if not ok or type(remote) ~= "string" or #remote < 100 then
+				Notify.show("AT Hub", "检查失败：网络没通，稍后再试")
+				return
+			end
+			-- 读云端文件里的版本号唯一出处，不抓正文里别的版本字样
+			local remoteVer = remote:match('AT_VERSION = "(v1%.[0-9]+)"')
+			if not remoteVer then
+				Notify.show("AT Hub", "检查失败：读不到云端版本号")
+			elseif remoteVer ~= AT_VERSION then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00155")
+				Notify.show("AT Hub", "已是最新版本 " .. AT_VERSION)
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1641,7 +1653,7 @@ local function PagesSettings()
 	end))
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00155", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
 		"v1.00155 五十合一深度优化：连接生命周期+循环退出+滑块校准",
@@ -2269,6 +2281,222 @@ local function PagesPlayer()
 	end)
 	pinRight(xrRow)
 
+	-- ===== ESP 全家桶：玩家 ESP（含名字/距离细项）、NPC 透视、可互动物品 =====
+	local espOn, espNameOn, espDistOn = false, false, false
+	local npcOn, itemOn = false, false
+	local espMarks, espLabels = {}, {}
+	local npcMarks, itemMarks = {}, {}
+
+	local function espClear()
+		for _, h in pairs(espMarks) do pcall(function() h:Destroy() end) end
+		espMarks = {}
+		for _, g in pairs(espLabels) do pcall(function() g:Destroy() end) end
+		espLabels = {}
+	end
+	local function espMark(plr)
+		if plr == LP then return end
+		local cur = espMarks[plr]
+		if cur and cur.Parent then return end
+		local char = plr.Character
+		if not char then espMarks[plr] = nil return end
+		local h = Instance.new("Highlight")
+		h.FillTransparency = 0.6
+		h.FillColor = Color3.fromRGB(60, 255, 120)
+		h.OutlineColor = Color3.fromRGB(120, 255, 160)
+		h.OutlineTransparency = 0.1
+		h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		h.Parent = char
+		espMarks[plr] = h
+	end
+	local function espLabel(plr)
+		local char = plr.Character
+		local head = char and char:FindFirstChild("Head")
+		local g = espLabels[plr]
+		if not (espNameOn or espDistOn) or not head then
+			if g then pcall(function() g:Destroy() end) espLabels[plr] = nil end
+			return
+		end
+		if not g or g.Parent ~= head then
+			if g then pcall(function() g:Destroy() end) end
+			g = Instance.new("BillboardGui")
+			g.Size = UDim2.new(0, 140, 0, 36)
+			g.StudsOffset = Vector3.new(0, 2.8, 0)
+			g.AlwaysOnTop = true
+			g.MaxDistance = 800
+			local t = Instance.new("TextLabel")
+			t.Name = "ATLabel"
+			t.Size = UDim2.new(1, 0, 1, 0)
+			t.BackgroundTransparency = 1
+			t.Font = Enum.Font.GothamBold
+			t.TextSize = 13
+			t.TextColor3 = Color3.fromRGB(120, 255, 160)
+			t.TextStrokeTransparency = 0.4
+			t.Parent = g
+			g.Adornee = head
+			g.Parent = head
+			espLabels[plr] = g
+		end
+		local t = g:FindFirstChild("ATLabel")
+		if t then
+			local dist = ""
+			if espDistOn then
+				local myChar = LP.Character
+				local myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
+				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+				if myHRP and hrp then
+					dist = "\n" .. tostring(math.floor((hrp.Position - myHRP.Position).Magnitude)) .. "m"
+				end
+			end
+			t.Text = (espNameOn and plr.Name or "") .. dist
+		end
+	end
+
+	local function npcClear()
+		for _, h in pairs(npcMarks) do pcall(function() h:Destroy() end) end
+		npcMarks = {}
+	end
+	local function npcScan()
+		local alive = {}
+		for _, mdl in ipairs(workspace:GetDescendants()) do
+			if mdl:IsA("Model") and mdl:FindFirstChildOfClass("Humanoid") and not Players:GetPlayerFromCharacter(mdl) then
+				alive[mdl] = true
+				if not npcMarks[mdl] or not npcMarks[mdl].Parent then
+					if npcMarks[mdl] then pcall(function() npcMarks[mdl]:Destroy() end) end
+					local h = Instance.new("Highlight")
+					h.FillTransparency = 0.65
+					h.FillColor = Color3.fromRGB(255, 150, 50)
+					h.OutlineColor = Color3.fromRGB(255, 190, 110)
+					h.OutlineTransparency = 0.1
+					h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+					h.Parent = mdl
+					npcMarks[mdl] = h
+				end
+			end
+		end
+		for m, h in pairs(npcMarks) do
+			if not alive[m] then
+				pcall(function() h:Destroy() end)
+				npcMarks[m] = nil
+			end
+		end
+	end
+
+	local function itemClear()
+		for _, h in pairs(itemMarks) do pcall(function() h:Destroy() end) end
+		itemMarks = {}
+	end
+	local function itemScan()
+		local alive = {}
+		for _, d in ipairs(workspace:GetDescendants()) do
+			local target = nil
+			if d:IsA("ProximityPrompt") or d:IsA("ClickDetector") then
+				local p = d.Parent
+				if p then
+					target = p:FindFirstChildOfClass("Model") or p
+				end
+			end
+			if target and (target:IsA("BasePart") or target:IsA("Model")) then
+				alive[target] = true
+				if not itemMarks[target] or not itemMarks[target].Parent then
+					if itemMarks[target] then pcall(function() itemMarks[target]:Destroy() end) end
+					local h = Instance.new("Highlight")
+					h.FillTransparency = 0.78
+					h.FillColor = Color3.fromRGB(255, 230, 80)
+					h.OutlineColor = Color3.fromRGB(255, 240, 140)
+					h.OutlineTransparency = 0.1
+					h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+					h.Parent = target
+					itemMarks[target] = h
+				end
+			end
+		end
+		for t, h in pairs(itemMarks) do
+			if not alive[t] then
+				pcall(function() h:Destroy() end)
+				itemMarks[t] = nil
+			end
+		end
+	end
+
+	-- 玩家 ESP 总开关
+	local espRow = makeRow(page, 19, "玩家 ESP", "隔墙描边所有玩家，下面还能细调")
+	makeSwitch(espRow, false, function(on)
+		espOn = on
+		if on then
+			for _, plr in ipairs(Players:GetPlayers()) do
+				espMark(plr)
+			end
+		else
+			espClear()
+		end
+		Notify.show("玩家", "玩家 ESP" .. (on and " 已开启" or " 已关闭"))
+	end)
+	pinRight(espRow)
+
+	-- ESP 细项：头顶名字
+	local espNameRow = makeRow(page, 20, "ESP 显示名字", "头顶显示玩家名字")
+	makeSwitch(espNameRow, false, function(on)
+		espNameOn = on
+		Notify.show("玩家", "ESP 名字" .. (on and " 已开启" or " 已关闭"))
+	end)
+	pinRight(espNameRow)
+
+	-- ESP 细项：头顶距离
+	local espDistRow = makeRow(page, 21, "ESP 显示距离", "头顶显示与你相距多少米")
+	makeSwitch(espDistRow, false, function(on)
+		espDistOn = on
+		Notify.show("玩家", "ESP 距离" .. (on and " 已开启" or " 已关闭"))
+	end)
+	pinRight(espDistRow)
+
+	-- NPC 透视总开关
+	local npcRow = makeRow(page, 22, "NPC 透视", "隔墙描边所有 NPC 和怪物")
+	makeSwitch(npcRow, false, function(on)
+		npcOn = on
+		if on then npcScan() else npcClear() end
+		Notify.show("玩家", "NPC 透视" .. (on and " 已开启" or " 已关闭"))
+	end)
+	pinRight(npcRow)
+
+	-- 可互动物品总开关
+	local itemRow = makeRow(page, 23, "可互动物品", "描边能按 E 或点击交互的东西")
+	makeSwitch(itemRow, false, function(on)
+		itemOn = on
+		if on then itemScan() else itemClear() end
+		Notify.show("玩家", "可互动物品" .. (on and " 已开启" or " 已关闭"))
+	end)
+	pinRight(itemRow)
+
+	-- ESP 巡检：每秒刷新一次，重生/新玩家/新 NPC 都能跟上；界面关闭时清干净
+	task.spawn(function()
+		while rootGui and rootGui.Parent do
+			task.wait(1)
+			pcall(function()
+				if espOn then
+					local alive = {}
+					for _, plr in ipairs(Players:GetPlayers()) do
+						if plr ~= LP then
+							alive[plr] = true
+							espMark(plr)
+							espLabel(plr)
+						end
+					end
+					for plr in pairs(espMarks) do
+						if not alive[plr] then
+							pcall(function() espMarks[plr]:Destroy() end)
+							espMarks[plr] = nil
+						end
+					end
+				end
+				if npcOn then npcScan() end
+				if itemOn then itemScan() end
+			end)
+		end
+		pcall(espClear)
+		pcall(npcClear)
+		pcall(itemClear)
+	end)
+
 	-- 保存点传送 · 3 槽位
 	local savedSlots = { nil, nil, nil }
 	local slotIdx = 1
@@ -2628,5 +2856,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00155 加载完成")
+	Notify.show("AT Hub", AT_VERSION .. " 加载完成")
 end)
