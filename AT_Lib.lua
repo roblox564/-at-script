@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00166"
+local AT_VERSION = "v1.00167"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -1695,6 +1695,7 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00167 关窗自动还原移速/跳跃，不再卡在调高的数值",
 		"v1.00166 通知卡底色对齐冷炭蓝调，补齐重做遗漏",
 		"v1.00165 飞行可上升+滑块跟手修复+移速跳跃循环生效",
 		"v1.00164 界面0基础重做：冷炭蓝调+页签重新分类",
@@ -2395,6 +2396,18 @@ local function PagesPlayer()
 		if gravOn then
 			gravOn = false
 			pcall(function() game:GetService("Workspace").Gravity = 196.2 end)
+		end
+		-- 移速/跳跃同样还原：关窗后不再卡在调高的数值上（重开界面滑块与实际值一致）
+		if reapplied.speed or reapplied.jump then
+			reapplied.speed, reapplied.jump = nil, nil
+			pcall(function()
+				local hum = getHuman()
+				if hum then
+					hum.WalkSpeed = 16
+					if hum.UseJumpPower == false then hum.UseJumpPower = true end
+					hum.JumpPower = 50
+				end
+			end)
 		end
 		if invisOn then
 			invisOn = false
