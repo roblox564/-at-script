@@ -785,7 +785,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00073", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00074", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -801,10 +801,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00073" then
+			if remoteVer and remoteVer ~= "v1.00074" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00073")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00074")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1312,7 +1312,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00073", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00074", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -2021,6 +2021,31 @@ local function PagesPlayers()
 					TextXAlignment = Enum.TextXAlignment.Right,
 				}, row)
 				if plr ~= LP then
+					-- 观察：切换镜头跟拍该玩家，再点回到自己
+					local watchBtn = new("TextButton", {
+						AnchorPoint = Vector2.new(1, 0.5),
+						Position = UDim2.new(1, -70, 0.5, 0), Size = UDim2.new(0, 40, 0, 26),
+						BackgroundColor3 = Color3.fromRGB(45, 45, 45), BackgroundTransparency = 0.3,
+						Text = "观察", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 11,
+						AutoButtonColor = false, BorderSizePixel = 0, ZIndex = 3,
+					}, row)
+					corner(watchBtn, 8)
+					watchBtn.MouseButton1Click:Connect(function()
+						pcall(function()
+							local cam = workspace.CurrentCamera
+							local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+							local myHum = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+							if cam and hum then
+								if cam.CameraSubject == hum then
+									if myHum then cam.CameraSubject = myHum end
+									Notify.show("观察", "已回到自己视角")
+								else
+									cam.CameraSubject = hum
+									Notify.show("观察", "正在观察 " .. plr.Name)
+								end
+							end
+						end)
+					end)
 					row.MouseButton1Click:Connect(function()
 						pcall(function()
 							local h = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
@@ -2135,5 +2160,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00073 加载完成")
+	Notify.show("AT Hub", "v1.00074 加载完成")
 end)
