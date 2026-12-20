@@ -345,6 +345,17 @@ function Notify.show(title, body)
 	corner(card, 12)
 	hairline(card)
 	pad(card, 14, 10, 14, 10)
+	-- 通知质感：左侧强调条 + 纵向微渐变
+	new("Frame", {
+		Size = UDim2.new(0, 3, 1, -16), Position = UDim2.new(0, 0, 0.5, 0),
+		AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundColor3 = CONF.txtMain, BackgroundTransparency = 0.35,
+		BorderSizePixel = 0,
+	}, card)
+	new("UIGradient", {
+		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(205, 205, 205)),
+		Rotation = 90,
+	}, card)
 	-- 点一下通知立即关掉
 	card.MouseButton1Click:Connect(function()
 		card:Destroy()
@@ -768,7 +779,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00068", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00069", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -784,10 +795,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00068" then
+			if remoteVer and remoteVer ~= "v1.00069" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00068")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00069")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1295,7 +1306,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00068", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00069", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -2085,5 +2096,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00068 加载完成")
+	Notify.show("AT Hub", "v1.00069 加载完成")
 end)
