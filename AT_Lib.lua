@@ -759,8 +759,9 @@ function Win.showPage(target)
 			local orig = child:GetAttribute("ATOrigT")
 			local origPos = UDim2.new(child:GetAttribute("ATOrigX"), child:GetAttribute("ATOrigXo"), child:GetAttribute("ATOrigY"), child:GetAttribute("ATOrigYo"))
 			child.BackgroundTransparency = 1
-			child.Position = UDim2.new(origPos.X.Scale, origPos.X.Offset + 16 * dir, origPos.Y.Scale, origPos.Y.Offset)
-			task.delay(i * 0.03, function()
+			child.Position = UDim2.new(origPos.X.Scale, origPos.X.Offset + 12 * dir, origPos.Y.Scale, origPos.Y.Offset)
+			-- 错峰封顶 0.25s：长页面后半段不再干等
+			task.delay(math.min(i * 0.025, 0.25), function()
 				if child.Parent then
 					tween(child, 0.2, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = orig, Position = origPos })
 				end
@@ -795,7 +796,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00083", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00084", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -811,10 +812,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00083" then
+			if remoteVer and remoteVer ~= "v1.00084" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00083")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00084")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1365,10 +1366,10 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00083", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00084", "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
-		"v1.00083 关于页版本历史",
+		"v1.00084 关于页版本历史",
 		"v1.00082 灵动岛质感升级",
 		"v1.00081 通知位置可切换",
 		"v1.00080 随机主题一键换装",
@@ -2263,5 +2264,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00083 加载完成")
+	Notify.show("AT Hub", "v1.00084 加载完成")
 end)
