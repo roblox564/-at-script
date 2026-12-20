@@ -695,6 +695,8 @@ function Win.showPage(target)
 	for _, e in ipairs(Win.pageOrder) do
 		e.page.Visible = (e.page == target)
 		e.btn.TextColor3 = (e.page == target) and CONF.txtMain or CONF.txtDim
+		-- 选中页签亮起底色块，一眼看清当前在哪页
+		tween(e.btn, CONF.tFast, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = (e.page == target) and 0.14 or 1 })
 	end
 	-- 顶部页签同步：选中白字 + 下划线亮起
 	for b, p in pairs(topButtons) do
@@ -766,7 +768,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00066", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00067", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -782,10 +784,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00066" then
+			if remoteVer and remoteVer ~= "v1.00067" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00066")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00067")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1293,7 +1295,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00066", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00067", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -2060,5 +2062,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00066 加载完成")
+	Notify.show("AT Hub", "v1.00067 加载完成")
 end)
