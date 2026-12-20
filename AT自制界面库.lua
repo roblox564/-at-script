@@ -1470,7 +1470,10 @@ local function PagesSettings()
 	corner(bFill, 3)
 	local bKnob = new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = CONF.txtMain, Text = "", BorderSizePixel = 0, ZIndex = 4 }, bTrack)
 	corner(bKnob, 8)
-	bindSliderDrag(bKnob, bTrack, bFill, function(rel)
+	-- 亮度记忆：松手存档，重进自动还原（重置偏好时一并清掉）
+	local brightRel = 0.5
+	local function applyBright(rel)
+		brightRel = rel
 		if Win.grad then
 			-- 刻度与默认配色对齐：滑块正中就是默认的深紫夜色（44/40/78 → 26/24/46）
 			local dr = math.floor(12 + rel * 64)
@@ -1488,7 +1491,18 @@ local function PagesSettings()
 				ColorSequenceKeypoint.new(1, Color3.fromRGB(lr, lg, lb)),
 			})
 		end
+	end
+	bindSliderDrag(bKnob, bTrack, bFill, applyBright, function()
+		Prefs.data.bright = brightRel
+		prefsSave()
 	end)
+	-- 重进还原上次亮度
+	if type(Prefs.data.bright) == "number" then
+		local r = math.clamp(Prefs.data.bright, 0, 1)
+		bFill.Size = UDim2.new(r, 0, 1, 0)
+		bKnob.Position = UDim2.new(r, 0, 0.5, 0)
+		applyBright(r)
+	end
 
 	-- 窗口大小滑块
 	local sizeRow = makeRow(segBodies[1], 5, "窗口大小", "拖动调整窗口尺寸")
@@ -1609,6 +1623,10 @@ local function PagesSettings()
 				})
 			end
 			if canvas then canvas.BackgroundTransparency = 0 end
+			-- 亮度滑块回正中，和还原后的默认深紫一致
+			bFill.Size = UDim2.new(0.5, 0, 1, 0)
+			bKnob.Position = UDim2.new(0.5, 0, 0.5, 0)
+			brightRel = 0.5
 			Win.applySideCompact(false)
 			if Win.homeCards then
 				if Win.homeCards.statRow then Win.homeCards.statRow.Visible = true end
