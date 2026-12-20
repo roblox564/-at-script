@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00157"
+local AT_VERSION = "v1.00158"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -1133,13 +1133,17 @@ local function PagesHome()
 		stats[idx] = { def = def, val = val, bars = bars }
 	end
 
-	-- 每秒刷新
+	-- 每秒刷新：FPS/延迟用真实数据，不再用随机数装样子
+	local statFps = 0
+	keepConn(RunService.RenderStepped:Connect(function() statFps = statFps + 1 end))
 	task.spawn(function()
 		local hist = { {}, {}, {} }
 		while rootGui and rootGui.Parent do
 			local vals = {}
-			vals[1] = math.random(55, 62)
-			vals[2] = math.random(18, 55)
+			vals[1] = statFps
+			statFps = 0
+			local okPing, ping = pcall(function() return Players.LocalPlayer:GetNetworkPing() end)
+			vals[2] = okPing and math.max(1, math.floor(ping * 1000)) or 0
 			vals[3] = #Players:GetPlayers()
 			for i = 1, 3 do
 				local s = stats[i]
@@ -1658,6 +1662,7 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00158 状态卡接真实帧率延迟+在线人数修复",
 		"v1.00157 纯黑平底界面+页签常亮胶囊底",
 		"v1.00156 检查更新修复+阴影减淡+ESP全家桶",
 		"v1.00155 五十合一深度优化：连接生命周期+循环退出+滑块校准",
@@ -2696,11 +2701,12 @@ local function PagesPlayers()
 				table.sort(entries, function(a, b) return a.distNum < b.distNum end)
 			end
 			local n = 0
-			for _, e in ipairs(entries) do
+			for ni, e in ipairs(entries) do
+				n = ni
 				local plr, dist = e.plr, e.dist
 				local row = new("TextButton", {
 					Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = CONF.card,
-					Text = "", AutoButtonColor = false, BorderSizePixel = 0, LayoutOrder = n,
+					Text = "", AutoButtonColor = false, BorderSizePixel = 0, LayoutOrder = ni,
 				}, listHost)
 				corner(row, 10)
 				hairline(row, 0.9)
