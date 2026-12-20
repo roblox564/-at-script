@@ -194,14 +194,14 @@ end
 local function makeSwitch(parent, initial, onToggle)
 	local state = initial and true or false
 	local bg = new("TextButton", {
-		Size = UDim2.fromOffset(46, 26), BackgroundTransparency = 0.25,
+		Size = UDim2.fromOffset(52, 28), BackgroundTransparency = 0.25,
 		BackgroundColor3 = state and CONF.accent or Color3.fromRGB(70, 70, 70),
 		Text = "", AutoButtonColor = false, BorderSizePixel = 0,
 	}, parent)
 	corner(bg, 13)
 	hairline(bg, 0.85)
 	local knob = new("Frame", {
-		Size = UDim2.fromOffset(20, 20), Position = UDim2.new(0, state and 23 or 3, 0.5, 0),
+		Size = UDim2.fromOffset(22, 22), Position = UDim2.new(0, state and 27 or 3, 0.5, 0),
 		AnchorPoint = Vector2.new(0, 0.5), BackgroundColor3 = state and Color3.fromRGB(15, 15, 15) or CONF.txtMain,
 		BorderSizePixel = 0, ZIndex = 2,
 	}, bg)
@@ -218,7 +218,7 @@ local function makeSwitch(parent, initial, onToggle)
 		task.delay(0.18, function()
 			tween(knob, 0.22, CONF.easeBack, CONF.dirOut, {
 				Size = UDim2.fromOffset(20, 20),
-				Position = UDim2.new(0, state and 23 or 3, 0.5, 0),
+				Position = UDim2.new(0, state and 27 or 3, 0.5, 0),
 			})
 			tween(bg, 0.22, CONF.easeOut, CONF.dirOut, {
 				BackgroundColor3 = state and CONF.accent or Color3.fromRGB(70, 70, 70),
@@ -267,7 +267,7 @@ local function makeRow(parentCard, order, title, subtitle)
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, -70, 1, 0), Text = title or "",
 		TextColor3 = CONF.txtMain, Font = CONF.font,
-		TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
+		TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left,
 	}, row)
 	if subtitle then
 		label.Size = UDim2.new(1, -70, 0.55, 0)
@@ -275,7 +275,7 @@ local function makeRow(parentCard, order, title, subtitle)
 			BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 22),
 			Size = UDim2.new(1, -70, 0.45, 0), Text = subtitle,
 			TextColor3 = CONF.txtDim, Font = CONF.font,
-			TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
+			TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
 		}, row)
 	end
 	-- 行间发丝线
@@ -291,9 +291,9 @@ end
 
 local function makeButton(parent, text, onClick, w)
 	local btn = new("TextButton", {
-		Size = UDim2.new(0, w or 110, 0, 34), BackgroundColor3 = Color3.fromRGB(45, 45, 45),
+		Size = UDim2.new(0, w or 110, 0, 38), BackgroundColor3 = Color3.fromRGB(45, 45, 45),
 		Text = text or "按钮", TextColor3 = CONF.txtMain, Font = CONF.font,
-		TextSize = 13, AutoButtonColor = false, BorderSizePixel = 0,
+		TextSize = 14, AutoButtonColor = false, BorderSizePixel = 0,
 	}, parent)
 	corner(btn, 10)
 	new("UIGradient", {
@@ -343,9 +343,11 @@ function Notify.show(title, body)
 		if c:IsA("GuiObject") then table.insert(kids, c) end
 	end
 	if #kids >= 3 then kids[1]:Destroy() end
+	-- 精简模式：更矮更透明，不挡游戏画面
+	local mini = Prefs.data.notifmini == true
 	local card = new("TextButton", {
-		Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = Color3.fromRGB(38, 38, 38),
-		BorderSizePixel = 0, BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, mini and 46 or 64), BackgroundColor3 = Color3.fromRGB(26, 26, 26),
+		BorderSizePixel = 0, BackgroundTransparency = mini and 0.25 or 1,
 		Text = "", AutoButtonColor = false,
 	}, Notify.holder)
 	corner(card, 12)
@@ -369,12 +371,12 @@ function Notify.show(title, body)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18),
 		Text = title or "通知", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
-		TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
+		TextSize = 15, TextXAlignment = Enum.TextXAlignment.Left,
 	}, card)
 	new("TextLabel", {
-		BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 20),
-		Size = UDim2.new(1, 0, 0, 30), Text = body or "",
-		TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12,
+		BackgroundTransparency = 1, Position = UDim2.fromOffset(0, mini and 17 or 20),
+		Size = UDim2.new(1, 0, 0, mini and 24 or 30), Text = body or "",
+		TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = mini and 12 or 13,
 		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
 		TextWrapped = true,
 	}, card)
@@ -413,6 +415,7 @@ local topButtons = {}
 local currentPage = nil
 local marker
 local pageGen = 0
+local sideW = 150
 
 function Win.playOpen()
 	-- 记住当前尺寸：收起再展开不再被硬编码重置，小屏也不会被撑爆
@@ -523,7 +526,7 @@ function Win.build()
 	local vpCam = workspace.CurrentCamera
 	local vpSize = vpCam and vpCam.ViewportSize or Vector2.new(1024, 768)
 	local winW = math.clamp(vpSize.X - 24, 300, 440)
-	local winH = math.clamp(vpSize.Y - 24, 200, 256)
+	local winH = math.clamp(vpSize.Y - 24, 200, 232)
 	Win.lastSize = UDim2.fromOffset(winW, winH)
 	canvas = new("CanvasGroup", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
@@ -558,9 +561,9 @@ function Win.build()
 	-- 对角黑→白渐变背景（签名视觉）：纯黑底掺点白
 	Win.grad = new("UIGradient", {
 		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(52, 52, 52)),
-			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(78, 78, 78)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(135, 135, 135)),
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(105, 105, 105)),
+			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(175, 175, 175)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(248, 248, 248)),
 		}),
 		Rotation = 135,
 	}, canvas)
@@ -638,7 +641,7 @@ function Win.build()
 
 	-- 侧栏
 	sideBar = new("Frame", {
-		Size = UDim2.new(0, 150, 1, 0), BackgroundTransparency = 1,
+		Size = UDim2.new(0, sideW, 1, 0), BackgroundTransparency = 1,
 	}, body)
 	pad(sideBar, 10, 10, 6, 10)
 	layout(sideBar, 4)
@@ -650,7 +653,7 @@ function Win.build()
 
 	-- 页面容器
 	pageHost = new("Frame", {
-		Position = UDim2.new(0, 150, 0, 0), Size = UDim2.new(1, -150, 1, 0),
+		Position = UDim2.new(0, sideW, 0, 0), Size = UDim2.new(1, -sideW, 1, 0),
 		BackgroundTransparency = 1, ClipsDescendants = true,
 	}, body)
 
@@ -679,7 +682,7 @@ function Win.addPage(name, order)
 	local btn = new("TextButton", {
 		Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1,
 		Text = name, TextColor3 = CONF.txtDim, Font = CONF.font,
-		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+		TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
 		LayoutOrder = order or #Win.pageOrder + 1,
 	}, sideBar)
 	pad(btn, 12, 0, 0, 0)
@@ -707,6 +710,7 @@ function Win.addPage(name, order)
 	pad(page, 14, 12, 14, 12)
 	layout(page, 8)
 	pageButtons[btn] = page
+	btn:SetAttribute("ATFullName", name)
 	table.insert(Win.pageOrder, { btn = btn, page = page })
 	btn.MouseButton1Click:Connect(function() Win.showPage(page) end)
 	-- 顶部横排页签同步创建（带胶囊底色，一眼可见）
@@ -715,7 +719,7 @@ function Win.addPage(name, order)
 			Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundColor3 = Color3.fromRGB(45, 45, 45), BackgroundTransparency = 0.35,
 			Text = name, TextColor3 = CONF.txtDim,
-			Font = CONF.font, TextSize = 13,
+			Font = CONF.font, TextSize = 14,
 			LayoutOrder = order or #Win.pageOrder,
 		}, topBar)
 		corner(tbtn, 9)
@@ -841,13 +845,13 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00100", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00102", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 26),
 		Size = UDim2.new(0, 300, 0, 18), Text = "自研版 · 全新代码",
-		TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12,
+		TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	local checkBtn = makeButton(verCard, "检查更新", function()
@@ -857,10 +861,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00100" then
+			if remoteVer and remoteVer ~= "v1.00102" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00100")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00102")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -889,7 +893,7 @@ local function PagesHome()
 	local dateLbl = new("TextLabel", {
 		BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 28),
 		Size = UDim2.new(1, -90, 0, 16), Text = "----",
-		TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 12,
+		TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, timeCard)
 	task.spawn(function()
@@ -907,6 +911,7 @@ local function PagesHome()
 	local statRow = new("Frame", {
 		Size = UDim2.new(1, 0, 0, 96), BackgroundTransparency = 1,
 	}, page)
+	Win.homeCards = { statRow = statRow }
 	layout(statRow, 8, Enum.FillDirection.Horizontal)
 	local defs = {
 		{ name = "FPS",  fixed = 60 },
@@ -924,7 +929,7 @@ local function PagesHome()
 		new("TextLabel", {
 			BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16),
 			Text = def.name, TextColor3 = CONF.txtDim, Font = CONF.font,
-			TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
+			TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
 		}, card)
 		-- 呼吸点
 		local breath = new("Frame", {
@@ -1007,6 +1012,7 @@ local function PagesHome()
 	local infoCard = new("Frame", {
 		Size = UDim2.new(1, 0, 0, 92), BackgroundColor3 = CONF.card, BorderSizePixel = 0,
 	}, page)
+	if Win.homeCards then Win.homeCards.infoCard = infoCard end
 	corner(infoCard, 12)
 	hairline(infoCard)
 	pad(infoCard, 16, 10, 16, 10)
@@ -1014,13 +1020,13 @@ local function PagesHome()
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(1, -110, 0, 20),
 		Text = "服务器 ID: " .. jobId, TextColor3 = CONF.txtMain, Font = CONF.font,
-		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+		TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
 	}, infoCard)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 24),
 		Size = UDim2.new(1, -110, 0, 20),
 		Text = "地图 ID: " .. tostring(game.PlaceId), TextColor3 = CONF.txtDim, Font = CONF.font,
-		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+		TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
 	}, infoCard)
 	local copyBtn = makeButton(infoCard, "复制", function()
 		pcall(function()
@@ -1141,7 +1147,7 @@ local function PagesSettings()
 
 	-- 分段标签条
 	local seg = new("Frame", {
-		Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = Color3.fromRGB(40, 40, 40),
+		Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = Color3.fromRGB(28, 28, 28),
 		BorderSizePixel = 0,
 	}, page)
 	corner(seg, 10)
@@ -1167,7 +1173,7 @@ local function PagesSettings()
 	for i, nm in ipairs(segNames) do
 		local b = new("TextButton", {
 			Size = UDim2.new(1/4, 0, 1, 0), BackgroundTransparency = 1,
-			Text = nm, TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13,
+			Text = nm, TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 14,
 			LayoutOrder = i,
 		}, segHost)
 		segBtns[i] = b
@@ -1251,7 +1257,7 @@ local function PagesSettings()
 			sFill2.Size = UDim2.new(rel, 0, 1, 0)
 			sKnob.Position = UDim2.new(rel, 0, 0.5, 0)
 			local w = math.floor(360 + rel * 280)
-			local h = math.floor(w * 256 / 440)
+			local h = math.floor(w * 232 / 440)
 			if not minimized then
 				canvas.Size = UDim2.fromOffset(w, h)
 				Win.lastSize = canvas.Size
@@ -1261,6 +1267,27 @@ local function PagesSettings()
 
 	-- 标签栏位置：侧边栏 / 顶部横排页签（记忆上次选择）
 	local tabRow = makeRow(segBodies[1], 6, "顶部标签栏", "开=顶部横排页签，关=左侧边栏")
+	-- 侧边栏精简：页签缩成两个字，省出内容空间
+	local function shortName(s)
+		local okOff, e1 = pcall(utf8.offset, s, 2)
+		if okOff and e1 then return s:sub(1, e1 - 1) end
+		return s:sub(1, 6)
+	end
+	local function applySideCompact(on)
+		pcall(function()
+			sideW = on and 56 or 150
+			if sideBar and pageHost then
+				sideBar.Size = UDim2.new(0, sideW, 1, 0)
+				pageHost.Position = UDim2.new(0, sideW, 0, 0)
+				pageHost.Size = UDim2.new(1, -sideW, 1, 0)
+			end
+			for _, e in ipairs(Win.pageOrder) do
+				local full = e.btn:GetAttribute("ATFullName") or e.btn.Text
+				e.btn.Text = on and shortName(full) or full
+			end
+			if currentPage then Win.showPage(currentPage) end
+		end)
+	end
 	local function applyTabMode(on)
 		pcall(function()
 			if topBar and sideBar and pageHost then
@@ -1270,8 +1297,8 @@ local function PagesSettings()
 					pageHost.Position = UDim2.new(0, 0, 0, 34)
 					pageHost.Size = UDim2.new(1, 0, 1, -34)
 				else
-					pageHost.Position = UDim2.new(0, 150, 0, 0)
-					pageHost.Size = UDim2.new(1, -150, 1, 0)
+					pageHost.Position = UDim2.new(0, sideW, 0, 0)
+					pageHost.Size = UDim2.new(1, -sideW, 1, 0)
 				end
 				if currentPage then Win.showPage(currentPage) end
 			end
@@ -1305,12 +1332,92 @@ local function PagesSettings()
 	end)
 	pinRight(notifRow)
 
-	-- 重置偏好：清空记忆的设置，重新加载生效
-	local resetRow = makeRow(segBodies[1], 8, "重置偏好", "清空主题/标签栏等记忆设置")
+	-- 通知精简：更矮更透明，不挡游戏画面
+	local nminiRow = makeRow(segBodies[1], 9, "通知精简", "开=通知变小变透明")
+	makeSwitch(nminiRow, Prefs.data.notifmini == true, function(on)
+		Prefs.data.notifmini = on
+		prefsSave()
+		Notify.show("设置", on and "通知已切到精简模式" or "通知已恢复正常大小")
+	end)
+	pinRight(nminiRow)
+
+	-- 主页精简：隐藏状态卡和信息卡
+	local homeRow = makeRow(segBodies[1], 10, "主页精简", "开=隐藏状态卡和信息卡")
+	makeSwitch(homeRow, Prefs.data.homeclean == true, function(on)
+		Prefs.data.homeclean = on
+		prefsSave()
+		pcall(function()
+			if Win.homeCards then
+				if Win.homeCards.statRow then Win.homeCards.statRow.Visible = not on end
+				if Win.homeCards.infoCard then Win.homeCards.infoCard.Visible = not on end
+			end
+		end)
+		Notify.show("设置", on and "主页已精简" or "主页已恢复完整")
+	end)
+	pinRight(homeRow)
+	if Prefs.data.homeclean == true and Win.homeCards then
+		pcall(function()
+			if Win.homeCards.statRow then Win.homeCards.statRow.Visible = false end
+			if Win.homeCards.infoCard then Win.homeCards.infoCard.Visible = false end
+		end)
+	end
+
+	-- 侧边栏精简：页签缩成两个字
+	local compactRow = makeRow(segBodies[1], 11, "侧边栏精简", "开=页签缩成两个字")
+	makeSwitch(compactRow, Prefs.data.sidecompact == true, function(on)
+		Prefs.data.sidecompact = on
+		prefsSave()
+		applySideCompact(on)
+		Notify.show("设置", on and "侧边栏已精简" or "侧边栏已恢复完整")
+	end)
+	pinRight(compactRow)
+	if Prefs.data.sidecompact == true then applySideCompact(true) end
+
+	-- 窗口透明度滑块
+	local alphaRow = makeRow(segBodies[1], 12, "窗口透明度", "拖动调整窗口透不透")
+	local aTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(90, 90, 90), BorderSizePixel = 0, ZIndex = 3 }, alphaRow)
+	corner(aTrack, 3)
+	local aFill = new("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, aTrack)
+	corner(aFill, 3)
+	local aKnob = new("TextButton", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = CONF.txtMain, Text = "", BorderSizePixel = 0, ZIndex = 4 }, aTrack)
+	corner(aKnob, 8)
+	local aDrag = false
+	aKnob.InputBegan:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then aDrag = true end
+	end)
+	UserInput.InputEnded:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then aDrag = false end
+	end)
+	RunService.RenderStepped:Connect(function()
+		if aDrag and canvas then
+			local rel = math.clamp((Mouse.X - aTrack.AbsolutePosition.X) / math.max(aTrack.AbsoluteSize.X, 1), 0, 1)
+			aFill.Size = UDim2.new(rel, 0, 1, 0)
+			aKnob.Position = UDim2.new(rel, 0, 0.5, 0)
+			canvas.BackgroundTransparency = rel * 0.6
+		end
+	end)
+
+	-- 重置偏好：清空记忆的设置，外观一并回到默认
+	local resetRow = makeRow(segBodies[1], 13, "恢复默认", "清空记忆并还原外观")
 	makeButton(resetRow, "重置", function()
 		Prefs.data = {}
 		prefsSave()
-		Notify.show("设置", "偏好已重置，重新加载后生效")
+		pcall(function()
+			if Win.grad then
+				Win.grad.Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(105, 105, 105)),
+					ColorSequenceKeypoint.new(0.55, Color3.fromRGB(175, 175, 175)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(248, 248, 248)),
+				})
+			end
+			if canvas then canvas.BackgroundTransparency = 0 end
+			applySideCompact(false)
+			if Win.homeCards then
+				if Win.homeCards.statRow then Win.homeCards.statRow.Visible = true end
+				if Win.homeCards.infoCard then Win.homeCards.infoCard.Visible = true end
+			end
+		end)
+		Notify.show("设置", "已恢复默认外观，重新加载后全部还原")
 	end, 56)
 	pinRight(resetRow)
 
@@ -1357,7 +1464,7 @@ local function PagesSettings()
 	new("TextLabel", {
 		Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1,
 		Text = "选择界面效果", TextColor3 = CONF.txtDim, Font = CONF.font,
-		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 0,
+		TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 0,
 	}, segBodies[3])
 
 	local fxGrid = new("Frame", {
@@ -1385,7 +1492,7 @@ local function PagesSettings()
 		new("TextLabel", {
 			Position = UDim2.fromOffset(8, 66), Size = UDim2.new(1, -16, 0, 18),
 			BackgroundTransparency = 1, Text = def.name,
-			TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 12,
+			TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
 		}, fxCard)
 		fxCard.MouseButton1Click:Connect(function()
@@ -1427,9 +1534,11 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00100", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00102", "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00102 十项体验升级：配色回归+精简模式+透明度等",
+		"v1.00101 分享按钮：一键复制加载命令",
 		"v1.00100 修复切页消失+窗口变矮+瘦身",
 		"v1.00099 纯黑掺白配色",
 		"v1.00098 撤销页面标题更紧凑",
@@ -1459,6 +1568,18 @@ local function PagesSettings()
 	for hi, htext in ipairs(hist) do
 		makeRow(segBodies[4], hi + 1, htext, "")
 	end
+	-- 分享：一键复制加载命令，方便发给朋友
+	local shareRow = makeRow(segBodies[4], #hist + 2, "分享给朋友", "复制加载命令发给对方即可")
+	makeButton(shareRow, "复制", function()
+		local okClip, clip = pcall(function() return setclipboard end)
+		if okClip and clip then
+			pcall(clip, 'loadstring(game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua"))()')
+			Notify.show("分享", "加载命令已复制，粘贴发给朋友就行")
+		else
+			Notify.show("分享", "当前环境不支持复制，手动输入加载命令即可")
+		end
+	end, 56)
+	pinRight(shareRow)
 end
 
 ----------------------------------------------------------------
@@ -1504,7 +1625,7 @@ function Win.makeIsland()
 		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0),
 		Size = UDim2.fromOffset(84, 20), BackgroundTransparency = 1,
 		Text = "AT HUB", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
-		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 51,
+		TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 51,
 	}, island)
 	island.MouseButton1Click:Connect(function()
 		Win.setMinimized(false)
@@ -1527,7 +1648,10 @@ local THEME_PACKS = {
 	pack("琥珀",50,115,190,{ 255,190,80 }), pack("钢青",40,95,165,{ 150,180,220 }), pack("樱粉",150,210,250,{ 255,150,190 }),
 	pack("橄榄",55,120,195,{ 180,210,100 }), pack("靛蓝",22,58,118,{ 100,120,255 }), pack("珊瑚",65,135,205,{ 255,130,120 }),
 	pack("松石",30,80,145,{ 80,220,200 }), pack("暗夜紫",16,42,92,{ 160,100,255 }), pack("青铜",48,105,172,{ 200,170,110 }),
-	pack("月光",28,72,138,{ 220,225,255 }), pack("焰橙",35,88,155,{ 255,140,50 }), pack("青柠",70,145,215,{ 180,255,80 })
+	pack("月光",28,72,138,{ 220,225,255 }), pack("焰橙",35,88,155,{ 255,140,50 }), pack("青柠",70,145,215,{ 180,255,80 }),
+	pack("蜜桃",165,205,248,{ 255,170,180 }), pack("海盐",140,190,240,{ 190,230,255 }), pack("抹茶",110,175,190,{ 160,235,170 }),
+	pack("乌梅",35,60,110,{ 210,140,255 }), pack("焦糖",70,125,185,{ 235,180,110 }), pack("雾蓝",55,105,170,{ 150,200,255 }),
+	pack("暖砂",95,155,215,{ 240,205,150 }), pack("紫藤",120,170,235,{ 225,180,255 }), pack("苔原",60,115,160,{ 170,225,190 })
 }
 
 local function applyThemePack(pack)
@@ -1549,7 +1673,7 @@ local function PagesMarket()
 	new("TextLabel", {
 		Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
 		Text = "30 款主题 · 点击即换", TextColor3 = CONF.txtDim, Font = CONF.font,
-		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+		TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
 	}, page)
 
 	local grid = new("Frame", {
@@ -1609,7 +1733,7 @@ local function PagesMarket()
 			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6),
 			Size = UDim2.new(1, -16, 0, 16), BackgroundTransparency = 1,
 			Text = pack.name, TextColor3 = Color3.fromRGB(pack.accent[1], pack.accent[2], pack.accent[3]),
-			Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
+			Font = CONF.font, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
 		}, card)
 		card.MouseEnter:Connect(function()
 			tween(card, 0.12, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = 0.15 })
@@ -1630,7 +1754,7 @@ local function PagesMarket()
 	local rndBtn = new("TextButton", {
 		Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = CONF.card,
 		Text = "🎲 随机主题", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
-		TextSize = 14, BorderSizePixel = 0, AutoButtonColor = false,
+		TextSize = 15, BorderSizePixel = 0, AutoButtonColor = false,
 	}, page)
 	corner(rndBtn, 10)
 	hairline(rndBtn, 0.8)
@@ -1676,13 +1800,13 @@ local function PagesPlayer()
 	local speedLbl = new("TextLabel", {
 		BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 28),
 		Size = UDim2.new(0.5, 0, 0, 18), Text = "速度 --",
-		TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 13,
+		TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, infoCard)
 	local jumpLbl = new("TextLabel", {
 		BackgroundTransparency = 1, Position = UDim2.new(0.5, 0, 0, 28),
 		Size = UDim2.new(0.5, 0, 0, 18), Text = "跳跃 --",
-		TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 13,
+		TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, infoCard)
 	local statLbl = new("TextLabel", {
@@ -2185,7 +2309,7 @@ local function PagesPlayers()
 	local cntLbl = new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 60, 1, 0),
 		Text = "--", TextColor3 = CONF.txtDim, Font = CONF.font,
-		TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right,
+		TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right,
 	}, rfRow)
 	local rfBtn = makeButton(rfRow, "刷新", function()
 		if refreshList then refreshList() end
@@ -2246,14 +2370,14 @@ local function PagesPlayers()
 				new("TextLabel", {
 					BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0),
 					Size = UDim2.new(0.6, 0, 1, 0), Text = plr.Name,
-					TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 14,
+					TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 15,
 					TextXAlignment = Enum.TextXAlignment.Left,
 				}, row)
 				new("TextLabel", {
 					BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5),
 					Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0.3, 0, 1, 0),
 					Text = (plr == LP) and "我" or dist,
-					TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 12,
+					TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 13,
 					TextXAlignment = Enum.TextXAlignment.Right,
 				}, row)
 				if plr ~= LP then
@@ -2396,5 +2520,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00100 加载完成")
+	Notify.show("AT Hub", "v1.00102 加载完成")
 end)
