@@ -610,7 +610,8 @@ function Win.addPage(name, order)
 	end)
 	local page = new("ScrollingFrame", {
 		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1,
-		CanvasSize = UDim2.new(), ScrollBarThickness = 2,
+		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollBarThickness = 2,
 		ScrollBarImageColor3 = CONF.txtMain, ScrollBarImageTransparency = 0.6,
 		BorderSizePixel = 0, Visible = false,
 	}, pageHost)
@@ -675,12 +676,20 @@ function Win.showPage(target)
 		end
 	end
 	-- 瀑布渐显 + 方向滑入（更快更跟手）
+	-- 原始状态记在属性里：快速连点页签也不会把中间态当成原始值，避免整页变空白
 	local i = 0
 	for _, child in ipairs(target:GetChildren()) do
 		if child:IsA("Frame") or child:IsA("TextButton") then
 			i = i + 1
-			local orig = child.BackgroundTransparency
-			local origPos = child.Position
+			if child:GetAttribute("ATOrigT") == nil then
+				child:SetAttribute("ATOrigT", child.BackgroundTransparency)
+				child:SetAttribute("ATOrigX", child.Position.X.Scale)
+				child:SetAttribute("ATOrigXo", child.Position.X.Offset)
+				child:SetAttribute("ATOrigY", child.Position.Y.Scale)
+				child:SetAttribute("ATOrigYo", child.Position.Y.Offset)
+			end
+			local orig = child:GetAttribute("ATOrigT")
+			local origPos = UDim2.new(child:GetAttribute("ATOrigX"), child:GetAttribute("ATOrigXo"), child:GetAttribute("ATOrigY"), child:GetAttribute("ATOrigYo"))
 			child.BackgroundTransparency = 1
 			child.Position = UDim2.new(origPos.X.Scale, origPos.X.Offset + 16 * dir, origPos.Y.Scale, origPos.Y.Offset)
 			task.delay(i * 0.03, function()
@@ -718,7 +727,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00063", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00064", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -734,10 +743,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00063" then
+			if remoteVer and remoteVer ~= "v1.00064" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00063")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00064")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1245,7 +1254,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00063", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00064", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -2007,5 +2016,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00063 加载完成")
+	Notify.show("AT Hub", "v1.00064 加载完成")
 end)
