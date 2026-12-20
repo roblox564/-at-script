@@ -785,7 +785,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00075", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00076", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -801,10 +801,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00075" then
+			if remoteVer and remoteVer ~= "v1.00076" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00075")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00076")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1330,7 +1330,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00075", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00076", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -1851,31 +1851,38 @@ local function PagesPlayer()
 	end)
 	pinRight(xrRow)
 
-	-- 保存点传送
-	local savedPos = nil
-	local tpRow = makeRow(page, 10, "保存点传送", "记录当前位置，随时传回")
+	-- 保存点传送 · 3 槽位
+	local savedSlots = { nil, nil, nil }
+	local slotIdx = 1
+	local tpRow = makeRow(page, 10, "保存点传送", "3 个槽位独立记录位置")
 	local tpSave = makeButton(tpRow, "保存", function()
 		pcall(function()
 			local char = Players.LocalPlayer.Character
 			local hrp = char and char:FindFirstChild("HumanoidRootPart")
-			if hrp then savedPos = hrp.CFrame end
+			if hrp then savedSlots[slotIdx] = hrp.CFrame end
 		end)
-		Notify.show("玩家", savedPos and "位置已保存" or "保存失败")
-	end, 56)
+		Notify.show("玩家", savedSlots[slotIdx] and ("槽位" .. slotIdx .. " 已保存") or "保存失败")
+	end, 50)
 	tpSave.AnchorPoint = Vector2.new(1, 0.5)
-	tpSave.Position = UDim2.new(1, -76, 0.5, 0)
+	tpSave.Position = UDim2.new(1, -132, 0.5, 0)
+	local tpSlot = makeButton(tpRow, "槽位1", function()
+		slotIdx = slotIdx % 3 + 1
+		tpSlot.Text = "槽位" .. slotIdx
+	end, 50)
+	tpSlot.AnchorPoint = Vector2.new(1, 0.5)
+	tpSlot.Position = UDim2.new(1, -76, 0.5, 0)
 	local tpBack = makeButton(tpRow, "传回", function()
 		pcall(function()
 			local char = Players.LocalPlayer.Character
 			local hrp = char and char:FindFirstChild("HumanoidRootPart")
-			if hrp and savedPos then
-				hrp.CFrame = savedPos + Vector3.new(0, 3, 0)
-				Notify.show("玩家", "已传回保存点")
+			if hrp and savedSlots[slotIdx] then
+				hrp.CFrame = savedSlots[slotIdx] + Vector3.new(0, 3, 0)
+				Notify.show("玩家", "已传回槽位" .. slotIdx)
 			else
-				Notify.show("玩家", "还没有保存点，先点保存")
+				Notify.show("玩家", "槽位" .. slotIdx .. " 还没有保存点，先点保存")
 			end
 		end)
-	end, 56)
+	end, 50)
 	tpBack.AnchorPoint = Vector2.new(1, 0.5)
 	tpBack.Position = UDim2.new(1, -14, 0.5, 0)
 
@@ -2178,5 +2185,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00075 加载完成")
+	Notify.show("AT Hub", "v1.00076 加载完成")
 end)
