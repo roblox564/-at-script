@@ -785,7 +785,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00072", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00073", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -801,10 +801,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00072" then
+			if remoteVer and remoteVer ~= "v1.00073" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00072")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00073")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1312,7 +1312,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00072", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00073", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -1571,12 +1571,18 @@ local function PagesPlayer()
 			BorderSizePixel = 0, ZIndex = 3,
 		}, track)
 		corner(fill, 3)
+		-- 填充条微渐变，亮部朝上
+		new("UIGradient", {
+			Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 200, 200)),
+			Rotation = 90,
+		}, fill)
 		local knob = new("TextButton", {
 			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(rel0, 0, 0.5, 0),
 			Size = UDim2.fromOffset(16, 16), BackgroundColor3 = CONF.txtMain,
 			Text = "", BorderSizePixel = 0, ZIndex = 4,
 		}, track)
 		corner(knob, 8)
+		hairline(knob, 0.7)
 		local dragging = false
 		knob.InputBegan:Connect(function(io)
 			if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
@@ -2129,5 +2135,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00072 加载完成")
+	Notify.show("AT Hub", "v1.00073 加载完成")
 end)
