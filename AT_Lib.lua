@@ -150,7 +150,7 @@ local function hoverable(row, base, hi)
 	end)
 	row.InputBegan:Connect(function(io)
 		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
-			tween(row, 0.08, CONF.easeIn, CONF.dirIn, { BackgroundColor3 = baseBg })
+			tween(row, 0.08, CONF.easeOut, CONF.dirOut, { BackgroundColor3 = baseBg })
 		end
 	end)
 	row.InputEnded:Connect(function(io)
@@ -303,7 +303,7 @@ local function makeButton(parent, text, onClick, w)
 	hairline(btn, 0.9)
 	hoverable(btn, Color3.fromRGB(45, 45, 45), Color3.fromRGB(60, 60, 60))
 	btn.MouseButton1Click:Connect(function()
-		tween(btn, 0.08, CONF.easeIn, CONF.dirIn, { Size = UDim2.new(0, btn.Size.Width.Offset - 3, 0, btn.Size.Height.Offset - 2) })
+		tween(btn, 0.08, CONF.easeOut, CONF.dirOut, { Size = UDim2.new(0, btn.Size.Width.Offset - 3, 0, btn.Size.Height.Offset - 2) })
 		task.delay(0.08, function()
 			if btn.Parent then
 				tween(btn, 0.16, CONF.easeBack, CONF.dirOut, { Size = UDim2.new(0, btn.Size.Width.Offset, 0, btn.Size.Height.Offset) })
@@ -381,7 +381,7 @@ function Notify.show(title, body)
 	card.Position = UDim2.new(1.2, 0, card.Position.Y.Scale, card.Position.Y.Offset)
 	tween(card, 0.35, CONF.easeBack, CONF.dirOut, { BackgroundTransparency = 0, Position = UDim2.new(0, 0, card.Position.Y.Scale, card.Position.Y.Offset) })
 	task.delay(3.2, function()
-		tween(card, 0.25, CONF.easeIn, CONF.dirIn, { BackgroundTransparency = 1 })
+		tween(card, 0.25, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = 1 })
 		task.delay(0.3, function() card:Destroy() end)
 	end)
 end
@@ -423,7 +423,7 @@ function Win.setMinimized(m)
 end
 
 function Win.playClose()
-	tween(canvas, 0.2, CONF.easeIn, CONF.dirIn, { GroupTransparency = 1 })
+	tween(canvas, 0.2, CONF.easeOut, CONF.dirOut, { GroupTransparency = 1 })
 	task.delay(0.22, function()
 		rootGui:Destroy()
 		ENV.__AT_HUB_LIVE = nil
@@ -795,7 +795,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00078", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00079", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -811,10 +811,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00078" then
+			if remoteVer and remoteVer ~= "v1.00079" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00078")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00079")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1023,7 +1023,7 @@ local function fxSpawn(def)
 			BackgroundColor3 = col, BackgroundTransparency = 0.2, BorderSizePixel = 0,
 		}, rootGui)
 		corner(p, 2)
-		tween(p, math.random(15, 30) / 10, CONF.easeIn, CONF.dirIn, { BackgroundTransparency = 1 })
+		tween(p, math.random(15, 30) / 10, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = 1 })
 		task.delay(3, function() p:Destroy() end)
 		return
 	end
@@ -1034,7 +1034,7 @@ local function fxSpawn(def)
 			BackgroundColor3 = col, BackgroundTransparency = 0.5, BorderSizePixel = 0,
 		}, rootGui)
 		local dur = math.random(20, 35) / 10
-		tween(p, dur, CONF.easeIn, CONF.dirIn, {
+		tween(p, dur, CONF.easeOut, CONF.dirOut, {
 			Position = UDim2.new(p.Position.X.Scale, 0, -0.05, 0),
 		})
 		task.delay(dur, function() p:Destroy() end)
@@ -1050,7 +1050,7 @@ local function fxSpawn(def)
 	if not falling then corner(p, 4) end
 	local dur = falling and math.random(5, 8) / 10 or math.random(25, 40) / 10
 	local drift = (kind == "snow" or kind == "petal") and math.random(-40, 40) or 0
-	tween(p, dur, CONF.easeIn, CONF.dirIn, {
+	tween(p, dur, CONF.easeOut, CONF.dirOut, {
 		Position = UDim2.new(math.clamp(p.Position.X.Scale + drift / 1000, 0, 1), 0, 1.05, 0),
 	})
 	task.delay(dur, function() p:Destroy() end)
@@ -1347,7 +1347,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00078", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00079", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -2202,5 +2202,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00078 加载完成")
+	Notify.show("AT Hub", "v1.00079 加载完成")
 end)
