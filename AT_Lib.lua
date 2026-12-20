@@ -768,7 +768,7 @@ local function PagesHome()
 	pad(verCard, 16, 10, 16, 10)
 	new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.new(0, 300, 0, 22),
-		Text = "AT HUB  v1.00067", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "AT HUB  v1.00068", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left,
 	}, verCard)
 	new("TextLabel", {
@@ -784,10 +784,10 @@ local function PagesHome()
 				return game:HttpGet("https://raw.githubusercontent.com/roblox564/-at-script/main/AT_Lib.lua")
 			end)
 			local remoteVer = ok and type(remote) == "string" and remote:match("v1%.%d+") or nil
-			if remoteVer and remoteVer ~= "v1.00067" then
+			if remoteVer and remoteVer ~= "v1.00068" then
 				Notify.show("AT Hub", "发现新版本 " .. remoteVer .. "，重新加载脚本即可更新")
 			else
-				Notify.show("AT Hub", "当前已是最新版本 v1.00067")
+				Notify.show("AT Hub", "当前已是最新版本 v1.00068")
 			end
 			-- 脉冲一圈
 			for _ = 1, 2 do
@@ -1295,7 +1295,7 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub v1.00067", "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub v1.00068", "自研界面库 · 本代码为原创实现")
 end
 
 ----------------------------------------------------------------
@@ -1584,7 +1584,29 @@ local function PagesPlayer()
 		return sub
 	end
 
+	-- 重生自动恢复：记住调过的速度/跳跃，角色重生后自动重新生效
+	local reapplied = {}
+	do
+		if ENV.__AT_HUB_LIVE.reapplyConn then
+			pcall(function() ENV.__AT_HUB_LIVE.reapplyConn:Disconnect() end)
+		end
+		ENV.__AT_HUB_LIVE.reapplyConn = LP.CharacterAdded:Connect(function(char)
+			task.wait(0.3)
+			pcall(function()
+				local hum = char:FindFirstChildOfClass("Humanoid")
+				if hum then
+					if reapplied.speed then hum.WalkSpeed = reapplied.speed end
+					if reapplied.jump then
+						if hum.UseJumpPower == false then hum.UseJumpPower = true end
+						hum.JumpPower = reapplied.jump
+					end
+				end
+			end)
+		end)
+	end
+
 	makeSlider(page, 2, "移动速度", 16, 500, 16, function(v)
+		reapplied.speed = v
 		pcall(function()
 			local hum = getHuman()
 			if hum then hum.WalkSpeed = v end
@@ -1592,6 +1614,7 @@ local function PagesPlayer()
 	end)
 
 	makeSlider(page, 3, "跳跃力", 50, 500, 50, function(v)
+		reapplied.jump = v
 		pcall(function()
 			local hum = getHuman()
 			if hum then
@@ -2062,5 +2085,5 @@ task.delay(1.2, function()
 end)
 
 pcall(function()
-	Notify.show("AT Hub", "v1.00067 加载完成")
+	Notify.show("AT Hub", "v1.00068 加载完成")
 end)
