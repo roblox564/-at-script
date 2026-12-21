@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00169"
+local AT_VERSION = "v1.00172"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -70,15 +70,15 @@ local LP = Players.LocalPlayer
 local Mouse = LP:GetMouse()
 
 local CONF = {
-	-- 视觉基调：深紫夜色 + 亮紫点缀（参考主流脚本 UI 的夜空风格）
-	bgDark    = Color3.fromRGB(26, 24, 46),
-	card      = Color3.fromRGB(48, 44, 84),
-	cardHover = Color3.fromRGB(60, 55, 100),
+	-- 视觉基调：墨蓝夜色 + 电光靛蓝点缀（一套颜色管到底，不再东一块西一块）
+	bgDark    = Color3.fromRGB(17, 19, 30),
+	card      = Color3.fromRGB(34, 38, 58),
+	cardHover = Color3.fromRGB(46, 51, 76),
 	stroke    = Color3.fromRGB(255, 255, 255),
 	txtMain   = Color3.fromRGB(255, 255, 255),
-	txtDim    = Color3.fromRGB(200, 198, 215),
-	txtFaint  = Color3.fromRGB(155, 152, 175),
-	accent    = Color3.fromRGB(150, 140, 255),
+	txtDim    = Color3.fromRGB(176, 182, 205),
+	txtFaint  = Color3.fromRGB(126, 132, 158),
+	accent    = Color3.fromRGB(122, 138, 255),
 	font      = Enum.Font.GothamMedium,
 	fontBold  = Enum.Font.GothamBold,
 	radius    = 12,
@@ -210,7 +210,7 @@ local function makeSwitch(parent, initial, onToggle)
 	hairline(bg, 0.85)
 	local knob = new("Frame", {
 		Size = UDim2.fromOffset(22, 22), Position = UDim2.new(0, state and 27 or 3, 0.5, 0),
-		AnchorPoint = Vector2.new(0, 0.5), BackgroundColor3 = state and Color3.fromRGB(15, 15, 15) or CONF.txtMain,
+		AnchorPoint = Vector2.new(0, 0.5), BackgroundColor3 = CONF.txtMain,
 		BorderSizePixel = 0, ZIndex = 2,
 	}, bg)
 	corner(knob, 10)
@@ -231,7 +231,7 @@ local function makeSwitch(parent, initial, onToggle)
 			tween(bg, 0.22, CONF.easeOut, CONF.dirOut, {
 				BackgroundColor3 = state and CONF.accent or Color3.fromRGB(70, 70, 70),
 			})
-			knob.BackgroundColor3 = state and Color3.fromRGB(15, 15, 15) or CONF.txtMain
+			knob.BackgroundColor3 = CONF.txtMain
 		end)
 		if onToggle then onToggle(state) end
 	end)
@@ -253,25 +253,18 @@ end
 ----------------------------------------------------------------
 local function makeRow(parentCard, order, title, subtitle)
 	local row = new("TextButton", {
-		Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = CONF.card,
-		BackgroundTransparency = 0.12,
+		Size = UDim2.new(1, 0, 0, 50), BackgroundColor3 = CONF.card,
+		BackgroundTransparency = 0.1,
 		Text = "", AutoButtonColor = false, BorderSizePixel = 0,
 		LayoutOrder = order or 0,
 	}, parentCard)
 	pad(row, 14, 8, 14, 8)
-	-- 卡片质感：纵向微渐变 + 发丝描边，告别平面贴纸感
-	-- 渐变用亮度系数（白→浅灰），与底色相乘，不干扰悬停变色
+	-- 卡片质感：纵向微渐变 + 发丝描边，渐变收轻一点不显脏
 	new("UIGradient", {
-		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(212, 212, 212)),
+		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(224, 224, 224)),
 		Rotation = 90,
 	}, row)
 	hairline(row, 0.94)
-	-- 顶部微高光：一条 1px 亮线让卡片有体积感
-	new("Frame", {
-		Size = UDim2.new(1, -8, 0, 1), Position = UDim2.new(0, 4, 0, 0),
-		BackgroundColor3 = CONF.txtMain, BackgroundTransparency = 0.88,
-		BorderSizePixel = 0, ZIndex = 2,
-	}, row)
 	local label = new("TextLabel", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, -70, 1, 0), Text = title or "",
@@ -300,7 +293,7 @@ end
 
 local function makeButton(parent, text, onClick, w)
 	local btn = new("TextButton", {
-		Size = UDim2.new(0, w or 110, 0, 38), BackgroundColor3 = Color3.fromRGB(56, 52, 92),
+		Size = UDim2.new(0, w or 110, 0, 38), BackgroundColor3 = Color3.fromRGB(54, 60, 98),
 		Text = text or "按钮", TextColor3 = CONF.txtMain, Font = CONF.font,
 		TextSize = 14, AutoButtonColor = false, BorderSizePixel = 0,
 	}, parent)
@@ -310,7 +303,7 @@ local function makeButton(parent, text, onClick, w)
 		Rotation = 90,
 	}, btn)
 	hairline(btn, 0.9)
-	hoverable(btn, Color3.fromRGB(56, 52, 92), Color3.fromRGB(74, 68, 120))
+	hoverable(btn, Color3.fromRGB(54, 60, 98), Color3.fromRGB(74, 82, 132))
 	btn.MouseButton1Click:Connect(function()
 		tween(btn, 0.08, CONF.easeOut, CONF.dirOut, { Size = UDim2.new(0, btn.Size.Width.Offset - 3, 0, btn.Size.Height.Offset - 2) })
 		task.delay(0.08, function()
@@ -355,7 +348,7 @@ function Notify.show(title, body)
 	-- 精简模式：更矮更透明，不挡游戏画面
 	local mini = Prefs.data.notifmini == true
 	local card = new("TextButton", {
-		Size = UDim2.new(1, 0, 0, mini and 46 or 64), BackgroundColor3 = Color3.fromRGB(34, 36, 44),
+		Size = UDim2.new(1, 0, 0, mini and 46 or 64), BackgroundColor3 = Color3.fromRGB(30, 34, 52),
 		BorderSizePixel = 0, BackgroundTransparency = mini and 0.25 or 1,
 		Text = "", AutoButtonColor = false,
 	}, Notify.holder)
@@ -638,45 +631,56 @@ function Win.build()
 		end
 	end))
 
-	-- 深紫夜色底：窗口自带夜空背景（参考主流脚本 UI 的氛围感）
+	-- 墨蓝夜色底：窗口自带夜空背景（一套色系，和卡片同族）
 	Win.grad = new("UIGradient", {
 		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(44, 40, 78)),
-			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(34, 31, 60)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(26, 24, 46)),
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 44, 70)),
+			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(26, 29, 48)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(17, 19, 30)),
 		}),
 		Rotation = 135,
 	}, canvas)
 
-	-- 夜空布景：月亮 + 远山剪影，垫在所有内容下面（ZIndex 0）
+	-- 夜空布景：小月亮 + 碎星 + 远山剪影，垫在所有内容下面（ZIndex 0）
 	local backdrop = new("Frame", {
 		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1,
 		BorderSizePixel = 0, ZIndex = 0,
 	}, canvas)
-	-- 月亮：右上角一轮米白圆月，带一圈柔光
+	-- 碎星：十几颗大小亮度不一的小星点，右上区域密一些
+	math.randomseed(42)
+	for s = 1, 14 do
+		local star = new("Frame", {
+			Position = UDim2.new(math.random(5, 95) / 100, 0, math.random(4, 55) / 100, 0),
+			Size = UDim2.fromOffset(math.random(2, 3), math.random(2, 3)),
+			BackgroundColor3 = Color3.fromRGB(235, 238, 255),
+			BackgroundTransparency = math.random(4, 8) / 10, BorderSizePixel = 0, ZIndex = 0,
+		}, backdrop)
+		corner(star, 2)
+	end
+	-- 月亮：右上角一轮小而亮的圆月，柔光一圈
 	local moonGlow = new("Frame", {
-		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 10),
-		Size = UDim2.fromOffset(52, 52), BackgroundColor3 = Color3.fromRGB(230, 225, 255),
-		BackgroundTransparency = 0.88, BorderSizePixel = 0, ZIndex = 0,
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 12),
+		Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Color3.fromRGB(225, 228, 255),
+		BackgroundTransparency = 0.9, BorderSizePixel = 0, ZIndex = 0,
 	}, backdrop)
-	corner(moonGlow, 26)
+	corner(moonGlow, 20)
 	local moon = new("Frame", {
-		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 10),
-		Size = UDim2.fromOffset(34, 34), BackgroundColor3 = Color3.fromRGB(235, 230, 250),
-		BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 0,
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 12),
+		Size = UDim2.fromOffset(22, 22), BackgroundColor3 = Color3.fromRGB(238, 240, 255),
+		BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 0,
 	}, backdrop)
-	corner(moon, 17)
-	-- 远山剪影：底部两坨深色圆弧，营造层次
+	corner(moon, 11)
+	-- 远山剪影：底部两坨深色圆弧，比背景更深一层，不抢戏
 	local hill1 = new("Frame", {
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, -30, 1, 8),
-		Size = UDim2.new(0.7, 0, 0, 44), BackgroundColor3 = Color3.fromRGB(18, 16, 34),
-		BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 0,
+		Size = UDim2.new(0.7, 0, 0, 40), BackgroundColor3 = Color3.fromRGB(12, 13, 22),
+		BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 0,
 	}, backdrop)
 	corner(hill1, 40)
 	local hill2 = new("Frame", {
 		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 24, 1, 4),
-		Size = UDim2.new(0.75, 0, 0, 34), BackgroundColor3 = Color3.fromRGB(20, 18, 38),
-		BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 0,
+		Size = UDim2.new(0.75, 0, 0, 30), BackgroundColor3 = Color3.fromRGB(14, 16, 27),
+		BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 0,
 	}, backdrop)
 	corner(hill2, 34)
 
@@ -800,7 +804,7 @@ end
 -- 侧栏页签与顶部页签的创建逻辑抽出来：首次创建和丢失重建共用同一套代码
 local function attachSidebarBtn(e)
 	local btn = new("TextButton", {
-		Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = Color3.fromRGB(54, 56, 66),
+		Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = Color3.fromRGB(40, 45, 68),
 		BackgroundTransparency = 0.4,
 		Text = e.name, TextColor3 = CONF.txtDim, Font = CONF.font,
 		TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
@@ -833,7 +837,7 @@ local function attachTopBtn(e)
 	if not topBar then return end
 	local tbtn = new("TextButton", {
 		Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundColor3 = Color3.fromRGB(54, 56, 66), BackgroundTransparency = 0.35,
+		BackgroundColor3 = Color3.fromRGB(40, 45, 68), BackgroundTransparency = 0.35,
 		Text = e.name, TextColor3 = CONF.txtDim,
 		Font = CONF.font, TextSize = 14,
 		LayoutOrder = e.order or #Win.pageOrder,
@@ -886,7 +890,7 @@ function Win.showPage(target)
 		-- 页签常亮胶囊底：选中染上主题蓝，未选中保持淡底
 		tween(e.btn, CONF.tFast, CONF.easeOut, CONF.dirOut, {
 			BackgroundTransparency = (e.page == target) and 0.05 or 0.5,
-			BackgroundColor3 = (e.page == target) and CONF.accent or Color3.fromRGB(54, 56, 66),
+			BackgroundColor3 = (e.page == target) and CONF.accent or Color3.fromRGB(40, 45, 68),
 		})
 	end
 	-- 顶部页签同步：选中蓝底白字，未选中深底灰字
@@ -895,7 +899,7 @@ function Win.showPage(target)
 		tween(b, CONF.tFast, CONF.easeOut, CONF.dirOut, {
 			TextColor3 = sel and CONF.txtMain or CONF.txtDim,
 			BackgroundTransparency = sel and 0.1 or 0.55,
-			BackgroundColor3 = sel and CONF.accent or Color3.fromRGB(54, 56, 66),
+			BackgroundColor3 = sel and CONF.accent or Color3.fromRGB(40, 45, 68),
 		})
 		local under = b:FindFirstChild("ATUnder")
 		if under then
@@ -1404,7 +1408,7 @@ local function PagesSettings()
 
 	-- 分段标签条
 	local seg = new("Frame", {
-		Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = Color3.fromRGB(40, 40, 40),
+		Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = Color3.fromRGB(28, 32, 50),
 		BorderSizePixel = 0,
 	}, page)
 	corner(seg, 10)
@@ -1464,7 +1468,7 @@ local function PagesSettings()
 
 	-- 亮度滑块：调背景渐变整体明暗
 	local brightRow = makeRow(segBodies[1], 4, "背景亮度", "拖动调整整体明暗")
-	local bTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(90, 90, 90), BorderSizePixel = 0, ZIndex = 3 }, brightRow)
+	local bTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(62, 68, 96), BorderSizePixel = 0, ZIndex = 3 }, brightRow)
 	corner(bTrack, 3)
 	local bFill = new("Frame", { Size = UDim2.new(0.5, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, bTrack)
 	corner(bFill, 3)
@@ -1506,7 +1510,7 @@ local function PagesSettings()
 
 	-- 窗口大小滑块
 	local sizeRow = makeRow(segBodies[1], 5, "窗口大小", "拖动调整窗口尺寸")
-	local sTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(90, 90, 90), BorderSizePixel = 0, ZIndex = 3 }, sizeRow)
+	local sTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(62, 68, 96), BorderSizePixel = 0, ZIndex = 3 }, sizeRow)
 	corner(sTrack, 3)
 	local sFill2 = new("Frame", { Size = UDim2.new(0.5, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, sTrack)
 	corner(sFill2, 3)
@@ -1612,7 +1616,7 @@ local function PagesSettings()
 
 	-- 窗口透明度滑块
 	local alphaRow = makeRow(segBodies[1], 12, "窗口透明度", "拖动调整窗口透不透")
-	local aTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(90, 90, 90), BorderSizePixel = 0, ZIndex = 3 }, alphaRow)
+	local aTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(62, 68, 96), BorderSizePixel = 0, ZIndex = 3 }, alphaRow)
 	corner(aTrack, 3)
 	local aFill = new("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, aTrack)
 	corner(aFill, 3)
@@ -1733,7 +1737,7 @@ local function PagesSettings()
 		local fxStroke = new("UIStroke", { Color = CONF.stroke, Thickness = 1.2, Transparency = 0.4 }, fxCard)
 		local preview = new("Frame", {
 			Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 52),
-			BackgroundColor3 = Color3.fromRGB(24, 24, 24), BorderSizePixel = 0,
+			BackgroundColor3 = Color3.fromRGB(22, 25, 38), BorderSizePixel = 0,
 		}, fxCard)
 		corner(preview, 8)
 		fxPreview(def, preview)
@@ -1757,7 +1761,7 @@ local function PagesSettings()
 
 	-- 时间滑块：调整世界时间（白天/黑夜）
 	local timeRow = makeRow(segBodies[3], 2, "世界时间", "拖动调整白天黑夜")
-	local tTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(90, 90, 90), BorderSizePixel = 0, ZIndex = 3 }, timeRow)
+	local tTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(62, 68, 96), BorderSizePixel = 0, ZIndex = 3 }, timeRow)
 	corner(tTrack, 3)
 	local tFill = new("Frame", { Size = UDim2.new(0.5, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, tTrack)
 	corner(tFill, 3)
@@ -1773,6 +1777,9 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00172 视觉系统重做：墨蓝夜色一套色系管到底+碎星夜空+卡片页签开关滑块全部统一",
+		"v1.00171 窗口大小/透明度记忆——松手存档重进还原",
+		"v1.00170 背景亮度记忆——松手存档重进还原",
 		"v1.00169 窗口加大不再挤+设置滑块手机跟手+40套主题真彩色+按钮紫调统一",
 		"v1.00168 深紫夜色主题+窗口月亮夜景，修好渐变乘法发黑的根源",
 		"v1.00167 关窗自动还原移速/跳跃，不再卡在调高的数值",
@@ -1841,7 +1848,7 @@ end
 function Win.makeIsland()
 	island = new("TextButton", {
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10),
-		Size = UDim2.fromOffset(120, 30), BackgroundColor3 = Color3.fromRGB(18, 18, 18),
+		Size = UDim2.fromOffset(120, 30), BackgroundColor3 = Color3.fromRGB(20, 22, 36),
 		Text = "", BorderSizePixel = 0, Visible = false, ZIndex = 50,
 	}, rootGui)
 	corner(island, 15)
@@ -2086,7 +2093,7 @@ local function PagesPlayer()
 		local sub = rowSubtitle(row)
 		local track = new("Frame", {
 			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0),
-			Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(90, 90, 90),
+			Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(62, 68, 96),
 			BorderSizePixel = 0, ZIndex = 3,
 		}, row)
 		corner(track, 3)
@@ -2770,7 +2777,7 @@ local function PagesPlayer()
 
 	-- 视野 FOV 滑块
 	local fovRow = makeRow(page, 12, "视野 FOV", "拖动调整镜头视野")
-	local fTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(90, 90, 90), BorderSizePixel = 0, ZIndex = 3 }, fovRow)
+	local fTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(62, 68, 96), BorderSizePixel = 0, ZIndex = 3 }, fovRow)
 	corner(fTrack, 3)
 	local fFill = new("Frame", { Size = UDim2.new(0.4, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, fTrack)
 	corner(fFill, 3)
@@ -2945,7 +2952,7 @@ local function PagesPlayers()
 					local watchBtn = new("TextButton", {
 						AnchorPoint = Vector2.new(1, 0.5),
 						Position = UDim2.new(1, -70, 0.5, 0), Size = UDim2.new(0, 40, 0, 26),
-						BackgroundColor3 = Color3.fromRGB(45, 45, 45), BackgroundTransparency = 0.3,
+						BackgroundColor3 = Color3.fromRGB(42, 47, 70), BackgroundTransparency = 0.3,
 						Text = "观察", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 11,
 						AutoButtonColor = false, BorderSizePixel = 0, ZIndex = 3,
 					}, row)
