@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00174"
+local AT_VERSION = "v1.00175"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -198,6 +198,8 @@ local function makeSwitch(parent, initial, onToggle, bindId)
 				knob.Position = UDim2.new(0, state and 27 or 3, 0.5, 0)
 				bg.BackgroundColor3 = state and CONF.accent or Color3.fromRGB(70, 70, 70)
 				if onToggle then onToggle(state) end
+				-- 状态变化广播：快捷面板的状态灯跟着亮灭
+				if QuickReg.onChange then pcall(QuickReg.onChange, bindId, state) end
 			end,
 		}
 	end
@@ -1553,6 +1555,7 @@ local function quickToggleById(id)
 end
 
 local function closeQuickMenu()
+	QuickReg.onChange = nil
 	if quickMenuHost then pcall(function() quickMenuHost:Destroy() end) quickMenuHost = nil end
 end
 
@@ -1584,7 +1587,16 @@ local function buildQuickMenu()
 		TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 42,
 	}, title)
-	-- 绑定行：点行即切换，点 × 解绑
+	-- 绑定行：点行即切换，点 × 解绑；行首状态灯亮灭跟功能走
+	local stateDots = {}
+	local function refreshDots()
+		for id, dot in pairs(stateDots) do
+			local reg = QuickReg[id]
+			local on = reg and reg.get() or false
+			dot.BackgroundColor3 = on and CONF.accent or Color3.fromRGB(70, 76, 100)
+		end
+	end
+	QuickReg.onChange = function() refreshDots() end
 	for bi, b in ipairs(binds) do
 		local row = new("TextButton", {
 			Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = CONF.card,
@@ -1593,8 +1605,17 @@ local function buildQuickMenu()
 		}, host)
 		corner(row, 8)
 		pad(row, 10, 0, 10, 0)
+		-- 状态灯：亮=功能开着
+		local dot = new("Frame", {
+			AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0),
+			Size = UDim2.fromOffset(8, 8), BackgroundColor3 = Color3.fromRGB(70, 76, 100),
+			BorderSizePixel = 0, ZIndex = 42,
+		}, row)
+		corner(dot, 4)
+		stateDots[b.id] = dot
 		new("TextLabel", {
-			BackgroundTransparency = 1, Size = UDim2.new(1, -76, 1, 0), Text = quickName(b.id),
+			BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0),
+			Size = UDim2.new(1, -90, 1, 0), Text = quickName(b.id),
 			TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left, TextTruncated = true, ZIndex = 42,
 		}, row)
@@ -1624,6 +1645,7 @@ local function buildQuickMenu()
 			quickToggleById(b.id)
 		end)
 	end
+	refreshDots()
 	-- 添加行：依次把没绑的功能加进来，自动分配下一个按键
 	local addRow = new("TextButton", {
 		Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1,
@@ -1883,6 +1905,106 @@ local function PagesSettings()
 	end)
 	pinRight(qmRow)
 
+	-- 配置方案：把当前功能开关组合存个名字，一键换回来（同名覆盖）
+	local function profileList()
+		if type(Prefs.data.profiles) ~= "table" then Prefs.data.profiles = {} end
+		return Prefs.data.profiles
+	end
+	local function profileNames()
+		local names = {}
+		for _, p in ipairs(profileList()) do table.insert(names, p.name) end
+		return names
+	end
+	local function profileStates()
+		local states = {}
+		for id, reg in pairs(QuickReg) do
+			if type(reg) == "table" and reg.get then states[id] = reg.get() end
+		end
+		return states
+	end
+	local function applyProfile(p)
+		local n = 0
+		for id, want in pairs(p.states or {}) do
+			local reg = QuickReg[id]
+			if reg and reg.get and reg.get() ~= want then
+				reg.toggle()
+				n = n + 1
+			end
+		end
+		Notify.show("配置方案", "已套用「" .. p.name .. "」" .. (n > 0 and ("，切了 " .. n .. " 项") or "，和当前一致"))
+	end
+	local saveRow = makeRow(segBodies[1], 15, "保存为方案", "给当前功能组合起个名字存下来")
+	makeInput(saveRow, "方案名，如：战斗", "", function(text)
+		text = string.gsub(text or "", "^%s+", "")
+		text = string.gsub(text, "%s+$", "")
+		if text == "" then
+			Notify.show("配置方案", "先输个名字再保存")
+			return
+		end
+		local states = profileStates()
+		for _, p in ipairs(profileList()) do
+			if p.name == text then
+				p.states = states
+				prefsSave()
+				rebuildProfileDropdowns()
+				Notify.show("配置方案", "「" .. text .. "」已更新")
+				return
+			end
+		end
+		table.insert(profileList(), { name = text, states = states })
+		prefsSave()
+		rebuildProfileDropdowns()
+		Notify.show("配置方案", "已保存「" .. text .. "」")
+	end, 130)
+	-- 切换方案：下拉选一个，功能开关照着变
+	local applyRow = makeRow(segBodies[1], 16, "切换方案", "选一个方案一键套用")
+	local delRow = makeRow(segBodies[1], 17, "删除方案", "选一个方案点删除")
+	local applyDd, delDd = nil, nil
+	function rebuildProfileDropdowns()
+		if applyDd then pcall(function() applyDd:Destroy() end) applyDd = nil end
+		if delDd then pcall(function() delDd:Destroy() end) delDd = nil end
+		local names = profileNames()
+		if #names == 0 then
+			applyDd = new("TextLabel", {
+				AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0),
+				Size = UDim2.fromOffset(124, 30), BackgroundTransparency = 1, Text = "还没有方案",
+				TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 13,
+				TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6,
+			}, applyRow)
+			delDd = new("TextLabel", {
+				AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0),
+				Size = UDim2.fromOffset(124, 30), BackgroundTransparency = 1, Text = "还没有方案",
+				TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 13,
+				TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6,
+			}, delRow)
+			return
+		end
+		applyDd = makeDropdown(applyRow, names, names[1], function(pick)
+			for _, p in ipairs(profileList()) do
+				if p.name == pick then applyProfile(p) break end
+			end
+		end)
+		delDd = makeDropdown(delRow, names, names[1], function() end)
+		makeButton(delRow, "删除", function()
+			local pick = delDd and delDd:FindFirstChildOfClass("TextLabel")
+			local name = nil
+			-- 取下拉当前显示的文字
+			if pick then name = pick.Text end
+			for i, p in ipairs(profileList()) do
+				if p.name == name then
+					table.remove(profileList(), i)
+					prefsSave()
+					rebuildProfileDropdowns()
+					Notify.show("配置方案", "已删除「" .. name .. "」")
+					return
+				end
+			end
+			Notify.show("配置方案", "先选一个要删的方案")
+		end, 56)
+		pinRight(delRow)
+	end
+	rebuildProfileDropdowns()
+
 	-- 窗口透明度滑块
 	local alphaRow = makeRow(segBodies[1], 12, "窗口透明度", "拖动调整窗口透不透")
 	local aTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = CONF.track, BorderSizePixel = 0, ZIndex = 3 }, alphaRow)
@@ -2019,6 +2141,7 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00175 配置方案保存切换删除+快捷面板状态灯",
 		"v1.00174 快捷切换面板+下拉/输入框/取色器组件+ESP自选颜色+列表按名字过滤",
 		"v1.00173 设置页主题入口统一进外观页+删过时灰阶色板+关于页瘦身+颜色统一走色板",
 		"v1.00172 视觉系统重做：墨蓝夜色一套色系管到底+碎星夜空+卡片页签开关滑块全部统一",
