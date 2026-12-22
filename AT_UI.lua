@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00172"
+local AT_VERSION = "v1.00176"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -79,6 +79,8 @@ local CONF = {
 	txtDim    = Color3.fromRGB(176, 182, 205),
 	txtFaint  = Color3.fromRGB(126, 132, 158),
 	accent    = Color3.fromRGB(122, 138, 255),
+	panel     = Color3.fromRGB(28, 32, 50),
+	track     = Color3.fromRGB(62, 68, 96),
 	font      = Enum.Font.GothamMedium,
 	fontBold  = Enum.Font.GothamBold,
 	radius    = 12,
@@ -92,13 +94,6 @@ local CONF = {
 	dirOut   = Enum.EasingDirection.Out,
 	dirIn    = Enum.EasingDirection.In,
 }
-
--- 12 阶灰阶主题色板
-local PALETTE = {}
-for i = 1, 12 do
-	local v = math.floor(8 + (i - 1) * (247 - 8) / 11)
-	PALETTE[i] = Color3.fromRGB(v, v, v)
-end
 
 ----------------------------------------------------------------
 -- Core · 实例与补间工具
@@ -169,37 +164,12 @@ local function hoverable(row, base, hi)
 end
 
 ----------------------------------------------------------------
--- Theme · 主题注册与切换
-----------------------------------------------------------------
-local Theme = { _reg = {} }
-
--- kind: "bg" | "text" | "stroke"
-function Theme.bind(inst, kind)
-	table.insert(Theme._reg, { inst = inst, kind = kind })
-end
-
-function Theme.apply(index)
-	local i = math.clamp(index or 1, 1, #PALETTE)
-	local c = PALETTE[i]
-	local lum = (c.R + c.G + c.B) / 3
-	local dark = lum < 128
-	for _, e in ipairs(Theme._reg) do
-		pcall(function()
-			if e.kind == "bg" then
-				e.inst.BackgroundColor3 = dark and CONF.card or Color3.fromRGB(245, 245, 245)
-			elseif e.kind == "text" then
-				e.inst.TextColor3 = dark and CONF.txtMain or Color3.fromRGB(20, 20, 20)
-			elseif e.kind == "stroke" then
-				e.inst.Color = dark and CONF.stroke or Color3.fromRGB(0, 0, 0)
-			end
-		end)
-	end
-end
-
-----------------------------------------------------------------
 -- Widget · 胶囊开关
 ----------------------------------------------------------------
-local function makeSwitch(parent, initial, onToggle)
+-- 快捷切换注册表：带 bindId 的开关登记进来，快捷面板和按键绑定远程拨动
+local QuickReg = {}
+
+local function makeSwitch(parent, initial, onToggle, bindId)
 	local state = initial and true or false
 	local bg = new("TextButton", {
 		Size = UDim2.fromOffset(52, 28), BackgroundTransparency = 0.25,
@@ -219,6 +189,20 @@ local function makeSwitch(parent, initial, onToggle)
 		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(225, 225, 225)),
 		Rotation = 90,
 	}, knob)
+	-- 快捷切换：登记远程拨动入口（拨动时同步开关外观，不再只是改状态）
+	if bindId then
+		QuickReg[bindId] = {
+			get = function() return state end,
+			toggle = function()
+				state = not state
+				knob.Position = UDim2.new(0, state and 27 or 3, 0.5, 0)
+				bg.BackgroundColor3 = state and CONF.accent or Color3.fromRGB(70, 70, 70)
+				if onToggle then onToggle(state) end
+				-- 状态变化广播：快捷面板的状态灯跟着亮灭
+				if QuickReg.onChange then pcall(QuickReg.onChange, bindId, state) end
+			end,
+		}
+	end
 	bg.MouseButton1Click:Connect(function()
 		state = not state
 		-- 拉长再回弹的手感
@@ -348,7 +332,7 @@ function Notify.show(title, body)
 	-- 精简模式：更矮更透明，不挡游戏画面
 	local mini = Prefs.data.notifmini == true
 	local card = new("TextButton", {
-		Size = UDim2.new(1, 0, 0, mini and 46 or 64), BackgroundColor3 = Color3.fromRGB(30, 34, 52),
+		Size = UDim2.new(1, 0, 0, mini and 46 or 64), BackgroundColor3 = CONF.panel,
 		BorderSizePixel = 0, BackgroundTransparency = mini and 0.25 or 1,
 		Text = "", AutoButtonColor = false,
 	}, Notify.holder)
@@ -427,11 +411,10 @@ keepConn(RunService.RenderStepped:Connect(function()
 	fpsFrames2 = fpsFrames2 + 1
 end))
 
-local rootGui, canvas, body, sideBar, pageHost, titleBar, topBar
+local rootGui, canvas, body, sideBar, pageHost, titleBar
 local island
 local minimized = false
 local pageButtons = {}
-local topButtons = {}
 local currentPage = nil
 local marker
 local pageGen = 0
@@ -762,9 +745,10 @@ function Win.build()
 		BackgroundTransparency = 1,
 	}, canvas)
 
-	-- 侧栏（默认收起：改用最常见、最稳的顶部横排页签）
+	-- 侧栏（固定左侧边栏：半透明底色 + 右侧细线，页签不再各自带底）
 	sideBar = new("Frame", {
-		Size = UDim2.new(0, sideW, 1, 0), BackgroundTransparency = 1, Visible = false,
+		Size = UDim2.new(0, sideW, 1, 0), BackgroundColor3 = CONF.panel,
+		BackgroundTransparency = 0.3, BorderSizePixel = 0,
 	}, body)
 	pad(sideBar, 10, 10, 6, 10)
 	layout(sideBar, 4)
@@ -774,23 +758,11 @@ function Win.build()
 		BackgroundTransparency = 0.92, BorderSizePixel = 0,
 	}, sideBar)
 
-	-- 页面容器（顶部页签模式：内容从页签栏下方开始）
+	-- 页面容器（侧栏右侧为内容区）
 	pageHost = new("Frame", {
-		Position = UDim2.new(0, 0, 0, 34), Size = UDim2.new(1, 0, 1, -34),
+		Position = UDim2.new(0, sideW, 0, 0), Size = UDim2.new(1, -sideW, 1, 0),
 		BackgroundTransparency = 1, ClipsDescendants = true,
 	}, body)
-
-	-- 顶部标签栏：横排页签，最常见的形式，窗口一打开就有
-	topBar = new("Frame", {
-		Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 34),
-		BackgroundTransparency = 1, Visible = true,
-	}, body)
-	pad(topBar, 10, 6, 10, 0)
-	new("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		Padding = UDim.new(0, 6),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, topBar)
 
 	Notify.init(rootGui)
 	Win.makeIsland()
@@ -804,8 +776,8 @@ end
 -- 侧栏页签与顶部页签的创建逻辑抽出来：首次创建和丢失重建共用同一套代码
 local function attachSidebarBtn(e)
 	local btn = new("TextButton", {
-		Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = Color3.fromRGB(40, 45, 68),
-		BackgroundTransparency = 0.4,
+		Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = CONF.cardHover,
+		BackgroundTransparency = 1,
 		Text = e.name, TextColor3 = CONF.txtDim, Font = CONF.font,
 		TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
 		LayoutOrder = e.order or #Win.pageOrder,
@@ -815,7 +787,9 @@ local function attachSidebarBtn(e)
 	btn:SetAttribute("ATFullName", e.name)
 	btn.MouseEnter:Connect(function()
 		if not marker or btn.TextColor3 ~= CONF.txtMain then
-			tween(btn, CONF.tFast, CONF.easeOut, CONF.dirOut, { TextColor3 = Color3.fromRGB(230, 230, 230) })
+			tween(btn, CONF.tFast, CONF.easeOut, CONF.dirOut, {
+				TextColor3 = Color3.fromRGB(230, 230, 230), BackgroundTransparency = 0.45,
+			})
 		end
 	end)
 	btn.MouseLeave:Connect(function()
@@ -824,33 +798,15 @@ local function attachSidebarBtn(e)
 			if e2.btn == btn and e2.page.Visible then isSel = true end
 		end
 		if not isSel then
-			tween(btn, CONF.tNorm, CONF.easeOut, CONF.dirOut, { TextColor3 = CONF.txtDim })
+			tween(btn, CONF.tNorm, CONF.easeOut, CONF.dirOut, {
+				TextColor3 = CONF.txtDim, BackgroundTransparency = 1,
+			})
 		end
 	end)
 	pageButtons[btn] = e.page
 	btn.MouseButton1Click:Connect(function() Win.showPage(e.page) end)
 	e.btn = btn
 	return btn
-end
-
-local function attachTopBtn(e)
-	if not topBar then return end
-	local tbtn = new("TextButton", {
-		Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundColor3 = Color3.fromRGB(40, 45, 68), BackgroundTransparency = 0.35,
-		Text = e.name, TextColor3 = CONF.txtDim,
-		Font = CONF.font, TextSize = 14,
-		LayoutOrder = e.order or #Win.pageOrder,
-	}, topBar)
-	corner(tbtn, 9)
-	pad(tbtn, 8, 0, 8, 0)
-	new("Frame", {
-		Name = "ATUnder", AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -16, 0, 2),
-		BackgroundColor3 = CONF.txtMain, BackgroundTransparency = 1, BorderSizePixel = 0,
-	}, tbtn)
-	topButtons[tbtn] = e.page
-	tbtn.MouseButton1Click:Connect(function() Win.showPage(e.page) end)
 end
 
 function Win.addPage(name, order)
@@ -866,8 +822,6 @@ function Win.addPage(name, order)
 	local e = { page = page, name = name, order = order }
 	table.insert(Win.pageOrder, e)
 	attachSidebarBtn(e)
-	-- 顶部横排页签同步创建（带胶囊底色，一眼可见）
-	attachTopBtn(e)
 	return page
 end
 
@@ -887,24 +841,11 @@ function Win.showPage(target)
 	for _, e in ipairs(Win.pageOrder) do
 		e.page.Visible = (e.page == target)
 		e.btn.TextColor3 = (e.page == target) and CONF.txtMain or CONF.txtDim
-		-- 页签常亮胶囊底：选中染上主题蓝，未选中保持淡底
+		-- 页签选中染主题蓝，未选中回归透明底（侧栏整体一个底色，不再一块一块）
 		tween(e.btn, CONF.tFast, CONF.easeOut, CONF.dirOut, {
-			BackgroundTransparency = (e.page == target) and 0.05 or 0.5,
-			BackgroundColor3 = (e.page == target) and CONF.accent or Color3.fromRGB(40, 45, 68),
+			BackgroundTransparency = (e.page == target) and 0.05 or 1,
+			BackgroundColor3 = (e.page == target) and CONF.accent or CONF.cardHover,
 		})
-	end
-	-- 顶部页签同步：选中蓝底白字，未选中深底灰字
-	for b, p in pairs(topButtons) do
-		local sel = (p == target)
-		tween(b, CONF.tFast, CONF.easeOut, CONF.dirOut, {
-			TextColor3 = sel and CONF.txtMain or CONF.txtDim,
-			BackgroundTransparency = sel and 0.1 or 0.55,
-			BackgroundColor3 = sel and CONF.accent or Color3.fromRGB(40, 45, 68),
-		})
-		local under = b:FindFirstChild("ATUnder")
-		if under then
-			tween(under, CONF.tNorm, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = sel and 0 or 1 })
-		end
 	end
 	if marker then
 		for b, p in pairs(pageButtons) do
@@ -974,13 +915,10 @@ function Win.rebuildTabs()
 			if e.btn then pcall(function() e.btn:Destroy() end) end
 			e.btn = nil
 		end
-		for b in pairs(topButtons) do pcall(function() b:Destroy() end) end
 		pageButtons = {}
-		topButtons = {}
 		if marker then pcall(function() marker:Destroy() end) marker = nil end
 		for _, e in ipairs(Win.pageOrder) do
 			attachSidebarBtn(e)
-			attachTopBtn(e)
 		end
 		-- 重新套用精简名称
 		if Prefs.data.sidecompact == true then Win.applySideCompact(true) end
@@ -1006,14 +944,8 @@ task.spawn(function()
 				local total = #Win.pageOrder
 				if total == 0 then return end
 				local n = 0
-				if topBar and topBar.Visible then
-					for b in pairs(topButtons) do
-						if b.Parent == topBar then n = n + 1 end
-					end
-				else
-					for _, e in ipairs(Win.pageOrder) do
-						if e.btn and e.btn.Parent == sideBar then n = n + 1 end
-					end
+				for _, e in ipairs(Win.pageOrder) do
+					if e.btn and e.btn.Parent == sideBar then n = n + 1 end
 				end
 				if n < total then
 					warn("[AT Hub] 页签丢失，自动重建")
@@ -1044,14 +976,8 @@ function Win.applySideCompact(on)
 		sideW = on and 56 or 150
 		if sideBar and pageHost then
 			sideBar.Size = UDim2.new(0, sideW, 1, 0)
-			if topBar and topBar.Visible then
-				-- 顶部页签模式下几何由 applyTabMode 管，这里不抢，修掉两个开关打架
-				pageHost.Position = UDim2.new(0, 0, 0, 34)
-				pageHost.Size = UDim2.new(1, 0, 1, -34)
-			else
-				pageHost.Position = UDim2.new(0, sideW, 0, 0)
-				pageHost.Size = UDim2.new(1, -sideW, 1, 0)
-			end
+			pageHost.Position = UDim2.new(0, sideW, 0, 0)
+			pageHost.Size = UDim2.new(1, -sideW, 1, 0)
 		end
 		for _, e in ipairs(Win.pageOrder) do
 			if e.btn then
@@ -1060,23 +986,6 @@ function Win.applySideCompact(on)
 			end
 		end
 		if currentPage then Win.showPage(currentPage) end
-	end)
-end
-
-function Win.applyTabMode(on)
-	pcall(function()
-		if topBar and sideBar and pageHost then
-			topBar.Visible = on
-			sideBar.Visible = not on
-			if on then
-				pageHost.Position = UDim2.new(0, 0, 0, 34)
-				pageHost.Size = UDim2.new(1, 0, 1, -34)
-			else
-				pageHost.Position = UDim2.new(0, sideW, 0, 0)
-				pageHost.Size = UDim2.new(1, -sideW, 1, 0)
-			end
-			if currentPage then Win.showPage(currentPage) end
-		end
 	end)
 end
 
@@ -1401,6 +1310,303 @@ local function fxPreview(def, host)
 end
 
 ----------------------------------------------------------------
+-- Widget II · 下拉 / 输入框 / 取色器（组件库补齐，手机直接操作）
+----------------------------------------------------------------
+-- 下拉选择：点开浮层选一项，选完自动收起
+local function makeDropdown(parent, options, current, onPick)
+	local btn = new("TextButton", {
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0),
+		Size = UDim2.fromOffset(124, 30), BackgroundColor3 = CONF.panel,
+		Text = "", AutoButtonColor = false, BorderSizePixel = 0, ZIndex = 5,
+	}, parent)
+	corner(btn, 8)
+	hairline(btn, 0.85)
+	local label = new("TextLabel", {
+		BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 0),
+		Size = UDim2.new(1, -32, 1, 0), Text = tostring(current),
+		TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left, TextTruncated = true, ZIndex = 6,
+	}, btn)
+	new("TextLabel", {
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0),
+		Size = UDim2.fromOffset(14, 14), BackgroundTransparency = 1,
+		Text = "▾", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 14, ZIndex = 6,
+	}, btn)
+	local popup, backdrop = nil, nil
+	local function closePopup()
+		if popup then pcall(function() popup:Destroy() end) popup = nil end
+		if backdrop then pcall(function() backdrop:Destroy() end) backdrop = nil end
+	end
+	btn.MouseButton1Click:Connect(function()
+		if popup then closePopup() return end
+		-- 半透明遮罩：点别处直接收起
+		backdrop = new("TextButton", {
+			Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 0.35,
+			BackgroundColor3 = Color3.new(0, 0, 0), Text = "", BorderSizePixel = 0, ZIndex = 55,
+		}, rootGui)
+		backdrop.MouseButton1Click:Connect(closePopup)
+		popup = new("Frame", {
+			Position = UDim2.fromOffset(btn.AbsolutePosition.X, btn.AbsolutePosition.Y + btn.AbsoluteSize.Y + 4),
+			Size = UDim2.fromOffset(btn.AbsoluteSize.X, 0), AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundColor3 = CONF.bgDark, BackgroundTransparency = 0.05,
+			BorderSizePixel = 0, ZIndex = 60,
+		}, rootGui)
+		corner(popup, 10)
+		hairline(popup, 0.8)
+		layout(popup, 2)
+		for _, opt in ipairs(options) do
+			local ob = new("TextButton", {
+				Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1,
+				Text = "", AutoButtonColor = false, BorderSizePixel = 0, ZIndex = 61,
+			}, popup)
+			new("TextLabel", {
+				BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 0),
+				Size = UDim2.new(1, -40, 1, 0), Text = tostring(opt),
+				TextColor3 = (opt == current) and CONF.accent or CONF.txtMain,
+				Font = (opt == current) and CONF.fontBold or CONF.font, TextSize = 13,
+				TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 62,
+			}, ob)
+			if opt == current then
+				new("TextLabel", {
+					AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0),
+					Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1,
+					Text = "✓", TextColor3 = CONF.accent, Font = CONF.fontBold, TextSize = 14, ZIndex = 62,
+				}, ob)
+			end
+			ob.MouseButton1Click:Connect(function()
+				label.Text = tostring(opt)
+				closePopup()
+				if onPick then pcall(onPick, opt) end
+			end)
+		end
+	end)
+	return btn, label
+end
+
+-- 文本输入：行内输入框，手机键盘直接打字，失焦或回车提交
+local function makeInput(parent, placeholder, initial, onSubmit, width)
+	local box = new("TextBox", {
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0),
+		Size = UDim2.fromOffset(width or 150, 30), BackgroundColor3 = CONF.panel,
+		Text = initial or "", PlaceholderText = placeholder or "输入…",
+		PlaceholderColor3 = CONF.txtFaint, TextColor3 = CONF.txtMain,
+		Font = CONF.font, TextSize = 13, ClearTextOnFocus = false,
+		BorderSizePixel = 0, ZIndex = 5,
+	}, parent)
+	corner(box, 8)
+	hairline(box, 0.85)
+	pad(box, 8, 0, 8, 0)
+	box.FocusLost:Connect(function(enter)
+		if onSubmit then pcall(onSubmit, box.Text, enter) end
+	end)
+	return box
+end
+
+-- 取色器：一排预设色板，点选即用（不用手输 RGB）
+local function makeColorPicker(parent, current, onPick)
+	local colors = {
+		{ "绿", { 60, 255, 120 } }, { "红", { 255, 80, 80 } }, { "蓝", { 80, 160, 255 } },
+		{ "紫", { 180, 120, 255 } }, { "橙", { 255, 160, 60 } }, { "黄", { 255, 230, 80 } },
+		{ "青", { 80, 220, 200 } }, { "白", { 255, 255, 255 } },
+	}
+	local host = new("Frame", {
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0),
+		Size = UDim2.new(0, 168, 1, 0), BackgroundTransparency = 1, ZIndex = 5,
+	}, parent)
+	layout(host, 4, Enum.FillDirection.Horizontal)
+	for _, c in ipairs(colors) do
+		local isSel = current and c[2][1] == current[1] and c[2][2] == current[2] and c[2][3] == current[3]
+		local sw = new("TextButton", {
+			AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0),
+			Size = UDim2.fromOffset(18, 18), BackgroundColor3 = Color3.fromRGB(c[2][1], c[2][2], c[2][3]),
+			Text = "", BorderSizePixel = 0, ZIndex = 6,
+		}, host)
+		corner(sw, 9)
+		local st = new("UIStroke", {
+			Color = Color3.new(1, 1, 1), Thickness = isSel and 2.2 or 1,
+			Transparency = isSel and 0 or 0.85,
+		}, sw)
+		sw.MouseButton1Click:Connect(function()
+			st.Thickness = 2.2
+			st.Transparency = 0
+			for _, other in ipairs(host:GetChildren()) do
+				if other:IsA("TextButton") and other ~= sw then
+					local ost = other:FindFirstChildOfClass("UIStroke")
+					if ost then ost.Thickness = 1 ost.Transparency = 0.85 end
+				end
+			end
+			if onPick then pcall(onPick, c[2]) end
+		end)
+	end
+	return host
+end
+
+----------------------------------------------------------------
+-- QuickMenu · 快捷切换面板（不开界面也能一键开关常用功能）
+----------------------------------------------------------------
+local QUICK_DEFS = {
+	{ id = "fly",   name = "飞行" },
+	{ id = "nv",    name = "夜视" },
+	{ id = "invis", name = "隐身" },
+	{ id = "nc",    name = "穿墙" },
+	{ id = "inf",   name = "无限跳" },
+	{ id = "xr",    name = "X 光" },
+	{ id = "ff",    name = "防摔落" },
+	{ id = "grav",  name = "无重力" },
+	{ id = "torch", name = "手电筒" },
+	{ id = "esp",   name = "ESP" },
+	{ id = "afk",   name = "防挂机" },
+}
+local QUICK_KEYS = { "F", "G", "H", "J", "K", "L", "T", "Y" }
+local quickMenuHost = nil
+
+local function quickBinds()
+	if type(Prefs.data.quickbinds) ~= "table" then
+		Prefs.data.quickbinds = { { id = "fly", key = "F" }, { id = "nv", key = "G" } }
+	end
+	return Prefs.data.quickbinds
+end
+
+local function quickName(id)
+	for _, d in ipairs(QUICK_DEFS) do
+		if d.id == id then return d.name end
+	end
+	return id
+end
+
+local function quickToggleById(id)
+	local reg = QuickReg[id]
+	if reg then pcall(reg.toggle) end
+end
+
+local function closeQuickMenu()
+	QuickReg.onChange = nil
+	if quickMenuHost then pcall(function() quickMenuHost:Destroy() end) quickMenuHost = nil end
+end
+
+local function buildQuickMenu()
+	closeQuickMenu()
+	if Prefs.data.quickpanel == false then return end
+	local binds = quickBinds()
+	local host = new("Frame", {
+		Position = UDim2.new(0, 16, 0, 130), Size = UDim2.new(0, 208, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = CONF.bgDark,
+		BackgroundTransparency = 0.12, BorderSizePixel = 0, ZIndex = 40,
+	}, rootGui)
+	corner(host, 12)
+	hairline(host, 0.8)
+	quickMenuHost = host
+	-- 标题行：名字 + 计数
+	local title = new("Frame", {
+		Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1, ZIndex = 41,
+	}, host)
+	pad(title, 12, 0, 12, 0)
+	new("TextLabel", {
+		BackgroundTransparency = 1, Size = UDim2.new(1, -50, 1, 0), Text = "快捷切换",
+		TextColor3 = CONF.txtMain, Font = CONF.fontBold, TextSize = 14,
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 42,
+	}, title)
+	new("TextLabel", {
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0),
+		Size = UDim2.fromOffset(40, 20), BackgroundTransparency = 1, Text = #binds .. "/8",
+		TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 42,
+	}, title)
+	-- 绑定行：点行即切换，点 × 解绑；行首状态灯亮灭跟功能走
+	local stateDots = {}
+	local function refreshDots()
+		for id, dot in pairs(stateDots) do
+			local reg = QuickReg[id]
+			local on = reg and reg.get() or false
+			dot.BackgroundColor3 = on and CONF.accent or Color3.fromRGB(70, 76, 100)
+		end
+	end
+	QuickReg.onChange = function() refreshDots() end
+	for bi, b in ipairs(binds) do
+		local row = new("TextButton", {
+			Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = CONF.card,
+			BackgroundTransparency = 0.35, Text = "", AutoButtonColor = false,
+			BorderSizePixel = 0, ZIndex = 41,
+		}, host)
+		corner(row, 8)
+		pad(row, 10, 0, 10, 0)
+		-- 状态灯：亮=功能开着
+		local dot = new("Frame", {
+			AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0),
+			Size = UDim2.fromOffset(8, 8), BackgroundColor3 = Color3.fromRGB(70, 76, 100),
+			BorderSizePixel = 0, ZIndex = 42,
+		}, row)
+		corner(dot, 4)
+		stateDots[b.id] = dot
+		new("TextLabel", {
+			BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0),
+			Size = UDim2.new(1, -90, 1, 0), Text = quickName(b.id),
+			TextColor3 = CONF.txtMain, Font = CONF.font, TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left, TextTruncated = true, ZIndex = 42,
+		}, row)
+		-- 按键徽章：电脑上按这个键也能切
+		local badge = new("Frame", {
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -24, 0.5, 0),
+			Size = UDim2.fromOffset(26, 20), BackgroundColor3 = CONF.panel,
+			BorderSizePixel = 0, ZIndex = 42,
+		}, row)
+		corner(badge, 6)
+		new("TextLabel", {
+			BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0), Text = b.key,
+			TextColor3 = CONF.txtMain, Font = CONF.fontBold, TextSize = 12, ZIndex = 43,
+		}, badge)
+		-- 解绑
+		local del = new("TextButton", {
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0),
+			Size = UDim2.fromOffset(18, 18), BackgroundTransparency = 1,
+			Text = "×", TextColor3 = CONF.txtFaint, Font = CONF.fontBold, TextSize = 15, ZIndex = 42,
+		}, row)
+		del.MouseButton1Click:Connect(function()
+			table.remove(binds, bi)
+			prefsSave()
+			buildQuickMenu()
+		end)
+		row.MouseButton1Click:Connect(function()
+			quickToggleById(b.id)
+		end)
+	end
+	refreshDots()
+	-- 添加行：依次把没绑的功能加进来，自动分配下一个按键
+	local addRow = new("TextButton", {
+		Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1,
+		Text = "＋ 添加功能", TextColor3 = CONF.txtDim, Font = CONF.font, TextSize = 12,
+		AutoButtonColor = false, BorderSizePixel = 0, ZIndex = 41,
+	}, host)
+	addRow.MouseButton1Click:Connect(function()
+		local binds2 = quickBinds()
+		if #binds2 >= 8 then
+			Notify.show("快捷切换", "最多绑 8 个，先删一个再加")
+			return
+		end
+		local used, usedKey = {}, {}
+		for _, b in ipairs(binds2) do
+			used[b.id] = true
+			usedKey[b.key] = true
+		end
+		local nextDef, nextKey = nil, nil
+		for _, d in ipairs(QUICK_DEFS) do
+			if not used[d.id] then nextDef = d break end
+		end
+		for _, k in ipairs(QUICK_KEYS) do
+			if not usedKey[k] then nextKey = k break end
+		end
+		if not nextDef then
+			Notify.show("快捷切换", "功能全绑上了")
+			return
+		end
+		table.insert(binds2, { id = nextDef.id, key = nextKey or "F" })
+		prefsSave()
+		buildQuickMenu()
+		Notify.show("快捷切换", "已添加「" .. nextDef.name .. "」")
+	end)
+end
+
+----------------------------------------------------------------
 -- Pages · 设置
 ----------------------------------------------------------------
 local function PagesSettings()
@@ -1408,7 +1614,7 @@ local function PagesSettings()
 
 	-- 分段标签条
 	local seg = new("Frame", {
-		Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = Color3.fromRGB(28, 32, 50),
+		Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = CONF.panel,
 		BorderSizePixel = 0,
 	}, page)
 	corner(seg, 10)
@@ -1468,7 +1674,7 @@ local function PagesSettings()
 
 	-- 亮度滑块：调背景渐变整体明暗
 	local brightRow = makeRow(segBodies[1], 4, "背景亮度", "拖动调整整体明暗")
-	local bTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(62, 68, 96), BorderSizePixel = 0, ZIndex = 3 }, brightRow)
+	local bTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = CONF.track, BorderSizePixel = 0, ZIndex = 3 }, brightRow)
 	corner(bTrack, 3)
 	local bFill = new("Frame", { Size = UDim2.new(0.5, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, bTrack)
 	corner(bFill, 3)
@@ -1510,7 +1716,7 @@ local function PagesSettings()
 
 	-- 窗口大小滑块
 	local sizeRow = makeRow(segBodies[1], 5, "窗口大小", "拖动调整窗口尺寸")
-	local sTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(62, 68, 96), BorderSizePixel = 0, ZIndex = 3 }, sizeRow)
+	local sTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = CONF.track, BorderSizePixel = 0, ZIndex = 3 }, sizeRow)
 	corner(sTrack, 3)
 	local sFill2 = new("Frame", { Size = UDim2.new(0.5, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, sTrack)
 	corner(sFill2, 3)
@@ -1539,21 +1745,6 @@ local function PagesSettings()
 		sKnob.Position = UDim2.new(r, 0, 0.5, 0)
 		applySize(r)
 	end
-
-	-- 标签栏位置：默认顶部横排页签（最常见形式），这次强制启用，老设置不再覆盖
-	local tabRow = makeRow(segBodies[1], 6, "顶部标签栏", "开=顶部横排页签，关=左侧边栏")
-	local tabSwitch
-	tabSwitch = makeSwitch(tabRow, true, function(on)
-		Win.applyTabMode(on)
-		Prefs.data.tabbar = on
-		prefsSave()
-		Notify.show("设置", on and "已切换到顶部标签栏" or "已切换到侧边栏")
-	end)
-	-- 不管以前存过什么，这次都从顶部页签起步，保证页签一定能加载出来
-	Prefs.data.tabbar = true
-	prefsSave()
-	Win.applyTabMode(true)
-	pinRight(tabRow)
 
 	-- 通知位置：顶部 / 底部
 	local notifRow = makeRow(segBodies[1], 7, "通知在底部", "切换通知弹出的位置")
@@ -1614,9 +1805,119 @@ local function PagesSettings()
 	pinRight(compactRow)
 	if Prefs.data.sidecompact == true then Win.applySideCompact(true) end
 
+	-- 快捷面板：不开界面也能一键开关常用功能
+	local qmRow = makeRow(segBodies[1], 14, "快捷面板", "屏幕角落一键开关飞行夜视等")
+	makeSwitch(qmRow, Prefs.data.quickpanel ~= false, function(on)
+		Prefs.data.quickpanel = on
+		prefsSave()
+		if on then buildQuickMenu() else closeQuickMenu() end
+		Notify.show("设置", on and "快捷面板已开启" or "快捷面板已关闭")
+	end)
+	pinRight(qmRow)
+
+	-- 配置方案：把当前功能开关组合存个名字，一键换回来（同名覆盖）
+	local function profileList()
+		if type(Prefs.data.profiles) ~= "table" then Prefs.data.profiles = {} end
+		return Prefs.data.profiles
+	end
+	local function profileNames()
+		local names = {}
+		for _, p in ipairs(profileList()) do table.insert(names, p.name) end
+		return names
+	end
+	local function profileStates()
+		local states = {}
+		for id, reg in pairs(QuickReg) do
+			if type(reg) == "table" and reg.get then states[id] = reg.get() end
+		end
+		return states
+	end
+	local function applyProfile(p)
+		local n = 0
+		for id, want in pairs(p.states or {}) do
+			local reg = QuickReg[id]
+			if reg and reg.get and reg.get() ~= want then
+				reg.toggle()
+				n = n + 1
+			end
+		end
+		Notify.show("配置方案", "已套用「" .. p.name .. "」" .. (n > 0 and ("，切了 " .. n .. " 项") or "，和当前一致"))
+	end
+	local saveRow = makeRow(segBodies[1], 15, "保存为方案", "给当前功能组合起个名字存下来")
+	makeInput(saveRow, "方案名，如：战斗", "", function(text)
+		text = string.gsub(text or "", "^%s+", "")
+		text = string.gsub(text, "%s+$", "")
+		if text == "" then
+			Notify.show("配置方案", "先输个名字再保存")
+			return
+		end
+		local states = profileStates()
+		for _, p in ipairs(profileList()) do
+			if p.name == text then
+				p.states = states
+				prefsSave()
+				rebuildProfileDropdowns()
+				Notify.show("配置方案", "「" .. text .. "」已更新")
+				return
+			end
+		end
+		table.insert(profileList(), { name = text, states = states })
+		prefsSave()
+		rebuildProfileDropdowns()
+		Notify.show("配置方案", "已保存「" .. text .. "」")
+	end, 130)
+	-- 切换方案：下拉选一个，功能开关照着变
+	local applyRow = makeRow(segBodies[1], 16, "切换方案", "选一个方案一键套用")
+	local delRow = makeRow(segBodies[1], 17, "删除方案", "选一个方案点删除")
+	local applyDd, delDd = nil, nil
+	function rebuildProfileDropdowns()
+		if applyDd then pcall(function() applyDd:Destroy() end) applyDd = nil end
+		if delDd then pcall(function() delDd:Destroy() end) delDd = nil end
+		local names = profileNames()
+		if #names == 0 then
+			applyDd = new("TextLabel", {
+				AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0),
+				Size = UDim2.fromOffset(124, 30), BackgroundTransparency = 1, Text = "还没有方案",
+				TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 13,
+				TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6,
+			}, applyRow)
+			delDd = new("TextLabel", {
+				AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0),
+				Size = UDim2.fromOffset(124, 30), BackgroundTransparency = 1, Text = "还没有方案",
+				TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 13,
+				TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6,
+			}, delRow)
+			return
+		end
+		applyDd = makeDropdown(applyRow, names, names[1], function(pick)
+			for _, p in ipairs(profileList()) do
+				if p.name == pick then applyProfile(p) break end
+			end
+		end)
+		delDd = makeDropdown(delRow, names, names[1], function() end)
+		makeButton(delRow, "删除", function()
+			local pick = delDd and delDd:FindFirstChildOfClass("TextLabel")
+			local name = nil
+			-- 取下拉当前显示的文字
+			if pick then name = pick.Text end
+			for i, p in ipairs(profileList()) do
+				if p.name == name then
+					table.remove(profileList(), i)
+					prefsSave()
+					rebuildProfileDropdowns()
+					Notify.show("配置方案", "已删除「" .. name .. "」")
+					return
+				end
+			end
+			Notify.show("配置方案", "先选一个要删的方案")
+		end, 56)
+		pinRight(delRow)
+	end
+	rebuildProfileDropdowns()
+
 	-- 窗口透明度滑块
 	local alphaRow = makeRow(segBodies[1], 12, "窗口透明度", "拖动调整窗口透不透")
-	local aTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(62, 68, 96), BorderSizePixel = 0, ZIndex = 3 }, alphaRow)
+	local aTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = CONF.track, BorderSizePixel = 0, ZIndex = 3 }, alphaRow)
 	corner(aTrack, 3)
 	local aFill = new("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, aTrack)
 	corner(aFill, 3)
@@ -1673,44 +1974,17 @@ local function PagesSettings()
 	end, 56)
 	pinRight(resetRow)
 
-	-- 主题页：12 色色板网格
-	local grid = new("Frame", {
-		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundTransparency = 1,
-	}, segBodies[2])
-	new("UIGridLayout", {
-		CellSize = UDim2.new(1/6, -6, 0, 40), CellPadding = UDim2.new(0, 6, 0, 6),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, grid)
-	local swStrokes = {}
-	local function markSwatch(sel)
-		for i = 1, 12 do
-			local st = swStrokes[i]
-			if st then
-				st.Transparency = (i == sel) and 0 or 0.95
-				st.Thickness = (i == sel) and 2.4 or 1
+	-- 主题页：真彩主题已统一收进「外观」页，这里只留直达入口，不再放两套主题打架
+	local themeRow = makeRow(segBodies[2], 1, "40 套真彩主题", "主题已统一收进「外观」页，点这里直达")
+	makeButton(themeRow, "去换主题", function()
+		for _, e in ipairs(Win.pageOrder) do
+			if e.name == "外观" then
+				Win.showPage(e.page)
+				break
 			end
 		end
-	end
-	for i = 1, 12 do
-		local sw = new("TextButton", {
-			BackgroundColor3 = PALETTE[i], Text = "", BorderSizePixel = 0, LayoutOrder = i,
-		}, grid)
-		corner(sw, 8)
-		hairline(sw, 0.85)
-		swStrokes[i] = new("UIStroke", {
-			Color = Color3.new(1, 1, 1), Thickness = 1, Transparency = 0.95,
-		}, sw)
-		sw.MouseButton1Click:Connect(function()
-			Theme.apply(i)
-			Prefs.data.theme = i
-			prefsSave()
-			markSwatch(i)
-			Notify.show("AT Hub", "主题已切换")
-		end)
-	end
-	local initSw = tonumber(Prefs.data.theme)
-	if initSw and initSw >= 1 and initSw <= 12 then markSwatch(initSw) end
+	end, 56)
+	pinRight(themeRow)
 
 	-- 特效页：效果卡片网格（带迷你预览，点击即选）
 	new("TextLabel", {
@@ -1737,7 +2011,7 @@ local function PagesSettings()
 		local fxStroke = new("UIStroke", { Color = CONF.stroke, Thickness = 1.2, Transparency = 0.4 }, fxCard)
 		local preview = new("Frame", {
 			Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 52),
-			BackgroundColor3 = Color3.fromRGB(22, 25, 38), BorderSizePixel = 0,
+			BackgroundColor3 = CONF.bgDark, BorderSizePixel = 0,
 		}, fxCard)
 		corner(preview, 8)
 		fxPreview(def, preview)
@@ -1761,7 +2035,7 @@ local function PagesSettings()
 
 	-- 时间滑块：调整世界时间（白天/黑夜）
 	local timeRow = makeRow(segBodies[3], 2, "世界时间", "拖动调整白天黑夜")
-	local tTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(62, 68, 96), BorderSizePixel = 0, ZIndex = 3 }, timeRow)
+	local tTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = CONF.track, BorderSizePixel = 0, ZIndex = 3 }, timeRow)
 	corner(tTrack, 3)
 	local tFill = new("Frame", { Size = UDim2.new(0.5, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, tTrack)
 	corner(tFill, 3)
@@ -1777,6 +2051,10 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00176 固定左侧边栏+侧栏底色统一+页签选中态重做，删顶部页签模式",
+		"v1.00175 配置方案保存切换删除+快捷面板状态灯",
+		"v1.00174 快捷切换面板+下拉/输入框/取色器组件+ESP自选颜色+列表按名字过滤",
+		"v1.00173 设置页主题入口统一进外观页+删过时灰阶色板+关于页瘦身+颜色统一走色板",
 		"v1.00172 视觉系统重做：墨蓝夜色一套色系管到底+碎星夜空+卡片页签开关滑块全部统一",
 		"v1.00171 窗口大小/透明度记忆——松手存档重进还原",
 		"v1.00170 背景亮度记忆——松手存档重进还原",
@@ -1784,51 +2062,21 @@ local function PagesSettings()
 		"v1.00168 深紫夜色主题+窗口月亮夜景，修好渐变乘法发黑的根源",
 		"v1.00167 关窗自动还原移速/跳跃，不再卡在调高的数值",
 		"v1.00166 通知卡底色对齐冷炭蓝调，补齐重做遗漏",
-		"v1.00165 飞行可上升+滑块跟手修复+移速跳跃循环生效",
-		"v1.00164 界面0基础重做：冷炭蓝调+页签重新分类",
-		"v1.00163 界面整体调亮一档，不再黑成一团",
-		"v1.00162 帧率计数合并为一条每帧连接，省一份开销",
-		"v1.00161 关界面自动还原功能状态（飞行/夜视/无重力等）",
-		"v1.00160 页签自愈弹窗可见+加载报页签数",
-		"v1.00159 默认顶部横排页签，窗口一开就有",
-		"v1.00158 状态卡接真实帧率延迟+在线人数修复",
-		"v1.00157 纯黑平底界面+页签常亮胶囊底",
-		"v1.00156 检查更新修复+阴影减淡+ESP全家桶",
-		"v1.00155 五十合一深度优化：连接生命周期+循环退出+滑块校准",
-		"v1.00104 恢复纯黑底配色",
-		"v1.00102 十项体验升级：配色回归+精简模式+透明度等",
-		"v1.00101 分享按钮：一键复制加载命令",
-		"v1.00100 修复切页消失+窗口变矮+瘦身",
-		"v1.00099 纯黑掺白配色",
-		"v1.00098 撤销页面标题更紧凑",
-		"v1.00096 通知倒计时进度条",
-		"v1.00095 手电筒光源",
-		"v1.00094 列表行悬停提亮",
-		"v1.00093 按距离排序",
-		"v1.00092 分段页签修复+加粗",
-		"v1.00091 重置偏好按钮",
-		"v1.00090 呼吸指示灯",
-		"v1.00089 本地隐身开关",
-		"v1.00088 滚动条优化",
-		"v1.00087 本局时长显示",
-		"v1.00086 通知滑入自适应",
-		"v1.00085 无重力开关",
-		"v1.00084 切换动画封顶",
-		"v1.00083 关于页版本历史",
-		"v1.00082 灵动岛质感升级",
-		"v1.00081 通知位置可切换",
-		"v1.00080 随机主题一键换装",
-		"v1.00079 动画曲线统一",
-		"v1.00078 标签栏选择记忆",
-		"v1.00077 页面标题排版",
-		"v1.00076 保存点3槽位",
-		"v1.00075 主题色板选中态",
 	}
 	for hi, htext in ipairs(hist) do
 		makeRow(segBodies[4], hi + 1, htext, "")
 	end
+	-- 更早的更新合并成一段话，不再一条一行把关于页撑得老长
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1, TextWrapped = true,
+		Text = "更早版本（v1.00075 起）：飞行可上升、页签自愈、ESP全家桶、检查更新修复、通知倒计时、保存点3槽位、按距离排序等 40 余项更新，一路迭代至今。",
+		TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
+		LayoutOrder = #hist + 2,
+	}, segBodies[4])
 	-- 分享：一键复制加载命令，方便发给朋友
-	local shareRow = makeRow(segBodies[4], #hist + 2, "分享给朋友", "复制加载命令发给对方即可")
+	local shareRow = makeRow(segBodies[4], #hist + 3, "分享给朋友", "复制加载命令发给对方即可")
 	makeButton(shareRow, "复制", function()
 		local okClip, clip = pcall(function() return setclipboard end)
 		if okClip and clip then
@@ -1848,7 +2096,7 @@ end
 function Win.makeIsland()
 	island = new("TextButton", {
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10),
-		Size = UDim2.fromOffset(120, 30), BackgroundColor3 = Color3.fromRGB(20, 22, 36),
+		Size = UDim2.fromOffset(120, 30), BackgroundColor3 = CONF.bgDark,
 		Text = "", BorderSizePixel = 0, Visible = false, ZIndex = 50,
 	}, rootGui)
 	corner(island, 15)
@@ -2001,7 +2249,7 @@ local function PagesMarket()
 	-- 随机主题：一键换装
 	local rndBtn = new("TextButton", {
 		Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = CONF.card,
-		Text = "🎲 随机主题", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "随机主题", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 15, BorderSizePixel = 0, AutoButtonColor = false,
 	}, page)
 	corner(rndBtn, 10)
@@ -2093,7 +2341,7 @@ local function PagesPlayer()
 		local sub = rowSubtitle(row)
 		local track = new("Frame", {
 			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0),
-			Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(62, 68, 96),
+			Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = CONF.track,
 			BorderSizePixel = 0, ZIndex = 3,
 		}, row)
 		corner(track, 3)
@@ -2241,7 +2489,7 @@ local function PagesPlayer()
 			end
 		end)
 		Notify.show("玩家", "无限跳跃" .. (on and " 已开启" or " 已关闭"))
-	end)
+	end, "inf")
 	pinRight(infRow)
 
 	-- 穿墙模式
@@ -2264,7 +2512,7 @@ local function PagesPlayer()
 			end
 		end)
 		Notify.show("玩家", "穿墙模式" .. (on and " 已开启" or " 已关闭"))
-	end)
+	end, "nc")
 	pinRight(ncRow)
 
 	-- 飞行模式
@@ -2312,7 +2560,7 @@ local function PagesPlayer()
 			end
 		end)
 		Notify.show("玩家", "飞行模式" .. (on and " 已开启" or " 已关闭"))
-	end)
+	end, "fly")
 	pinRight(flyRow)
 
 	-- 夜视
@@ -2333,7 +2581,7 @@ local function PagesPlayer()
 			end
 		end)
 		Notify.show("玩家", "夜视" .. (on and " 已开启" or " 已关闭"))
-	end)
+	end, "nv")
 	pinRight(nvRow)
 
 	-- X 光
@@ -2357,7 +2605,7 @@ local function PagesPlayer()
 			end
 		end)
 		Notify.show("玩家", "防摔落" .. (on and " 已开启" or " 已关闭"))
-	end)
+	end, "ff")
 	pinRight(ffRow)
 	-- 无重力：全服重力置零，关闭恢复默认
 	local gravOn = false
@@ -2368,7 +2616,7 @@ local function PagesPlayer()
 			game:GetService("Workspace").Gravity = on and 0 or 196.2
 		end)
 		Notify.show("玩家", on and "无重力已开启" or "重力已恢复")
-	end)
+	end, "grav")
 	pinRight(gravRow)
 	-- 隐身模式：本地把自己角色变透明（只有自己看不见自己）
 	local invisOn = false
@@ -2386,7 +2634,7 @@ local function PagesPlayer()
 			end
 		end)
 		Notify.show("玩家", on and "隐身已开启（仅本地）" or "隐身已关闭")
-	end)
+	end, "invis")
 	pinRight(invisRow)
 	-- 手电筒：角色头顶挂光源，黑图探索不抓瞎
 	local torchLight = nil
@@ -2408,7 +2656,7 @@ local function PagesPlayer()
 			end
 		end)
 		Notify.show("玩家", on and "手电筒已开启" or "手电筒已关闭")
-	end)
+	end, "torch")
 	pinRight(torchRow)
 	local function xrClear()
 		for _, h in pairs(xrMarks) do
@@ -2452,7 +2700,7 @@ local function PagesPlayer()
 			end
 		end)
 		Notify.show("玩家", "X 光" .. (on and " 已开启" or " 已关闭"))
-	end)
+	end, "xr")
 	pinRight(xrRow)
 
 	-- 关界面统一收尾：开着的功能恢复原状，不留飞行部件、光源、特效和后台循环
@@ -2507,6 +2755,28 @@ local function PagesPlayer()
 	local npcOn, itemOn = false, false
 	local espMarks, espLabels = {}, {}
 	local npcMarks, itemMarks = {}, {}
+	-- ESP 颜色：可自选，重进记住上次的颜色
+	local espColor = { 60, 255, 120 }
+	if type(Prefs.data.espcolor) == "table" and #Prefs.data.espcolor == 3 then
+		espColor = Prefs.data.espcolor
+	end
+	local function espApplyColor()
+		for _, h in pairs(espMarks) do
+			pcall(function()
+				h.FillColor = Color3.fromRGB(espColor[1], espColor[2], espColor[3])
+				h.OutlineColor = Color3.fromRGB(
+					math.floor(espColor[1] * 0.6 + 255 * 0.4),
+					math.floor(espColor[2] * 0.6 + 255 * 0.4),
+					math.floor(espColor[3] * 0.6 + 255 * 0.4))
+			end)
+		end
+		for _, g in pairs(espLabels) do
+			pcall(function()
+				local t = g:FindFirstChild("ATLabel")
+				if t then t.TextColor3 = Color3.fromRGB(espColor[1], espColor[2], espColor[3]) end
+			end)
+		end
+	end
 
 	local function espClear()
 		for _, h in pairs(espMarks) do pcall(function() h:Destroy() end) end
@@ -2522,8 +2792,11 @@ local function PagesPlayer()
 		if not char then espMarks[plr] = nil return end
 		local h = Instance.new("Highlight")
 		h.FillTransparency = 0.6
-		h.FillColor = Color3.fromRGB(60, 255, 120)
-		h.OutlineColor = Color3.fromRGB(120, 255, 160)
+		h.FillColor = Color3.fromRGB(espColor[1], espColor[2], espColor[3])
+		h.OutlineColor = Color3.fromRGB(
+			math.floor(espColor[1] * 0.6 + 255 * 0.4),
+			math.floor(espColor[2] * 0.6 + 255 * 0.4),
+			math.floor(espColor[3] * 0.6 + 255 * 0.4))
 		h.OutlineTransparency = 0.1
 		h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 		h.Parent = char
@@ -2550,7 +2823,7 @@ local function PagesPlayer()
 			t.BackgroundTransparency = 1
 			t.Font = Enum.Font.GothamBold
 			t.TextSize = 13
-			t.TextColor3 = Color3.fromRGB(120, 255, 160)
+			t.TextColor3 = Color3.fromRGB(espColor[1], espColor[2], espColor[3])
 			t.TextStrokeTransparency = 0.4
 			t.Parent = g
 			g.Adornee = head
@@ -2651,8 +2924,17 @@ local function PagesPlayer()
 			espClear()
 		end
 		Notify.show("玩家", "玩家 ESP" .. (on and " 已开启" or " 已关闭"))
-	end)
+	end, "esp")
 	pinRight(espRow)
+
+	-- ESP 颜色：取色器点选即换，正在显示的描边一起变色
+	local espColorRow = makeRow(page, 22, "ESP 颜色", "点色块换描边和头顶标签颜色")
+	makeColorPicker(espColorRow, espColor, function(c)
+		espColor = c
+		Prefs.data.espcolor = c
+		prefsSave()
+		espApplyColor()
+	end)
 
 	-- ESP 细项：头顶名字
 	local espNameRow = makeRow(page, 20, "ESP 显示名字", "头顶显示玩家名字")
@@ -2772,12 +3054,12 @@ local function PagesPlayer()
 			end)
 		end
 		Notify.show("玩家", "防挂机" .. (on and " 已开启" or " 已关闭"))
-	end)
+	end, "afk")
 	pinRight(afkRow)
 
 	-- 视野 FOV 滑块
 	local fovRow = makeRow(page, 12, "视野 FOV", "拖动调整镜头视野")
-	local fTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(62, 68, 96), BorderSizePixel = 0, ZIndex = 3 }, fovRow)
+	local fTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = CONF.track, BorderSizePixel = 0, ZIndex = 3 }, fovRow)
 	corner(fTrack, 3)
 	local fFill = new("Frame", { Size = UDim2.new(0.4, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, fTrack)
 	corner(fFill, 3)
@@ -2889,15 +3171,22 @@ local function PagesPlayers()
 	}, page)
 	layout(listHost, 8)
 
-	-- 按距离排序：开启后最近玩家排最前
-	local sortOn = false
-	local sortRow = makeRow(page, 2, "按距离排序", "开启后离你最近的玩家排最前")
-	makeSwitch(sortRow, false, function(on)
-		sortOn = on
+	-- 名字过滤：输入名字只显示匹配的玩家（留空显示全部）
+	local nameFilter = ""
+	local filterRow = makeRow(page, 3, "按名字过滤", "输入名字回车，留空显示全部")
+	makeInput(filterRow, "输入玩家名…", "", function(text)
+		nameFilter = string.lower(text or "")
 		if refreshList then refreshList() end
-		Notify.show("玩家列表", on and "已按距离排序" or "已恢复默认排序")
+	end, 150)
+
+	-- 排序方式：下拉选择（默认 / 最近优先）
+	local sortOn = false
+	local sortRow = makeRow(page, 2, "排序方式", "选最近优先时离你最近的排最前")
+	makeDropdown(sortRow, { "默认", "最近优先" }, "默认", function(pick)
+		sortOn = (pick == "最近优先")
+		if refreshList then refreshList() end
+		Notify.show("玩家列表", sortOn and "已按距离排序" or "已恢复默认排序")
 	end)
-	pinRight(sortRow)
 
 	refreshList = function()
 		for _, c in ipairs(listHost:GetChildren()) do
@@ -2908,17 +3197,20 @@ local function PagesPlayers()
 			local myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
 			local entries = {}
 			for _, plr in ipairs(Players:GetPlayers()) do
-				local dist = "--"
-				local distNum = math.huge
-				if plr ~= LP and myHRP then
-					local c2 = plr.Character
-					local h = c2 and c2:FindFirstChild("HumanoidRootPart")
-					if h then
-						distNum = (h.Position - myHRP.Position).Magnitude
-						dist = tostring(math.floor(distNum)) .. "m"
+				-- 名字过滤：填了关键字就只留匹配的（不区分大小写）
+				if nameFilter == "" or string.find(string.lower(plr.Name), nameFilter, 1, true) then
+					local dist = "--"
+					local distNum = math.huge
+					if plr ~= LP and myHRP then
+						local c2 = plr.Character
+						local h = c2 and c2:FindFirstChild("HumanoidRootPart")
+						if h then
+							distNum = (h.Position - myHRP.Position).Magnitude
+							dist = tostring(math.floor(distNum)) .. "m"
+						end
 					end
+					table.insert(entries, { plr = plr, dist = dist, distNum = distNum })
 				end
-				table.insert(entries, { plr = plr, dist = dist, distNum = distNum })
 			end
 			if sortOn then
 				table.sort(entries, function(a, b) return a.distNum < b.distNum end)
@@ -3066,15 +3358,28 @@ local okBoot, errBoot = pcall(function()
 		pcall(function() applyThemePack(THEME_PACKS[savedTheme]) end)
 	end
 	Win.finishSidebar()
+	-- 快捷面板：页面全建好、开关都登记完再挂出来
+	pcall(buildQuickMenu)
 end)
 if not okBoot then fatalReport(errBoot) end
 
--- 快捷键：RightShift 一键开合界面
+-- 快捷键：RightShift 一键开合界面；绑定的按键直接开关对应功能
 pcall(function()
 	UserInput.InputBegan:Connect(function(io, gp)
 		if gp then return end
 		if io.KeyCode == Enum.KeyCode.RightShift then
 			Win.setMinimized(not minimized)
+			return
+		end
+		-- 快捷键绑定：电脑上按绑定键，不开界面也能切
+		local kn = io.KeyCode and io.KeyCode.Name
+		if kn and kn ~= "Unknown" then
+			for _, b in ipairs(quickBinds()) do
+				if b.key == kn then
+					quickToggleById(b.id)
+					break
+				end
+			end
 		end
 	end)
 end)
