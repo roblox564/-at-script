@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00175"
+local AT_VERSION = "v1.00176"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -411,11 +411,10 @@ keepConn(RunService.RenderStepped:Connect(function()
 	fpsFrames2 = fpsFrames2 + 1
 end))
 
-local rootGui, canvas, body, sideBar, pageHost, titleBar, topBar
+local rootGui, canvas, body, sideBar, pageHost, titleBar
 local island
 local minimized = false
 local pageButtons = {}
-local topButtons = {}
 local currentPage = nil
 local marker
 local pageGen = 0
@@ -746,9 +745,10 @@ function Win.build()
 		BackgroundTransparency = 1,
 	}, canvas)
 
-	-- 侧栏（默认收起：改用最常见、最稳的顶部横排页签）
+	-- 侧栏（固定左侧边栏：半透明底色 + 右侧细线，页签不再各自带底）
 	sideBar = new("Frame", {
-		Size = UDim2.new(0, sideW, 1, 0), BackgroundTransparency = 1, Visible = false,
+		Size = UDim2.new(0, sideW, 1, 0), BackgroundColor3 = CONF.panel,
+		BackgroundTransparency = 0.3, BorderSizePixel = 0,
 	}, body)
 	pad(sideBar, 10, 10, 6, 10)
 	layout(sideBar, 4)
@@ -758,23 +758,11 @@ function Win.build()
 		BackgroundTransparency = 0.92, BorderSizePixel = 0,
 	}, sideBar)
 
-	-- 页面容器（顶部页签模式：内容从页签栏下方开始）
+	-- 页面容器（侧栏右侧为内容区）
 	pageHost = new("Frame", {
-		Position = UDim2.new(0, 0, 0, 34), Size = UDim2.new(1, 0, 1, -34),
+		Position = UDim2.new(0, sideW, 0, 0), Size = UDim2.new(1, -sideW, 1, 0),
 		BackgroundTransparency = 1, ClipsDescendants = true,
 	}, body)
-
-	-- 顶部标签栏：横排页签，最常见的形式，窗口一打开就有
-	topBar = new("Frame", {
-		Position = UDim2.fromOffset(0, 0), Size = UDim2.new(1, 0, 0, 34),
-		BackgroundTransparency = 1, Visible = true,
-	}, body)
-	pad(topBar, 10, 6, 10, 0)
-	new("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		Padding = UDim.new(0, 6),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, topBar)
 
 	Notify.init(rootGui)
 	Win.makeIsland()
@@ -788,8 +776,8 @@ end
 -- 侧栏页签与顶部页签的创建逻辑抽出来：首次创建和丢失重建共用同一套代码
 local function attachSidebarBtn(e)
 	local btn = new("TextButton", {
-		Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = Color3.fromRGB(40, 45, 68),
-		BackgroundTransparency = 0.4,
+		Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = CONF.cardHover,
+		BackgroundTransparency = 1,
 		Text = e.name, TextColor3 = CONF.txtDim, Font = CONF.font,
 		TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
 		LayoutOrder = e.order or #Win.pageOrder,
@@ -799,7 +787,9 @@ local function attachSidebarBtn(e)
 	btn:SetAttribute("ATFullName", e.name)
 	btn.MouseEnter:Connect(function()
 		if not marker or btn.TextColor3 ~= CONF.txtMain then
-			tween(btn, CONF.tFast, CONF.easeOut, CONF.dirOut, { TextColor3 = Color3.fromRGB(230, 230, 230) })
+			tween(btn, CONF.tFast, CONF.easeOut, CONF.dirOut, {
+				TextColor3 = Color3.fromRGB(230, 230, 230), BackgroundTransparency = 0.45,
+			})
 		end
 	end)
 	btn.MouseLeave:Connect(function()
@@ -808,33 +798,15 @@ local function attachSidebarBtn(e)
 			if e2.btn == btn and e2.page.Visible then isSel = true end
 		end
 		if not isSel then
-			tween(btn, CONF.tNorm, CONF.easeOut, CONF.dirOut, { TextColor3 = CONF.txtDim })
+			tween(btn, CONF.tNorm, CONF.easeOut, CONF.dirOut, {
+				TextColor3 = CONF.txtDim, BackgroundTransparency = 1,
+			})
 		end
 	end)
 	pageButtons[btn] = e.page
 	btn.MouseButton1Click:Connect(function() Win.showPage(e.page) end)
 	e.btn = btn
 	return btn
-end
-
-local function attachTopBtn(e)
-	if not topBar then return end
-	local tbtn = new("TextButton", {
-		Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundColor3 = Color3.fromRGB(40, 45, 68), BackgroundTransparency = 0.35,
-		Text = e.name, TextColor3 = CONF.txtDim,
-		Font = CONF.font, TextSize = 14,
-		LayoutOrder = e.order or #Win.pageOrder,
-	}, topBar)
-	corner(tbtn, 9)
-	pad(tbtn, 8, 0, 8, 0)
-	new("Frame", {
-		Name = "ATUnder", AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -2), Size = UDim2.new(1, -16, 0, 2),
-		BackgroundColor3 = CONF.txtMain, BackgroundTransparency = 1, BorderSizePixel = 0,
-	}, tbtn)
-	topButtons[tbtn] = e.page
-	tbtn.MouseButton1Click:Connect(function() Win.showPage(e.page) end)
 end
 
 function Win.addPage(name, order)
@@ -850,8 +822,6 @@ function Win.addPage(name, order)
 	local e = { page = page, name = name, order = order }
 	table.insert(Win.pageOrder, e)
 	attachSidebarBtn(e)
-	-- 顶部横排页签同步创建（带胶囊底色，一眼可见）
-	attachTopBtn(e)
 	return page
 end
 
@@ -871,24 +841,11 @@ function Win.showPage(target)
 	for _, e in ipairs(Win.pageOrder) do
 		e.page.Visible = (e.page == target)
 		e.btn.TextColor3 = (e.page == target) and CONF.txtMain or CONF.txtDim
-		-- 页签常亮胶囊底：选中染上主题蓝，未选中保持淡底
+		-- 页签选中染主题蓝，未选中回归透明底（侧栏整体一个底色，不再一块一块）
 		tween(e.btn, CONF.tFast, CONF.easeOut, CONF.dirOut, {
-			BackgroundTransparency = (e.page == target) and 0.05 or 0.5,
-			BackgroundColor3 = (e.page == target) and CONF.accent or Color3.fromRGB(40, 45, 68),
+			BackgroundTransparency = (e.page == target) and 0.05 or 1,
+			BackgroundColor3 = (e.page == target) and CONF.accent or CONF.cardHover,
 		})
-	end
-	-- 顶部页签同步：选中蓝底白字，未选中深底灰字
-	for b, p in pairs(topButtons) do
-		local sel = (p == target)
-		tween(b, CONF.tFast, CONF.easeOut, CONF.dirOut, {
-			TextColor3 = sel and CONF.txtMain or CONF.txtDim,
-			BackgroundTransparency = sel and 0.1 or 0.55,
-			BackgroundColor3 = sel and CONF.accent or Color3.fromRGB(40, 45, 68),
-		})
-		local under = b:FindFirstChild("ATUnder")
-		if under then
-			tween(under, CONF.tNorm, CONF.easeOut, CONF.dirOut, { BackgroundTransparency = sel and 0 or 1 })
-		end
 	end
 	if marker then
 		for b, p in pairs(pageButtons) do
@@ -958,13 +915,10 @@ function Win.rebuildTabs()
 			if e.btn then pcall(function() e.btn:Destroy() end) end
 			e.btn = nil
 		end
-		for b in pairs(topButtons) do pcall(function() b:Destroy() end) end
 		pageButtons = {}
-		topButtons = {}
 		if marker then pcall(function() marker:Destroy() end) marker = nil end
 		for _, e in ipairs(Win.pageOrder) do
 			attachSidebarBtn(e)
-			attachTopBtn(e)
 		end
 		-- 重新套用精简名称
 		if Prefs.data.sidecompact == true then Win.applySideCompact(true) end
@@ -990,14 +944,8 @@ task.spawn(function()
 				local total = #Win.pageOrder
 				if total == 0 then return end
 				local n = 0
-				if topBar and topBar.Visible then
-					for b in pairs(topButtons) do
-						if b.Parent == topBar then n = n + 1 end
-					end
-				else
-					for _, e in ipairs(Win.pageOrder) do
-						if e.btn and e.btn.Parent == sideBar then n = n + 1 end
-					end
+				for _, e in ipairs(Win.pageOrder) do
+					if e.btn and e.btn.Parent == sideBar then n = n + 1 end
 				end
 				if n < total then
 					warn("[AT Hub] 页签丢失，自动重建")
@@ -1028,14 +976,8 @@ function Win.applySideCompact(on)
 		sideW = on and 56 or 150
 		if sideBar and pageHost then
 			sideBar.Size = UDim2.new(0, sideW, 1, 0)
-			if topBar and topBar.Visible then
-				-- 顶部页签模式下几何由 applyTabMode 管，这里不抢，修掉两个开关打架
-				pageHost.Position = UDim2.new(0, 0, 0, 34)
-				pageHost.Size = UDim2.new(1, 0, 1, -34)
-			else
-				pageHost.Position = UDim2.new(0, sideW, 0, 0)
-				pageHost.Size = UDim2.new(1, -sideW, 1, 0)
-			end
+			pageHost.Position = UDim2.new(0, sideW, 0, 0)
+			pageHost.Size = UDim2.new(1, -sideW, 1, 0)
 		end
 		for _, e in ipairs(Win.pageOrder) do
 			if e.btn then
@@ -1044,23 +986,6 @@ function Win.applySideCompact(on)
 			end
 		end
 		if currentPage then Win.showPage(currentPage) end
-	end)
-end
-
-function Win.applyTabMode(on)
-	pcall(function()
-		if topBar and sideBar and pageHost then
-			topBar.Visible = on
-			sideBar.Visible = not on
-			if on then
-				pageHost.Position = UDim2.new(0, 0, 0, 34)
-				pageHost.Size = UDim2.new(1, 0, 1, -34)
-			else
-				pageHost.Position = UDim2.new(0, sideW, 0, 0)
-				pageHost.Size = UDim2.new(1, -sideW, 1, 0)
-			end
-			if currentPage then Win.showPage(currentPage) end
-		end
 	end)
 end
 
@@ -1821,21 +1746,6 @@ local function PagesSettings()
 		applySize(r)
 	end
 
-	-- 标签栏位置：默认顶部横排页签（最常见形式），这次强制启用，老设置不再覆盖
-	local tabRow = makeRow(segBodies[1], 6, "顶部标签栏", "开=顶部横排页签，关=左侧边栏")
-	local tabSwitch
-	tabSwitch = makeSwitch(tabRow, true, function(on)
-		Win.applyTabMode(on)
-		Prefs.data.tabbar = on
-		prefsSave()
-		Notify.show("设置", on and "已切换到顶部标签栏" or "已切换到侧边栏")
-	end)
-	-- 不管以前存过什么，这次都从顶部页签起步，保证页签一定能加载出来
-	Prefs.data.tabbar = true
-	prefsSave()
-	Win.applyTabMode(true)
-	pinRight(tabRow)
-
 	-- 通知位置：顶部 / 底部
 	local notifRow = makeRow(segBodies[1], 7, "通知在底部", "切换通知弹出的位置")
 	makeSwitch(notifRow, false, function(on)
@@ -2141,6 +2051,7 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00176 固定左侧边栏+侧栏底色统一+页签选中态重做，删顶部页签模式",
 		"v1.00175 配置方案保存切换删除+快捷面板状态灯",
 		"v1.00174 快捷切换面板+下拉/输入框/取色器组件+ESP自选颜色+列表按名字过滤",
 		"v1.00173 设置页主题入口统一进外观页+删过时灰阶色板+关于页瘦身+颜色统一走色板",
