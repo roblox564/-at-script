@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00172"
+local AT_VERSION = "v1.00173"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -79,6 +79,8 @@ local CONF = {
 	txtDim    = Color3.fromRGB(176, 182, 205),
 	txtFaint  = Color3.fromRGB(126, 132, 158),
 	accent    = Color3.fromRGB(122, 138, 255),
+	panel     = Color3.fromRGB(28, 32, 50),
+	track     = Color3.fromRGB(62, 68, 96),
 	font      = Enum.Font.GothamMedium,
 	fontBold  = Enum.Font.GothamBold,
 	radius    = 12,
@@ -92,13 +94,6 @@ local CONF = {
 	dirOut   = Enum.EasingDirection.Out,
 	dirIn    = Enum.EasingDirection.In,
 }
-
--- 12 阶灰阶主题色板
-local PALETTE = {}
-for i = 1, 12 do
-	local v = math.floor(8 + (i - 1) * (247 - 8) / 11)
-	PALETTE[i] = Color3.fromRGB(v, v, v)
-end
 
 ----------------------------------------------------------------
 -- Core · 实例与补间工具
@@ -166,34 +161,6 @@ local function hoverable(row, base, hi)
 			tween(row, CONF.tNorm, CONF.easeBack, CONF.dirOut, { BackgroundColor3 = hiBg })
 		end
 	end)
-end
-
-----------------------------------------------------------------
--- Theme · 主题注册与切换
-----------------------------------------------------------------
-local Theme = { _reg = {} }
-
--- kind: "bg" | "text" | "stroke"
-function Theme.bind(inst, kind)
-	table.insert(Theme._reg, { inst = inst, kind = kind })
-end
-
-function Theme.apply(index)
-	local i = math.clamp(index or 1, 1, #PALETTE)
-	local c = PALETTE[i]
-	local lum = (c.R + c.G + c.B) / 3
-	local dark = lum < 128
-	for _, e in ipairs(Theme._reg) do
-		pcall(function()
-			if e.kind == "bg" then
-				e.inst.BackgroundColor3 = dark and CONF.card or Color3.fromRGB(245, 245, 245)
-			elseif e.kind == "text" then
-				e.inst.TextColor3 = dark and CONF.txtMain or Color3.fromRGB(20, 20, 20)
-			elseif e.kind == "stroke" then
-				e.inst.Color = dark and CONF.stroke or Color3.fromRGB(0, 0, 0)
-			end
-		end)
-	end
 end
 
 ----------------------------------------------------------------
@@ -348,7 +315,7 @@ function Notify.show(title, body)
 	-- 精简模式：更矮更透明，不挡游戏画面
 	local mini = Prefs.data.notifmini == true
 	local card = new("TextButton", {
-		Size = UDim2.new(1, 0, 0, mini and 46 or 64), BackgroundColor3 = Color3.fromRGB(30, 34, 52),
+		Size = UDim2.new(1, 0, 0, mini and 46 or 64), BackgroundColor3 = CONF.panel,
 		BorderSizePixel = 0, BackgroundTransparency = mini and 0.25 or 1,
 		Text = "", AutoButtonColor = false,
 	}, Notify.holder)
@@ -1408,7 +1375,7 @@ local function PagesSettings()
 
 	-- 分段标签条
 	local seg = new("Frame", {
-		Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = Color3.fromRGB(28, 32, 50),
+		Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = CONF.panel,
 		BorderSizePixel = 0,
 	}, page)
 	corner(seg, 10)
@@ -1468,7 +1435,7 @@ local function PagesSettings()
 
 	-- 亮度滑块：调背景渐变整体明暗
 	local brightRow = makeRow(segBodies[1], 4, "背景亮度", "拖动调整整体明暗")
-	local bTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(62, 68, 96), BorderSizePixel = 0, ZIndex = 3 }, brightRow)
+	local bTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = CONF.track, BorderSizePixel = 0, ZIndex = 3 }, brightRow)
 	corner(bTrack, 3)
 	local bFill = new("Frame", { Size = UDim2.new(0.5, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, bTrack)
 	corner(bFill, 3)
@@ -1510,7 +1477,7 @@ local function PagesSettings()
 
 	-- 窗口大小滑块
 	local sizeRow = makeRow(segBodies[1], 5, "窗口大小", "拖动调整窗口尺寸")
-	local sTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(62, 68, 96), BorderSizePixel = 0, ZIndex = 3 }, sizeRow)
+	local sTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = CONF.track, BorderSizePixel = 0, ZIndex = 3 }, sizeRow)
 	corner(sTrack, 3)
 	local sFill2 = new("Frame", { Size = UDim2.new(0.5, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, sTrack)
 	corner(sFill2, 3)
@@ -1616,7 +1583,7 @@ local function PagesSettings()
 
 	-- 窗口透明度滑块
 	local alphaRow = makeRow(segBodies[1], 12, "窗口透明度", "拖动调整窗口透不透")
-	local aTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(62, 68, 96), BorderSizePixel = 0, ZIndex = 3 }, alphaRow)
+	local aTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = CONF.track, BorderSizePixel = 0, ZIndex = 3 }, alphaRow)
 	corner(aTrack, 3)
 	local aFill = new("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, aTrack)
 	corner(aFill, 3)
@@ -1673,44 +1640,17 @@ local function PagesSettings()
 	end, 56)
 	pinRight(resetRow)
 
-	-- 主题页：12 色色板网格
-	local grid = new("Frame", {
-		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundTransparency = 1,
-	}, segBodies[2])
-	new("UIGridLayout", {
-		CellSize = UDim2.new(1/6, -6, 0, 40), CellPadding = UDim2.new(0, 6, 0, 6),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, grid)
-	local swStrokes = {}
-	local function markSwatch(sel)
-		for i = 1, 12 do
-			local st = swStrokes[i]
-			if st then
-				st.Transparency = (i == sel) and 0 or 0.95
-				st.Thickness = (i == sel) and 2.4 or 1
+	-- 主题页：真彩主题已统一收进「外观」页，这里只留直达入口，不再放两套主题打架
+	local themeRow = makeRow(segBodies[2], 1, "40 套真彩主题", "主题已统一收进「外观」页，点这里直达")
+	makeButton(themeRow, "去换主题", function()
+		for _, e in ipairs(Win.pageOrder) do
+			if e.name == "外观" then
+				Win.showPage(e.page)
+				break
 			end
 		end
-	end
-	for i = 1, 12 do
-		local sw = new("TextButton", {
-			BackgroundColor3 = PALETTE[i], Text = "", BorderSizePixel = 0, LayoutOrder = i,
-		}, grid)
-		corner(sw, 8)
-		hairline(sw, 0.85)
-		swStrokes[i] = new("UIStroke", {
-			Color = Color3.new(1, 1, 1), Thickness = 1, Transparency = 0.95,
-		}, sw)
-		sw.MouseButton1Click:Connect(function()
-			Theme.apply(i)
-			Prefs.data.theme = i
-			prefsSave()
-			markSwatch(i)
-			Notify.show("AT Hub", "主题已切换")
-		end)
-	end
-	local initSw = tonumber(Prefs.data.theme)
-	if initSw and initSw >= 1 and initSw <= 12 then markSwatch(initSw) end
+	end, 56)
+	pinRight(themeRow)
 
 	-- 特效页：效果卡片网格（带迷你预览，点击即选）
 	new("TextLabel", {
@@ -1737,7 +1677,7 @@ local function PagesSettings()
 		local fxStroke = new("UIStroke", { Color = CONF.stroke, Thickness = 1.2, Transparency = 0.4 }, fxCard)
 		local preview = new("Frame", {
 			Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, 52),
-			BackgroundColor3 = Color3.fromRGB(22, 25, 38), BorderSizePixel = 0,
+			BackgroundColor3 = CONF.bgDark, BorderSizePixel = 0,
 		}, fxCard)
 		corner(preview, 8)
 		fxPreview(def, preview)
@@ -1761,7 +1701,7 @@ local function PagesSettings()
 
 	-- 时间滑块：调整世界时间（白天/黑夜）
 	local timeRow = makeRow(segBodies[3], 2, "世界时间", "拖动调整白天黑夜")
-	local tTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(62, 68, 96), BorderSizePixel = 0, ZIndex = 3 }, timeRow)
+	local tTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = CONF.track, BorderSizePixel = 0, ZIndex = 3 }, timeRow)
 	corner(tTrack, 3)
 	local tFill = new("Frame", { Size = UDim2.new(0.5, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, tTrack)
 	corner(tFill, 3)
@@ -1777,6 +1717,7 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00173 设置页主题入口统一进外观页+删过时灰阶色板+关于页瘦身+颜色统一走色板",
 		"v1.00172 视觉系统重做：墨蓝夜色一套色系管到底+碎星夜空+卡片页签开关滑块全部统一",
 		"v1.00171 窗口大小/透明度记忆——松手存档重进还原",
 		"v1.00170 背景亮度记忆——松手存档重进还原",
@@ -1784,51 +1725,21 @@ local function PagesSettings()
 		"v1.00168 深紫夜色主题+窗口月亮夜景，修好渐变乘法发黑的根源",
 		"v1.00167 关窗自动还原移速/跳跃，不再卡在调高的数值",
 		"v1.00166 通知卡底色对齐冷炭蓝调，补齐重做遗漏",
-		"v1.00165 飞行可上升+滑块跟手修复+移速跳跃循环生效",
-		"v1.00164 界面0基础重做：冷炭蓝调+页签重新分类",
-		"v1.00163 界面整体调亮一档，不再黑成一团",
-		"v1.00162 帧率计数合并为一条每帧连接，省一份开销",
-		"v1.00161 关界面自动还原功能状态（飞行/夜视/无重力等）",
-		"v1.00160 页签自愈弹窗可见+加载报页签数",
-		"v1.00159 默认顶部横排页签，窗口一开就有",
-		"v1.00158 状态卡接真实帧率延迟+在线人数修复",
-		"v1.00157 纯黑平底界面+页签常亮胶囊底",
-		"v1.00156 检查更新修复+阴影减淡+ESP全家桶",
-		"v1.00155 五十合一深度优化：连接生命周期+循环退出+滑块校准",
-		"v1.00104 恢复纯黑底配色",
-		"v1.00102 十项体验升级：配色回归+精简模式+透明度等",
-		"v1.00101 分享按钮：一键复制加载命令",
-		"v1.00100 修复切页消失+窗口变矮+瘦身",
-		"v1.00099 纯黑掺白配色",
-		"v1.00098 撤销页面标题更紧凑",
-		"v1.00096 通知倒计时进度条",
-		"v1.00095 手电筒光源",
-		"v1.00094 列表行悬停提亮",
-		"v1.00093 按距离排序",
-		"v1.00092 分段页签修复+加粗",
-		"v1.00091 重置偏好按钮",
-		"v1.00090 呼吸指示灯",
-		"v1.00089 本地隐身开关",
-		"v1.00088 滚动条优化",
-		"v1.00087 本局时长显示",
-		"v1.00086 通知滑入自适应",
-		"v1.00085 无重力开关",
-		"v1.00084 切换动画封顶",
-		"v1.00083 关于页版本历史",
-		"v1.00082 灵动岛质感升级",
-		"v1.00081 通知位置可切换",
-		"v1.00080 随机主题一键换装",
-		"v1.00079 动画曲线统一",
-		"v1.00078 标签栏选择记忆",
-		"v1.00077 页面标题排版",
-		"v1.00076 保存点3槽位",
-		"v1.00075 主题色板选中态",
 	}
 	for hi, htext in ipairs(hist) do
 		makeRow(segBodies[4], hi + 1, htext, "")
 	end
+	-- 更早的更新合并成一段话，不再一条一行把关于页撑得老长
+	new("TextLabel", {
+		Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1, TextWrapped = true,
+		Text = "更早版本（v1.00075 起）：飞行可上升、页签自愈、ESP全家桶、检查更新修复、通知倒计时、保存点3槽位、按距离排序等 40 余项更新，一路迭代至今。",
+		TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
+		LayoutOrder = #hist + 2,
+	}, segBodies[4])
 	-- 分享：一键复制加载命令，方便发给朋友
-	local shareRow = makeRow(segBodies[4], #hist + 2, "分享给朋友", "复制加载命令发给对方即可")
+	local shareRow = makeRow(segBodies[4], #hist + 3, "分享给朋友", "复制加载命令发给对方即可")
 	makeButton(shareRow, "复制", function()
 		local okClip, clip = pcall(function() return setclipboard end)
 		if okClip and clip then
@@ -1848,7 +1759,7 @@ end
 function Win.makeIsland()
 	island = new("TextButton", {
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10),
-		Size = UDim2.fromOffset(120, 30), BackgroundColor3 = Color3.fromRGB(20, 22, 36),
+		Size = UDim2.fromOffset(120, 30), BackgroundColor3 = CONF.bgDark,
 		Text = "", BorderSizePixel = 0, Visible = false, ZIndex = 50,
 	}, rootGui)
 	corner(island, 15)
@@ -2001,7 +1912,7 @@ local function PagesMarket()
 	-- 随机主题：一键换装
 	local rndBtn = new("TextButton", {
 		Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = CONF.card,
-		Text = "🎲 随机主题", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
+		Text = "随机主题", TextColor3 = CONF.txtMain, Font = CONF.fontBold,
 		TextSize = 15, BorderSizePixel = 0, AutoButtonColor = false,
 	}, page)
 	corner(rndBtn, 10)
@@ -2093,7 +2004,7 @@ local function PagesPlayer()
 		local sub = rowSubtitle(row)
 		local track = new("Frame", {
 			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0),
-			Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(62, 68, 96),
+			Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = CONF.track,
 			BorderSizePixel = 0, ZIndex = 3,
 		}, row)
 		corner(track, 3)
@@ -2777,7 +2688,7 @@ local function PagesPlayer()
 
 	-- 视野 FOV 滑块
 	local fovRow = makeRow(page, 12, "视野 FOV", "拖动调整镜头视野")
-	local fTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = Color3.fromRGB(62, 68, 96), BorderSizePixel = 0, ZIndex = 3 }, fovRow)
+	local fTrack = new("Frame", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.new(0, 120, 0, 6), BackgroundColor3 = CONF.track, BorderSizePixel = 0, ZIndex = 3 }, fovRow)
 	corner(fTrack, 3)
 	local fFill = new("Frame", { Size = UDim2.new(0.4, 0, 1, 0), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0, ZIndex = 3 }, fTrack)
 	corner(fFill, 3)
