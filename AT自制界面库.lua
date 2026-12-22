@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00177"
+local AT_VERSION = "v1.00178"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -2048,9 +2048,11 @@ local function PagesSettings()
 	end)
 
 	-- 关于页
-	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
+	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "纯自制界面库 · 不基于任何第三方UI库")
+	makeRow(segBodies[4], 2, "隐私承诺", "零数据回传：不收集、不上传任何使用数据")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00178 关于页新增纯自制声明与零数据回传隐私承诺",
 		"v1.00177 新增测试页：3D视口+视频测试+音频测试(音量倍速进度)",
 		"v1.00176 固定左侧边栏+侧栏底色统一+页签选中态重做，删顶部页签模式",
 		"v1.00175 配置方案保存切换删除+快捷面板状态灯",
@@ -2065,7 +2067,7 @@ local function PagesSettings()
 		"v1.00166 通知卡底色对齐冷炭蓝调，补齐重做遗漏",
 	}
 	for hi, htext in ipairs(hist) do
-		makeRow(segBodies[4], hi + 1, htext, "")
+		makeRow(segBodies[4], hi + 2, htext, "")
 	end
 	-- 更早的更新合并成一段话，不再一条一行把关于页撑得老长
 	new("TextLabel", {
@@ -2074,10 +2076,10 @@ local function PagesSettings()
 		Text = "更早版本（v1.00075 起）：飞行可上升、页签自愈、ESP全家桶、检查更新修复、通知倒计时、保存点3槽位、按距离排序等 40 余项更新，一路迭代至今。",
 		TextColor3 = CONF.txtFaint, Font = CONF.font, TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
-		LayoutOrder = #hist + 2,
+		LayoutOrder = #hist + 3,
 	}, segBodies[4])
 	-- 分享：一键复制加载命令，方便发给朋友
-	local shareRow = makeRow(segBodies[4], #hist + 3, "分享给朋友", "复制加载命令发给对方即可")
+	local shareRow = makeRow(segBodies[4], #hist + 4, "分享给朋友", "复制加载命令发给对方即可")
 	makeButton(shareRow, "复制", function()
 		local okClip, clip = pcall(function() return setclipboard end)
 		if okClip and clip then
