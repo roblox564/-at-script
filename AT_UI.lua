@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00176"
+local AT_VERSION = "v1.00177"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -2051,6 +2051,7 @@ local function PagesSettings()
 	makeRow(segBodies[4], 1, "AT Hub " .. AT_VERSION, "自研界面库 · 本代码为原创实现")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00177 新增测试页：3D视口+视频测试+音频测试(音量倍速进度)",
 		"v1.00176 固定左侧边栏+侧栏底色统一+页签选中态重做，删顶部页签模式",
 		"v1.00175 配置方案保存切换删除+快捷面板状态灯",
 		"v1.00174 快捷切换面板+下拉/输入框/取色器组件+ESP自选颜色+列表按名字过滤",
@@ -3344,6 +3345,235 @@ local function fatalReport(err)
 	end)
 end
 
+----------------------------------------------------------------
+-- Pages · 测试（3D / 视频 / 音频）
+----------------------------------------------------------------
+local function PagesTest()
+	local page = Win.addPage("测试", 6)
+
+	-- 通用小滑块：轨道+填充+旋钮，拖动实时回调
+	local function miniSlider(parent, y, h, onRel)
+		local track = new("Frame", {
+			Position = UDim2.new(0, 14, 0, y), Size = UDim2.new(1, -28, 0, h or 6),
+			BackgroundColor3 = CONF.track, BackgroundTransparency = 0.2, BorderSizePixel = 0,
+		}, parent)
+		corner(track, 3)
+		local fill = new("Frame", {
+			Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = CONF.accent, BorderSizePixel = 0,
+		}, track)
+		corner(fill, 3)
+		local knob = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 0, 0.5, 0),
+			Size = UDim2.fromOffset(14, 14), BackgroundColor3 = CONF.txtMain, BorderSizePixel = 0,
+		}, track)
+		corner(knob, 7)
+		bindSliderDrag(knob, track, fill, onRel)
+		return track, fill, knob
+	end
+
+	local function cardTitle(parent, text, h)
+		local card = new("Frame", {
+			Size = UDim2.new(1, 0, 0, h), BackgroundColor3 = CONF.card, BorderSizePixel = 0,
+		}, parent)
+		corner(card, 12)
+		hairline(card)
+		new("TextLabel", {
+			BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 10),
+			Size = UDim2.new(1, -28, 0, 18), Text = text, TextColor3 = CONF.txtMain,
+			Font = CONF.fontBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left,
+		}, card)
+		return card
+	end
+
+	-- ===== 3D 测试：视口里转一圈几何体，手指拖着转 =====
+	local card3d = cardTitle(page, "3D 测试", 250)
+	local vp = new("ViewportFrame", {
+		Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -28, 1, -84),
+		BackgroundColor3 = CONF.panel, BackgroundTransparency = 0.15, BorderSizePixel = 0,
+		Ambient = Color3.fromRGB(130, 136, 160), LightColor = Color3.fromRGB(255, 255, 255),
+	}, card3d)
+	corner(vp, 8)
+	local world = Instance.new("WorldModel")
+	world.Parent = vp
+	local cam = Instance.new("Camera")
+	cam.Parent = vp
+	vp.CurrentCamera = cam
+	local ground = Instance.new("Part")
+	ground.Size = Vector3.new(16, 0.4, 16); ground.Position = Vector3.new(0, -2.2, 0)
+	ground.Color = Color3.fromRGB(24, 27, 42); ground.Anchored = true; ground.Parent = world
+	local shapes = {}
+	local specs = {
+		{ Enum.PartType.Block, CONF.accent, Vector3.new(2, 2, 2), Vector3.new(-2.8, 0, 0) },
+		{ Enum.PartType.Ball, Color3.fromRGB(255, 255, 255), Vector3.new(2.4, 2.4, 2.4), Vector3.new(0, 0, 0) },
+		{ Enum.PartType.Cylinder, Color3.fromRGB(96, 106, 150), Vector3.new(2, 3.2, 2), Vector3.new(2.8, 0, 0) },
+	}
+	for _, s in ipairs(specs) do
+		local p = Instance.new("Part")
+		p.Shape = s[1]; p.Color = s[2]; p.Size = s[3]; p.Position = s[4]
+		p.Anchored = true; p.Material = Enum.Material.SmoothPlastic
+		p.Parent = world
+		table.insert(shapes, p)
+	end
+	local spin3d = true
+	local yaw3d = 0.6
+	keepConn(RunService.RenderStepped:Connect(function(dt)
+		if not vp.Visible then return end
+		if spin3d then yaw3d = yaw3d + dt * 0.7 end
+		local r = 11
+		cam.CFrame = CFrame.new(Vector3.new(math.sin(yaw3d) * r, 4.2, math.cos(yaw3d) * r), Vector3.new(0, 0, 0))
+		shapes[2].Position = Vector3.new(0, math.sin(os.clock() * 1.6) * 0.5, 0)
+	end))
+	-- 拖动视角：手指在视口上左右滑就是转镜头
+	local dragYaw = nil
+	vp.InputBegan:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
+			dragYaw = io.Position.X
+		end
+	end)
+	keepConn(UserInput.InputChanged:Connect(function(io)
+		if dragYaw and (io.UserInputType == Enum.UserInputType.MouseMovement or io.UserInputType == Enum.UserInputType.Touch) then
+			yaw3d = yaw3d - (io.Position.X - dragYaw) * 0.01
+			dragYaw = io.Position.X
+		end
+	end))
+	keepConn(UserInput.InputEnded:Connect(function()
+		dragYaw = nil
+	end))
+	local btn3d
+	btn3d = makeButton(card3d, spin3d and "暂停旋转" or "开始旋转", function()
+		spin3d = not spin3d
+		btn3d.Text = spin3d and "暂停旋转" or "开始旋转"
+	end, 110)
+	btn3d.Position = UDim2.new(1, -124, 1, -46)
+
+	-- ===== 视频测试：真 VideoFrame，资源被限制时兜底代码动画 =====
+	local cardV = cardTitle(page, "视频测试", 250)
+	local vf = new("VideoFrame", {
+		Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -28, 1, -84),
+		BackgroundColor3 = CONF.panel, BorderSizePixel = 0, Looped = true,
+		VideoId = "rbxassetid://9120386436",
+	}, cardV)
+	corner(vf, 8)
+	local vFallback = new("TextLabel", {
+		Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -28, 1, -84),
+		BackgroundColor3 = CONF.panel, BorderSizePixel = 0, Visible = false,
+		Text = "视频资源被平台限制，加载不出来\n下面用代码动画顶上", TextColor3 = CONF.txtDim,
+		Font = CONF.font, TextSize = 13, TextWrapped = true,
+	}, cardV)
+	corner(vFallback, 8)
+	local vBar = new("Frame", {
+		Position = UDim2.new(0, 0, 1, -6), Size = UDim2.new(0, 0, 0, 6),
+		BackgroundColor3 = CONF.accent, BorderSizePixel = 0, Visible = false, ZIndex = 3,
+	}, vFallback)
+	local vPlaying = true
+	task.spawn(function()
+		task.wait(4)
+		if vf.IsLoaded then
+			vf:Play()
+		else
+			vf.Visible = false
+			vFallback.Visible = true
+			vBar.Visible = true
+		end
+	end)
+	keepConn(RunService.RenderStepped:Connect(function()
+		if vFallback.Visible and vPlaying then
+			vBar.Size = UDim2.new((os.clock() % 3) / 3, 0, 0, 6)
+		end
+	end))
+	local btnV
+	btnV = makeButton(cardV, "暂停", function()
+		vPlaying = not vPlaying
+		if vf.Visible then
+			if vPlaying then vf:Play() else vf:Pause() end
+		end
+		btnV.Text = vPlaying and "暂停" or "播放"
+	end, 90)
+	btnV.Position = UDim2.new(1, -104, 1, -46)
+
+	-- ===== 音频测试：内置音效 + 音量/倍速/进度 =====
+	local cardA = cardTitle(page, "音频测试", 250)
+	local sounds = {
+		{ "电子音", "rbxasset://sounds/electronicpingshort.wav" },
+		{ "人声", "rbxasset://sounds/uuhhh.mp3" },
+		{ "水花", "rbxasset://sounds/impact_water.mp3" },
+	}
+	local snd = Instance.new("Sound")
+	snd.SoundId = sounds[1][2]
+	snd.Volume = 0.6
+	snd.Parent = game:GetService("SoundService")
+	local aVol, aSpeed = 0.6, 1
+	local aFillRef
+	local aBar = new("Frame", {
+		Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -28, 0, 8),
+		BackgroundColor3 = CONF.track, BackgroundTransparency = 0.2, BorderSizePixel = 0,
+	}, cardA)
+	corner(aBar, 4)
+	local aFill = new("Frame", {
+		Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = CONF.accent, BorderSizePixel = 0,
+	}, aBar)
+	corner(aFill, 4)
+	aFillRef = aFill
+	keepConn(RunService.RenderStepped:Connect(function()
+		if snd.IsPlaying and snd.TimeLength > 0 then
+			aFillRef.Size = UDim2.new(math.clamp(snd.TimePosition / snd.TimeLength, 0, 1), 0, 1, 0)
+		end
+	end))
+	-- 音量
+	new("TextLabel", {
+		BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 52),
+		Size = UDim2.new(0, 60, 0, 16), Text = "音量", TextColor3 = CONF.txtDim,
+		Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
+	}, cardA)
+	local volTrack, volFill, volKnob = miniSlider(cardA, 74, 6, function(rel)
+		aVol = rel
+		snd.Volume = rel
+	end)
+	volFill.Size = UDim2.new(aVol, 0, 1, 0)
+	volKnob.Position = UDim2.new(aVol, 0, 0.5, 0)
+	-- 倍速
+	new("TextLabel", {
+		BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 96),
+		Size = UDim2.new(0, 60, 0, 16), Text = "倍速", TextColor3 = CONF.txtDim,
+		Font = CONF.font, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
+	}, cardA)
+	local spdTrack, spdFill, spdKnob = miniSlider(cardA, 118, 6, function(rel)
+		aSpeed = 0.5 + rel * 1.5
+		snd.PlaybackSpeed = aSpeed
+	end)
+	local spdInit = (aSpeed - 0.5) / 1.5
+	spdFill.Size = UDim2.new(spdInit, 0, 1, 0)
+	spdKnob.Position = UDim2.new(spdInit, 0, 0.5, 0)
+	-- 音效选择 + 播放
+	local sndRow = new("Frame", {
+		Position = UDim2.new(0, 14, 1, -52), Size = UDim2.new(1, -28, 0, 40),
+		BackgroundTransparency = 1,
+	}, cardA)
+	layout(sndRow, 8, Enum.FillDirection.Horizontal)
+	for i, s in ipairs(sounds) do
+		makeButton(sndRow, s[1], function()
+			snd.SoundId = s[2]
+			snd.PlaybackSpeed = aSpeed
+			snd.Volume = aVol
+			snd:Play()
+		end, 86)
+	end
+	local btnA
+	btnA = makeButton(cardA, "播放", function()
+		if snd.IsPlaying then
+			snd:Stop()
+			btnA.Text = "播放"
+			aFillRef.Size = UDim2.new(0, 0, 1, 0)
+		else
+			snd.PlaybackSpeed = aSpeed
+			snd.Volume = aVol
+			snd:Play()
+			btnA.Text = "停止"
+		end
+	end, 90)
+	btnA.Position = UDim2.new(1, -104, 1, -46)
+end
+
 -- 窗口先建、页面后挂：修复市场页在窗口前创建导致内容挂空的问题
 local okBoot, errBoot = pcall(function()
 	Win.build()
@@ -3352,6 +3582,7 @@ local okBoot, errBoot = pcall(function()
 	safeBuild("玩家列表", PagesPlayers)
 	safeBuild("设置页", PagesSettings)
 	safeBuild("主题市场", PagesMarket)
+	safeBuild("测试页", PagesTest)
 	-- 套用上次保存的主题
 	local savedTheme = tonumber(Prefs.data.theme)
 	if savedTheme and THEME_PACKS[savedTheme] then
