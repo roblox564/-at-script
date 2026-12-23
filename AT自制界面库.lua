@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00178"
+local AT_VERSION = "v1.00179"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -726,15 +726,21 @@ function Win.build()
 	end)
 	closeBtn.MouseButton1Click:Connect(function() Win.playClose() end)
 
-	-- 最小化：一条短横线
+	-- 最小化：一条短横线（悬停提亮，跟关闭键一个手感）
 	local minBtn = new("TextButton", {
 		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -42, 0.5, 0),
 		Size = UDim2.fromOffset(24, 24), BackgroundTransparency = 1, Text = "",
 	}, titleBar)
-	new("Frame", {
+	local minBar = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(12, 2), BackgroundColor3 = CONF.txtDim, BorderSizePixel = 0,
 	}, minBtn)
+	minBtn.MouseEnter:Connect(function()
+		tween(minBar, CONF.tFast, CONF.easeOut, CONF.dirOut, { BackgroundColor3 = CONF.txtMain, Size = UDim2.fromOffset(14, 2) })
+	end)
+	minBtn.MouseLeave:Connect(function()
+		tween(minBar, CONF.tNorm, CONF.easeOut, CONF.dirOut, { BackgroundColor3 = CONF.txtDim, Size = UDim2.fromOffset(12, 2) })
+	end)
 	minBtn.MouseButton1Click:Connect(function()
 		Win.setMinimized(not minimized)
 	end)
@@ -773,6 +779,58 @@ end
 ----------------------------------------------------------------
 -- Sidebar · 页签与滑动标记
 ----------------------------------------------------------------
+-- 手绘矢量图标：每个页签一枚，纯 Frame 拼装（不用 emoji），选中染主题蓝、悬停提亮
+local iconParts = {}
+local function setIconColor(btn, color)
+	for _, part in ipairs(iconParts[btn] or {}) do
+		tween(part, CONF.tFast, CONF.easeOut, CONF.dirOut, { BackgroundColor3 = color })
+	end
+end
+local function drawIcon(btn, name)
+	local holder = new("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0),
+		Size = UDim2.fromOffset(16, 16), BackgroundTransparency = 1, ZIndex = 2,
+	}, btn)
+	local parts = {}
+	local function part(props, r)
+		props.BackgroundColor3 = CONF.txtDim
+		props.BorderSizePixel = 0
+		props.ZIndex = 2
+		local p = new("Frame", props, holder)
+		corner(p, r or 2)
+		table.insert(parts, p)
+	end
+	if name == "主页" then
+		-- 小房子：菱形屋顶 + 方身
+		part({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(8, 8), Rotation = 45 })
+		part({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(9, 6) })
+	elseif name == "玩家" then
+		-- 人形：圆头 + 肩身
+		part({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 1), Size = UDim2.fromOffset(6, 6) }, 3)
+		part({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(11, 6) }, 3)
+	elseif name == "在线玩家" then
+		-- 双人：两个圆头小肩
+		part({ Position = UDim2.fromOffset(1, 2), Size = UDim2.fromOffset(5, 5) }, 3)
+		part({ Position = UDim2.fromOffset(0, 9), Size = UDim2.fromOffset(7, 4) }, 2)
+		part({ Position = UDim2.fromOffset(10, 2), Size = UDim2.fromOffset(5, 5) }, 3)
+		part({ Position = UDim2.fromOffset(9, 9), Size = UDim2.fromOffset(7, 4) }, 2)
+	elseif name == "外观" then
+		-- 画笔：斜杆 + 笔头
+		part({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(3, 10), Rotation = 45 })
+		part({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.72, 0.72), Size = UDim2.fromOffset(5, 5), Rotation = 45 })
+	elseif name == "设置" then
+		-- 双滑杆：两条轨道各带一个旋钮
+		part({ Position = UDim2.fromOffset(2, 4), Size = UDim2.fromOffset(12, 2) })
+		part({ Position = UDim2.fromOffset(8, 2), Size = UDim2.fromOffset(4, 6) }, 2)
+		part({ Position = UDim2.fromOffset(2, 10), Size = UDim2.fromOffset(12, 2) })
+		part({ Position = UDim2.fromOffset(4, 8), Size = UDim2.fromOffset(4, 6) }, 2)
+	elseif name == "测试" then
+		-- 烧杯：细颈 + 杯身
+		part({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 1), Size = UDim2.fromOffset(2, 5) })
+		part({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(10, 7) }, 3)
+	end
+	iconParts[btn] = parts
+end
 -- 侧栏页签与顶部页签的创建逻辑抽出来：首次创建和丢失重建共用同一套代码
 local function attachSidebarBtn(e)
 	local btn = new("TextButton", {
@@ -783,13 +841,15 @@ local function attachSidebarBtn(e)
 		LayoutOrder = e.order or #Win.pageOrder,
 	}, sideBar)
 	corner(btn, 8)
-	pad(btn, 12, 0, 0, 0)
+	pad(btn, 34, 0, 6, 0)
+	drawIcon(btn, e.name)
 	btn:SetAttribute("ATFullName", e.name)
 	btn.MouseEnter:Connect(function()
 		if not marker or btn.TextColor3 ~= CONF.txtMain then
 			tween(btn, CONF.tFast, CONF.easeOut, CONF.dirOut, {
 				TextColor3 = Color3.fromRGB(230, 230, 230), BackgroundTransparency = 0.45,
 			})
+			setIconColor(btn, Color3.fromRGB(230, 230, 230))
 		end
 	end)
 	btn.MouseLeave:Connect(function()
@@ -801,6 +861,7 @@ local function attachSidebarBtn(e)
 			tween(btn, CONF.tNorm, CONF.easeOut, CONF.dirOut, {
 				TextColor3 = CONF.txtDim, BackgroundTransparency = 1,
 			})
+			setIconColor(btn, CONF.txtDim)
 		end
 	end)
 	pageButtons[btn] = e.page
@@ -846,6 +907,8 @@ function Win.showPage(target)
 			BackgroundTransparency = (e.page == target) and 0.05 or 1,
 			BackgroundColor3 = (e.page == target) and CONF.accent or CONF.cardHover,
 		})
+		-- 图标同步：选中染主题蓝，未选回归灰
+		setIconColor(e.btn, (e.page == target) and CONF.accent or CONF.txtDim)
 	end
 	if marker then
 		for b, p in pairs(pageButtons) do
@@ -2052,6 +2115,7 @@ local function PagesSettings()
 	makeRow(segBodies[4], 2, "隐私承诺", "零数据回传：不收集、不上传任何使用数据")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00179 侧栏手绘矢量图标(选中染蓝悬停提亮)+最小化键悬停手感",
 		"v1.00178 关于页新增纯自制声明与零数据回传隐私承诺",
 		"v1.00177 新增测试页：3D视口+视频测试+音频测试(音量倍速进度)",
 		"v1.00176 固定左侧边栏+侧栏底色统一+页签选中态重做，删顶部页签模式",
