@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00179"
+local AT_VERSION = "v1.00180"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -243,9 +243,9 @@ local function makeRow(parentCard, order, title, subtitle)
 		LayoutOrder = order or 0,
 	}, parentCard)
 	pad(row, 14, 8, 14, 8)
-	-- 卡片质感：纵向微渐变 + 发丝描边，渐变收轻一点不显脏
+	-- 卡片质感：纵向微渐变 + 发丝描边，渐变收轻一点不显脏（金属拉丝同族的哑光面板）
 	new("UIGradient", {
-		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(224, 224, 224)),
+		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(214, 214, 214)),
 		Rotation = 90,
 	}, row)
 	hairline(row, 0.94)
@@ -614,12 +614,14 @@ function Win.build()
 		end
 	end))
 
-	-- 墨蓝夜色底：窗口自带夜空背景（一套色系，和卡片同族）
+	-- 金属拉丝底：明暗交替的金属光泽带（拉丝铝板在光下的感觉），仍是墨蓝一族
 	Win.grad = new("UIGradient", {
 		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 44, 70)),
-			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(26, 29, 48)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(17, 19, 30)),
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(54, 59, 92)),
+			ColorSequenceKeypoint.new(0.22, Color3.fromRGB(30, 34, 56)),
+			ColorSequenceKeypoint.new(0.48, Color3.fromRGB(46, 51, 82)),
+			ColorSequenceKeypoint.new(0.74, Color3.fromRGB(24, 27, 45)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(38, 42, 68)),
 		}),
 		Rotation = 135,
 	}, canvas)
@@ -666,6 +668,15 @@ function Win.build()
 		BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 0,
 	}, backdrop)
 	corner(hill2, 34)
+	-- 金属拉丝：一匹横向细纹织进底色里，深浅不一——拉丝质感的关键一层
+	for s = 1, 18 do
+		new("Frame", {
+			Position = UDim2.new(0, 0, math.random(5, 97) / 100, 0),
+			Size = UDim2.new(1, 0, 0, 1),
+			BackgroundColor3 = Color3.fromRGB(205, 212, 248),
+			BackgroundTransparency = math.random(86, 96) / 100, BorderSizePixel = 0, ZIndex = 0,
+		}, backdrop)
+	end
 
 	-- 标题栏
 	titleBar = new("Frame", {
@@ -2115,6 +2126,7 @@ local function PagesSettings()
 	makeRow(segBodies[4], 2, "隐私承诺", "零数据回传：不收集、不上传任何使用数据")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00180 金属拉丝质感铺满窗口:光泽带渐变+18道拉丝细纹+卡片哑光面板",
 		"v1.00179 侧栏手绘矢量图标(选中染蓝悬停提亮)+最小化键悬停手感",
 		"v1.00178 关于页新增纯自制声明与零数据回传隐私承诺",
 		"v1.00177 新增测试页：3D视口+视频测试+音频测试(音量倍速进度)",
