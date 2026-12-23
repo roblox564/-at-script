@@ -29,7 +29,7 @@ end
 ENV.__AT_HUB_LIVE = { gui = nil, loading = true, loadingSince = os.clock() }
 
 -- 版本号唯一出处：检查更新、关于页、加载提示都读这里，不会再各写各的对不上
-local AT_VERSION = "v1.00180"
+local AT_VERSION = "v1.00181"
 
 ----------------------------------------------------------------
 -- 设置记忆 · 主题 / FOV 跨重进保留（执行器支持写文件则落盘，否则仅本次会话生效）
@@ -398,6 +398,34 @@ local Win = { pages = {}, pageOrder = {} }
 Win.conns = {}
 -- 关界面前要恢复的一次性状态（飞行部件/夜视/无重力等）统一登记，关掉就还原
 Win.onClose = {}
+-- 金属拉丝渐变：五段明暗交替的光泽带，由暗/中/亮三个锚点生成；
+-- 亮度滑块、主题切换、恢复默认都走这套，不再各写各的互相覆盖
+Win.gradBase = {}
+function Win.setGradBase(dark, mid, light)
+	local function mix(a, b, t)
+		return Color3.new(
+			math.clamp(a.R + (b.R - a.R) * t, 0, 1),
+			math.clamp(a.G + (b.G - a.G) * t, 0, 1),
+			math.clamp(a.B + (b.B - a.B) * t, 0, 1))
+	end
+	Win.gradBase = {
+		{ 0, mix(light, mid, 0.35) },
+		{ 0.22, dark },
+		{ 0.48, mix(mid, light, 0.4) },
+		{ 0.74, mix(dark, Color3.new(0, 0, 0), 0.3) },
+		{ 1, mix(mid, light, 0.6) },
+	}
+end
+function Win.applyGradBright(rel)
+	if not Win.grad then return end
+	local f = 0.4 + (tonumber(rel) or 0.5)
+	local pts = {}
+	for i, kp in ipairs(Win.gradBase) do
+		pts[i] = ColorSequenceKeypoint.new(kp[1],
+			Color3.new(math.clamp(kp[2].R * f, 0, 1), math.clamp(kp[2].G * f, 0, 1), math.clamp(kp[2].B * f, 0, 1)))
+	end
+	Win.grad.Color = ColorSequence.new(pts)
+end
 local function keepConn(c)
 	table.insert(Win.conns, c)
 	return c
@@ -614,68 +642,23 @@ function Win.build()
 		end
 	end))
 
-	-- 金属拉丝底：明暗交替的金属光泽带（拉丝铝板在光下的感觉），仍是墨蓝一族
+	-- 金属拉丝底：五段明暗交替的光泽带（默认夜紫锚点），亮度滑块/主题切换都走这套
 	Win.grad = new("UIGradient", {
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(54, 59, 92)),
-			ColorSequenceKeypoint.new(0.22, Color3.fromRGB(30, 34, 56)),
-			ColorSequenceKeypoint.new(0.48, Color3.fromRGB(46, 51, 82)),
-			ColorSequenceKeypoint.new(0.74, Color3.fromRGB(24, 27, 45)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(38, 42, 68)),
-		}),
+		Color = ColorSequence.new(Color3.fromRGB(0, 0, 0)),
 		Rotation = 135,
 	}, canvas)
+	Win.setGradBase(Color3.fromRGB(44, 40, 78), Color3.fromRGB(34, 31, 60), Color3.fromRGB(26, 24, 46))
+	Win.applyGradBright(0.5)
 
-	-- 夜空布景：小月亮 + 碎星 + 远山剪影，垫在所有内容下面（ZIndex 0）
-	local backdrop = new("Frame", {
-		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1,
-		BorderSizePixel = 0, ZIndex = 0,
-	}, canvas)
-	-- 碎星：十几颗大小亮度不一的小星点，右上区域密一些
+	-- 金属拉丝细纹：直接铺在窗口底上（布景已撤，底子干净，只留拉丝质感）
 	math.randomseed(42)
-	for s = 1, 14 do
-		local star = new("Frame", {
-			Position = UDim2.new(math.random(5, 95) / 100, 0, math.random(4, 55) / 100, 0),
-			Size = UDim2.fromOffset(math.random(2, 3), math.random(2, 3)),
-			BackgroundColor3 = Color3.fromRGB(235, 238, 255),
-			BackgroundTransparency = math.random(4, 8) / 10, BorderSizePixel = 0, ZIndex = 0,
-		}, backdrop)
-		corner(star, 2)
-	end
-	-- 月亮：右上角一轮小而亮的圆月，柔光一圈
-	local moonGlow = new("Frame", {
-		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 12),
-		Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Color3.fromRGB(225, 228, 255),
-		BackgroundTransparency = 0.9, BorderSizePixel = 0, ZIndex = 0,
-	}, backdrop)
-	corner(moonGlow, 20)
-	local moon = new("Frame", {
-		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 12),
-		Size = UDim2.fromOffset(22, 22), BackgroundColor3 = Color3.fromRGB(238, 240, 255),
-		BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 0,
-	}, backdrop)
-	corner(moon, 11)
-	-- 远山剪影：底部两坨深色圆弧，比背景更深一层，不抢戏
-	local hill1 = new("Frame", {
-		AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, -30, 1, 8),
-		Size = UDim2.new(0.7, 0, 0, 40), BackgroundColor3 = Color3.fromRGB(12, 13, 22),
-		BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 0,
-	}, backdrop)
-	corner(hill1, 40)
-	local hill2 = new("Frame", {
-		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 24, 1, 4),
-		Size = UDim2.new(0.75, 0, 0, 30), BackgroundColor3 = Color3.fromRGB(14, 16, 27),
-		BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 0,
-	}, backdrop)
-	corner(hill2, 34)
-	-- 金属拉丝：一匹横向细纹织进底色里，深浅不一——拉丝质感的关键一层
 	for s = 1, 18 do
 		new("Frame", {
 			Position = UDim2.new(0, 0, math.random(5, 97) / 100, 0),
 			Size = UDim2.new(1, 0, 0, 1),
 			BackgroundColor3 = Color3.fromRGB(205, 212, 248),
 			BackgroundTransparency = math.random(86, 96) / 100, BorderSizePixel = 0, ZIndex = 0,
-		}, backdrop)
+		}, canvas)
 	end
 
 	-- 标题栏
@@ -769,11 +752,13 @@ function Win.build()
 	}, body)
 	pad(sideBar, 10, 10, 6, 10)
 	layout(sideBar, 4)
+	-- 右侧细线：挂在 body 上而不是 sideBar 里——sideBar 有列表布局，
+	-- 挂在里面会被当成列表项占位，把页签往下挤（页签错位的隐患）
 	new("Frame", {
-		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0),
+		Position = UDim2.new(0, sideW - 1, 0, 0),
 		Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = CONF.txtMain,
 		BackgroundTransparency = 0.92, BorderSizePixel = 0,
-	}, sideBar)
+	}, body)
 
 	-- 页面容器（侧栏右侧为内容区）
 	pageHost = new("Frame", {
@@ -924,8 +909,9 @@ function Win.showPage(target)
 	if marker then
 		for b, p in pairs(pageButtons) do
 			if p == target then
+				-- 页签等高 34 + 间距 4 + 顶距 10，按序号直接算出落点，不依赖布局读数
 				tween(marker, 0.3, CONF.easeOut, CONF.dirOut, {
-					Position = UDim2.new(0, 0, b.Position.Y.Scale, b.Position.Y.Offset),
+					Position = UDim2.new(0, 2, 0, 10 + (b.LayoutOrder - 1) * 38),
 				})
 			end
 		end
@@ -975,10 +961,13 @@ function Win.showPage(target)
 end
 
 function Win.attachMarker()
+	-- 滑动标记挂在 body 上：sideBar 的列表布局会把里面的子件当列表项排位，
+	-- 标记挂进去既占位又算不准位置；挂 body 用算术定位，稳定且不受布局干扰
 	marker = new("Frame", {
-		Size = UDim2.new(0, 3, 0, 34), Position = UDim2.fromOffset(0, 0),
+		Size = UDim2.new(0, 3, 0, 34), Position = UDim2.new(0, 2, 0, 10),
 		BackgroundColor3 = CONF.txtMain, BackgroundTransparency = 0.5, BorderSizePixel = 0,
-	}, sideBar)
+		ZIndex = 3,
+	}, body)
 	corner(marker, 2)
 end
 
@@ -1758,23 +1747,9 @@ local function PagesSettings()
 	local brightRel = 0.5
 	local function applyBright(rel)
 		brightRel = rel
-		if Win.grad then
-			-- 刻度与默认配色对齐：滑块正中就是默认的深紫夜色（44/40/78 → 26/24/46）
-			local dr = math.floor(12 + rel * 64)
-			local dg = math.floor(8 + rel * 64)
-			local db = math.floor(14 + rel * 128)
-			local mr = math.floor(2 + rel * 64)
-			local mg = math.floor(0 + rel * 62)
-			local mb = math.floor(0 + rel * 120)
-			local lr = math.floor(0 + rel * 52)
-			local lg = math.floor(0 + rel * 48)
-			local lb = math.floor(0 + rel * 92)
-			Win.grad.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(dr, dg, db)),
-				ColorSequenceKeypoint.new(0.55, Color3.fromRGB(mr, mg, mb)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(lr, lg, lb)),
-			})
-		end
+		Win.brightRel = rel
+		-- 刻度与默认配色对齐：滑块正中就是默认金属拉丝底，往左压暗、往右提亮
+		Win.applyGradBright(rel)
 	end
 	bindSliderDrag(bKnob, bTrack, bFill, applyBright, function()
 		Prefs.data.bright = brightRel
@@ -2020,17 +1995,15 @@ local function PagesSettings()
 		prefsSave()
 		pcall(function()
 			if Win.grad then
-				Win.grad.Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromRGB(44, 40, 78)),
-					ColorSequenceKeypoint.new(0.55, Color3.fromRGB(34, 31, 60)),
-					ColorSequenceKeypoint.new(1, Color3.fromRGB(26, 24, 46)),
-				})
+				Win.setGradBase(Color3.fromRGB(44, 40, 78), Color3.fromRGB(34, 31, 60), Color3.fromRGB(26, 24, 46))
+				Win.applyGradBright(0.5)
 			end
 			if canvas then canvas.BackgroundTransparency = 0 end
 			-- 亮度滑块回正中，和还原后的默认深紫一致
 			bFill.Size = UDim2.new(0.5, 0, 1, 0)
 			bKnob.Position = UDim2.new(0.5, 0, 0.5, 0)
 			brightRel = 0.5
+			Win.brightRel = 0.5
 			-- 大小/透明度滑块一并回默认
 			sizeRel = 0.5
 			sFill2.Size = UDim2.new(0.5, 0, 1, 0)
@@ -2126,6 +2099,7 @@ local function PagesSettings()
 	makeRow(segBodies[4], 2, "隐私承诺", "零数据回传：不收集、不上传任何使用数据")
 	-- 版本历史：最近更新一览
 	local hist = {
+		"v1.00181 撤夜空布景换干净拉丝底+修侧栏分隔线/滑动标记被列表布局挤位的隐患+亮度/主题/恢复默认统一走金属渐变入口",
 		"v1.00180 金属拉丝质感铺满窗口:光泽带渐变+18道拉丝细纹+卡片哑光面板",
 		"v1.00179 侧栏手绘矢量图标(选中染蓝悬停提亮)+最小化键悬停手感",
 		"v1.00178 关于页新增纯自制声明与零数据回传隐私承诺",
@@ -2240,11 +2214,8 @@ local THEME_PACKS = {
 
 local function applyThemePack(pack)
 	if Win.grad then
-		Win.grad.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, rgb3(pack.dark)),
-			ColorSequenceKeypoint.new(0.55, rgb3(pack.mid)),
-			ColorSequenceKeypoint.new(1, rgb3(pack.light)),
-		})
+		Win.setGradBase(rgb3(pack.dark), rgb3(pack.mid), rgb3(pack.light))
+		Win.applyGradBright(Win.brightRel or 0.5)
 	end
 	if pack.accent then
 		CONF.accent = rgb3(pack.accent)
