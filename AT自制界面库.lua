@@ -1,11 +1,11 @@
 --[[
     AT HUB — 自研界面库 · 基础框架
-    v2.0.1  紧凑尺寸 + 全局平滑动画
+    v2.0.2  银灰渐变浅色系 + 弹性动画
     加载即自启动，弹出主界面。
     本版为基础框架：窗口 / 页签 / 基础组件 / 通知，后续版本在此基础上扩展。
 ]]
 
-local AT_VERSION = "v2.0.1"
+local AT_VERSION = "v2.0.2"
 
 -- ============================================================
 -- 服务
@@ -17,21 +17,25 @@ local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
 -- ============================================================
--- 配置（墨蓝夜色系）
+-- 配置（银灰渐变浅色系：黑到白过渡，不压屏幕）
 -- ============================================================
 local CONF = {
 	version    = AT_VERSION,
-	bg         = Color3.fromRGB(16, 18, 28),
-	panel      = Color3.fromRGB(24, 27, 42),
-	card       = Color3.fromRGB(32, 36, 56),
-	cardHover  = Color3.fromRGB(40, 45, 68),
-	accent     = Color3.fromRGB(122, 138, 255),
-	accentDim  = Color3.fromRGB(90, 104, 200),
-	txtMain    = Color3.fromRGB(235, 238, 250),
-	txtSub     = Color3.fromRGB(150, 156, 185),
-	txtDim     = Color3.fromRGB(100, 106, 135),
-	stroke     = Color3.fromRGB(55, 60, 90),
-	danger     = Color3.fromRGB(255, 92, 92),
+	-- 窗口渐变两端（上深下浅，冷灰调）
+	gradTop    = Color3.fromRGB(70, 74, 86),
+	gradBottom = Color3.fromRGB(138, 142, 152),
+	panel      = Color3.fromRGB(255, 255, 255), -- 侧栏：半透明白
+	panelT     = 0.85,
+	card       = Color3.fromRGB(255, 255, 255), -- 卡片：半透明白
+	cardT      = 0.72,
+	cardHoverT = 0.58,
+	accent     = Color3.fromRGB(80, 100, 235),
+	txtMain    = Color3.fromRGB(30, 32, 40),
+	txtSub     = Color3.fromRGB(76, 80, 92),
+	txtDim     = Color3.fromRGB(110, 114, 126),
+	stroke     = Color3.fromRGB(255, 255, 255), -- 描边：半透明白
+	strokeT    = 0.55,
+	danger     = Color3.fromRGB(220, 60, 60),
 	font       = Enum.Font.GothamMedium,
 	fontBold   = Enum.Font.GothamBold,
 }
@@ -52,13 +56,18 @@ local function corner(parent, r)
 	return new("UICorner", { CornerRadius = UDim.new(0, r or 10) }, parent)
 end
 
-local function stroke(parent, color, thickness)
-	return new("UIStroke", { Color = color or CONF.stroke, Thickness = thickness or 1 }, parent)
+local function stroke(parent, color, thickness, transparency)
+	return new("UIStroke", {
+		Color = color or CONF.stroke,
+		Thickness = thickness or 1,
+		Transparency = transparency or CONF.strokeT,
+	}, parent)
 end
 
 -- 统一缓动：所有状态变化都走这里，避免生硬跳变
 local EASE = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local EASE_SLOW = TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+-- 弹性缓动：用于弹出、开关、通知等需要一点活力的地方
+local EASE_POP = TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 local function tween(inst, props, info)
 	TweenService:Create(inst, info or EASE, props):Play()
@@ -86,12 +95,17 @@ local function buildWindow()
 		Name = "Main",
 		Size = UDim2.fromOffset(WIN_W, WIN_H),
 		Position = UDim2.new(0.5, -WIN_W / 2, 0.5, -WIN_H / 2),
-		BackgroundColor3 = CONF.bg,
+		BackgroundColor3 = CONF.gradTop,
 		BorderSizePixel = 0,
 		Active = true,
 	}, gui)
 	corner(main, 12)
-	stroke(main, CONF.stroke, 1)
+	stroke(main)
+	-- 黑到白渐变：上深下浅，整体不压屏幕
+	new("UIGradient", {
+		Rotation = 90,
+		Color = ColorSequence.new(CONF.gradTop, CONF.gradBottom),
+	}, main)
 
 	-- ---- 顶部栏 ----
 	topBar = new("Frame", {
@@ -162,12 +176,12 @@ local function buildWindow()
 		tween(minLine, { BackgroundColor3 = CONF.txtSub, Size = UDim2.fromOffset(10, 2) })
 	end)
 	closeBtn.MouseEnter:Connect(function()
-		tween(closeX1, { BackgroundColor3 = CONF.danger })
-		tween(closeX2, { BackgroundColor3 = CONF.danger })
+		tween(closeX1, { BackgroundColor3 = CONF.danger, Rotation = 45, Size = UDim2.fromOffset(12, 2) })
+		tween(closeX2, { BackgroundColor3 = CONF.danger, Rotation = -45, Size = UDim2.fromOffset(12, 2) })
 	end)
 	closeBtn.MouseLeave:Connect(function()
-		tween(closeX1, { BackgroundColor3 = CONF.txtSub })
-		tween(closeX2, { BackgroundColor3 = CONF.txtSub })
+		tween(closeX1, { BackgroundColor3 = CONF.txtSub, Rotation = 45, Size = UDim2.fromOffset(10, 2) })
+		tween(closeX2, { BackgroundColor3 = CONF.txtSub, Rotation = -45, Size = UDim2.fromOffset(10, 2) })
 	end)
 
 	-- ---- 侧栏 ----
@@ -176,6 +190,7 @@ local function buildWindow()
 		Position = UDim2.fromOffset(0, TOP_H),
 		Size = UDim2.new(0, SIDE_W, 1, -TOP_H),
 		BackgroundColor3 = CONF.panel,
+		BackgroundTransparency = CONF.panelT,
 		BorderSizePixel = 0,
 	}, main)
 	new("UIListLayout", {
@@ -193,15 +208,16 @@ local function buildWindow()
 		Position = UDim2.fromOffset(SIDE_W - 1, TOP_H),
 		Size = UDim2.new(0, 1, 1, -TOP_H),
 		BackgroundColor3 = CONF.stroke,
+		BackgroundTransparency = 0.6,
 		BorderSizePixel = 0,
 	}, main)
 
-	-- ---- 内容区 ----
+	-- ---- 内容区（透出窗口渐变）----
 	content = new("Frame", {
 		Name = "Content",
 		Position = UDim2.fromOffset(SIDE_W, TOP_H),
 		Size = UDim2.new(1, -SIDE_W, 1, -TOP_H),
-		BackgroundColor3 = CONF.bg,
+		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 	}, main)
 
@@ -210,7 +226,7 @@ local function buildWindow()
 		minimized = not minimized
 		sideBar.Visible = not minimized
 		content.Visible = not minimized
-		tween(main, { Size = minimized and UDim2.fromOffset(WIN_W, TOP_H) or UDim2.fromOffset(WIN_W, WIN_H) }, EASE_SLOW)
+		tween(main, { Size = minimized and UDim2.fromOffset(WIN_W, TOP_H) or UDim2.fromOffset(WIN_W, WIN_H) }, EASE_POP)
 	end)
 	closeBtn.MouseButton1Click:Connect(function()
 		gui.Enabled = false
@@ -246,7 +262,7 @@ local function buildWindow()
 
 	-- ---- 弹出动画：从略小放大到位 ----
 	main.Size = UDim2.fromOffset(WIN_W - 36, WIN_H - 26)
-	tween(main, { Size = UDim2.fromOffset(WIN_W, WIN_H) }, EASE_SLOW)
+	tween(main, { Size = UDim2.fromOffset(WIN_W, WIN_H) }, EASE_POP)
 end
 
 -- ============================================================
@@ -261,12 +277,18 @@ local function selectTab(tab)
 	for _, t in ipairs(tabs) do
 		local isActive = (t == tab)
 		t.page.Visible = isActive
-		tween(t.btn, { BackgroundColor3 = isActive and CONF.card or CONF.panel })
+		tween(t.btn, {
+			BackgroundColor3 = CONF.panel,
+			BackgroundTransparency = isActive and 0.7 or 1,
+		})
 		tween(t.label, { TextColor3 = isActive and CONF.accent or CONF.txtSub })
+		tween(t.indicator, { BackgroundTransparency = isActive and 0 or 1 })
 		if isActive then
-			-- 内容页轻微上滑淡入
+			-- 内容页轻微上滑 + 微缩放淡入
 			t.page.Position = UDim2.fromOffset(0, 10)
-			tween(t.page, { Position = UDim2.fromOffset(0, 0) }, EASE_SLOW)
+			t.scale.Scale = 0.98
+			tween(t.page, { Position = UDim2.fromOffset(0, 0) }, EASE_POP)
+			tween(t.scale, { Scale = 1 }, EASE_POP)
 		end
 	end
 end
@@ -278,15 +300,26 @@ function Win.createTab(name)
 		Name = "Tab_" .. name,
 		Size = UDim2.new(1, 0, 0, 28),
 		BackgroundColor3 = CONF.panel,
+		BackgroundTransparency = 1,
 		Text = "",
 		AutoButtonColor = false,
 		BorderSizePixel = 0,
 		LayoutOrder = tabOrder,
 	}, sideBar)
 	corner(btn, 8)
+	-- 左侧选中指示条
+	local indicator = new("Frame", {
+		Name = "Indicator",
+		Position = UDim2.fromOffset(0, 6),
+		Size = UDim2.new(0, 3, 1, -12),
+		BackgroundColor3 = CONF.accent,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+	}, btn)
+	corner(indicator, 2)
 	local label = new("TextLabel", {
-		Position = UDim2.fromOffset(9, 0),
-		Size = UDim2.new(1, -9, 1, 0),
+		Position = UDim2.fromOffset(10, 0),
+		Size = UDim2.new(1, -10, 1, 0),
 		BackgroundTransparency = 1,
 		Text = name,
 		TextColor3 = CONF.txtSub,
@@ -316,8 +349,9 @@ function Win.createTab(name)
 		PaddingTop = UDim.new(0, 10),
 		PaddingBottom = UDim.new(0, 10),
 	}, page)
+	local scale = new("UIScale", { Scale = 1 }, page)
 
-	local tab = { name = name, btn = btn, label = label, page = page }
+	local tab = { name = name, btn = btn, label = label, indicator = indicator, page = page, scale = scale }
 	table.insert(tabs, tab)
 
 	btn.MouseButton1Click:Connect(function()
@@ -369,6 +403,7 @@ function UI.makeSection(parent, title)
 		Position = UDim2.fromOffset(0, 17),
 		Size = UDim2.new(1, 0, 0, 1),
 		BackgroundColor3 = CONF.stroke,
+		BackgroundTransparency = 0.6,
 		BorderSizePixel = 0,
 	}, holder)
 	return holder
@@ -379,6 +414,7 @@ function UI.makeButton(parent, text, callback)
 	local btn = new("TextButton", {
 		Size = UDim2.new(1, 0, 0, 30),
 		BackgroundColor3 = CONF.card,
+		BackgroundTransparency = CONF.cardT,
 		Text = text,
 		TextColor3 = CONF.txtMain,
 		Font = CONF.fontBold,
@@ -388,10 +424,10 @@ function UI.makeButton(parent, text, callback)
 	}, parent)
 	corner(btn, 8)
 	btn.MouseEnter:Connect(function()
-		tween(btn, { BackgroundColor3 = CONF.cardHover })
+		tween(btn, { BackgroundTransparency = CONF.cardHoverT })
 	end)
 	btn.MouseLeave:Connect(function()
-		tween(btn, { BackgroundColor3 = CONF.card })
+		tween(btn, { BackgroundTransparency = CONF.cardT })
 	end)
 	btn.MouseButton1Click:Connect(function()
 		if callback then callback() end
@@ -404,6 +440,7 @@ function UI.makeSwitch(parent, text, default, callback)
 	local row = new("Frame", {
 		Size = UDim2.new(1, 0, 0, 28),
 		BackgroundColor3 = CONF.card,
+		BackgroundTransparency = CONF.cardT,
 		BorderSizePixel = 0,
 	}, parent)
 	corner(row, 8)
@@ -423,7 +460,7 @@ function UI.makeSwitch(parent, text, default, callback)
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -8, 0.5, 0),
 		Size = UDim2.fromOffset(34, 18),
-		BackgroundColor3 = state and CONF.accent or CONF.stroke,
+		BackgroundColor3 = state and CONF.accent or Color3.fromRGB(168, 172, 182),
 		BorderSizePixel = 0,
 	}, row)
 	corner(track, 9)
@@ -437,15 +474,14 @@ function UI.makeSwitch(parent, text, default, callback)
 	corner(knob, 7)
 
 	local function apply(withAnim)
-		local props = {
-			BackgroundColor3 = state and CONF.accent or CONF.stroke,
-		}
+		local targetColor = state and CONF.accent or Color3.fromRGB(168, 172, 182)
+		local targetPos = state and UDim2.new(1, -16, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
 		if withAnim then
-			tween(track, props)
-			tween(knob, { Position = state and UDim2.new(1, -16, 0.5, 0) or UDim2.new(0, 2, 0.5, 0) }, EASE_SLOW)
+			tween(track, { BackgroundColor3 = targetColor })
+			tween(knob, { Position = targetPos }, EASE_POP)
 		else
-			track.BackgroundColor3 = props.BackgroundColor3
-			knob.Position = state and UDim2.new(1, -16, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
+			track.BackgroundColor3 = targetColor
+			knob.Position = targetPos
 		end
 	end
 
@@ -476,6 +512,7 @@ function UI.makeSlider(parent, text, minVal, maxVal, default, callback)
 	local row = new("Frame", {
 		Size = UDim2.new(1, 0, 0, 40),
 		BackgroundColor3 = CONF.card,
+		BackgroundTransparency = CONF.cardT,
 		BorderSizePixel = 0,
 	}, parent)
 	corner(row, 8)
@@ -494,7 +531,7 @@ function UI.makeSlider(parent, text, minVal, maxVal, default, callback)
 	local barBg = new("Frame", {
 		Position = UDim2.fromOffset(10, 25),
 		Size = UDim2.new(1, -20, 0, 5),
-		BackgroundColor3 = CONF.stroke,
+		BackgroundColor3 = Color3.fromRGB(168, 172, 182),
 		BorderSizePixel = 0,
 	}, row)
 	corner(barBg, 3)
@@ -534,11 +571,12 @@ function Notify.show(title, text)
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 10),
 		Size = UDim2.fromOffset(190, 46),
-		BackgroundColor3 = CONF.panel,
+		BackgroundColor3 = CONF.card,
+		BackgroundTransparency = CONF.cardT,
 		BorderSizePixel = 0,
 	}, gui)
 	corner(card, 8)
-	stroke(card, CONF.stroke, 1)
+	local cardStroke = stroke(card)
 	new("TextLabel", {
 		Position = UDim2.fromOffset(10, 6),
 		Size = UDim2.new(1, -20, 0, 13),
@@ -560,12 +598,13 @@ function Notify.show(title, text)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextWrapped = true,
 	}, card)
-	-- 滑入
+	-- 弹性滑入
 	card.Position = UDim2.new(1, 210, 0, 10)
-	tween(card, { Position = UDim2.new(1, -12, 0, 10) }, EASE_SLOW)
+	tween(card, { Position = UDim2.new(1, -12, 0, 10) }, EASE_POP)
 	-- 到点后淡出再销毁
 	task.delay(3, function()
 		tween(card, { BackgroundTransparency = 1 }, EASE)
+		tween(cardStroke, { Transparency = 1 }, EASE)
 		task.delay(0.25, function()
 			card:Destroy()
 		end)
