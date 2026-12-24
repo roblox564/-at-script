@@ -1,11 +1,11 @@
 --[[
     AT HUB — 自研界面库 · 基础框架
-    v2.0.2  银灰渐变浅色系 + 弹性动画
+    v2.0.3  修复最小化残留 / 关闭恢复 / 误触，动画换弹簧缓动
     加载即自启动，弹出主界面。
     本版为基础框架：窗口 / 页签 / 基础组件 / 通知，后续版本在此基础上扩展。
 ]]
 
-local AT_VERSION = "v2.0.2"
+local AT_VERSION = "v2.0.3"
 
 -- ============================================================
 -- 服务
@@ -65,9 +65,11 @@ local function stroke(parent, color, thickness, transparency)
 end
 
 -- 统一缓动：所有状态变化都走这里，避免生硬跳变
-local EASE = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
--- 弹性缓动：用于弹出、开关、通知等需要一点活力的地方
-local EASE_POP = TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local EASE = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+-- 弹簧缓动：用于弹出、开关、通知等需要活力的地方，带自然回弹
+local EASE_POP = TweenInfo.new(0.5, Enum.EasingStyle.Spring)
+-- 悬停微交互：快而轻
+local EASE_HOVER = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 local function tween(inst, props, info)
 	TweenService:Create(inst, info or EASE, props):Play()
@@ -78,6 +80,7 @@ end
 -- ============================================================
 local Win = {}
 local gui, main, topBar, sideBar, content
+local hubBtn -- 关闭后屏幕角落的恢复入口
 local minimized = false
 local WIN_W, WIN_H, TOP_H, SIDE_W = 430, 290, 32, 96
 
@@ -117,7 +120,7 @@ local function buildWindow()
 	new("TextLabel", {
 		Name = "Title",
 		Position = UDim2.fromOffset(12, 0),
-		Size = UDim2.new(1, -90, 1, 0),
+		Size = UDim2.new(1, -120, 1, 0),
 		BackgroundTransparency = 1,
 		Text = "AT HUB   " .. CONF.version,
 		TextColor3 = CONF.txtMain,
@@ -126,12 +129,19 @@ local function buildWindow()
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, topBar)
 
+	-- 拖动热区：只覆盖标题区域，和按钮分离，防止拖动误触
+	local dragPad = new("Frame", {
+		Name = "DragPad",
+		Size = UDim2.new(1, -120, 1, 0),
+		BackgroundTransparency = 1,
+	}, topBar)
+
 	-- 最小化键（手绘：一条横线）
 	local minBtn = new("TextButton", {
 		Name = "MinBtn",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -38, 0.5, 0),
-		Size = UDim2.fromOffset(24, 24),
+		Position = UDim2.new(1, -46, 0.5, 0),
+		Size = UDim2.fromOffset(32, 32),
 		BackgroundTransparency = 1,
 		Text = "",
 		AutoButtonColor = false,
@@ -150,7 +160,7 @@ local function buildWindow()
 		Name = "CloseBtn",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -8, 0.5, 0),
-		Size = UDim2.fromOffset(24, 24),
+		Size = UDim2.fromOffset(32, 32),
 		BackgroundTransparency = 1,
 		Text = "",
 		AutoButtonColor = false,
@@ -170,18 +180,18 @@ local function buildWindow()
 	end
 
 	minBtn.MouseEnter:Connect(function()
-		tween(minLine, { BackgroundColor3 = CONF.txtMain, Size = UDim2.fromOffset(12, 2) })
+		tween(minLine, { BackgroundColor3 = CONF.txtMain, Size = UDim2.fromOffset(12, 2) }, EASE_HOVER)
 	end)
 	minBtn.MouseLeave:Connect(function()
-		tween(minLine, { BackgroundColor3 = CONF.txtSub, Size = UDim2.fromOffset(10, 2) })
+		tween(minLine, { BackgroundColor3 = CONF.txtSub, Size = UDim2.fromOffset(10, 2) }, EASE_HOVER)
 	end)
 	closeBtn.MouseEnter:Connect(function()
-		tween(closeX1, { BackgroundColor3 = CONF.danger, Rotation = 45, Size = UDim2.fromOffset(12, 2) })
-		tween(closeX2, { BackgroundColor3 = CONF.danger, Rotation = -45, Size = UDim2.fromOffset(12, 2) })
+		tween(closeX1, { BackgroundColor3 = CONF.danger, Size = UDim2.fromOffset(12, 2) }, EASE_HOVER)
+		tween(closeX2, { BackgroundColor3 = CONF.danger, Size = UDim2.fromOffset(12, 2) }, EASE_HOVER)
 	end)
 	closeBtn.MouseLeave:Connect(function()
-		tween(closeX1, { BackgroundColor3 = CONF.txtSub, Rotation = 45, Size = UDim2.fromOffset(10, 2) })
-		tween(closeX2, { BackgroundColor3 = CONF.txtSub, Rotation = -45, Size = UDim2.fromOffset(10, 2) })
+		tween(closeX1, { BackgroundColor3 = CONF.txtSub, Size = UDim2.fromOffset(10, 2) }, EASE_HOVER)
+		tween(closeX2, { BackgroundColor3 = CONF.txtSub, Size = UDim2.fromOffset(10, 2) }, EASE_HOVER)
 	end)
 
 	-- ---- 侧栏 ----
@@ -203,7 +213,7 @@ local function buildWindow()
 	}, sideBar)
 
 	-- 侧栏与内容区分隔线（挂 main，不进列表）
-	new("Frame", {
+	local sideLine = new("Frame", {
 		Name = "SideLine",
 		Position = UDim2.fromOffset(SIDE_W - 1, TOP_H),
 		Size = UDim2.new(0, 1, 1, -TOP_H),
@@ -226,16 +236,18 @@ local function buildWindow()
 		minimized = not minimized
 		sideBar.Visible = not minimized
 		content.Visible = not minimized
+		sideLine.Visible = not minimized
 		tween(main, { Size = minimized and UDim2.fromOffset(WIN_W, TOP_H) or UDim2.fromOffset(WIN_W, WIN_H) }, EASE_POP)
 	end)
 	closeBtn.MouseButton1Click:Connect(function()
 		gui.Enabled = false
+		if hubBtn then hubBtn.Visible = true end
 	end)
 
-	-- ---- 拖动 ----
+	-- ---- 拖动（只挂标题热区，防按钮误触拖动）----
 	local dragging = false
 	local dragStart, startPos
-	topBar.InputBegan:Connect(function(input)
+	dragPad.InputBegan:Connect(function(input)
 		if not input or not input.Position then return end
 		if input.UserInputType == Enum.UserInputType.MouseButton1
 			or input.UserInputType == Enum.UserInputType.Touch then
@@ -263,6 +275,46 @@ local function buildWindow()
 	-- ---- 弹出动画：从略小放大到位 ----
 	main.Size = UDim2.fromOffset(WIN_W - 36, WIN_H - 26)
 	tween(main, { Size = UDim2.fromOffset(WIN_W, WIN_H) }, EASE_POP)
+end
+
+-- 关闭后的恢复入口：屏幕右下角小圆钮，点它重新打开
+local function buildHub()
+	local hubGui = new("ScreenGui", {
+		Name = "ATHubRestore",
+		ResetOnSpawn = false,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	}, PlayerGui)
+	hubBtn = new("TextButton", {
+		Name = "RestoreBtn",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -14, 1, -14),
+		Size = UDim2.fromOffset(40, 40),
+		BackgroundColor3 = CONF.accent,
+		Text = "AT",
+		TextColor3 = Color3.fromRGB(255, 255, 255),
+		Font = CONF.fontBold,
+		TextSize = 14,
+		BorderSizePixel = 0,
+		Visible = false,
+		AutoButtonColor = false,
+	}, hubGui)
+	corner(hubBtn, 20)
+	hubBtn.MouseEnter:Connect(function()
+		tween(hubBtn, { BackgroundColor3 = Color3.fromRGB(100, 120, 250), Size = UDim2.fromOffset(44, 44) }, EASE_HOVER)
+	end)
+	hubBtn.MouseLeave:Connect(function()
+		tween(hubBtn, { BackgroundColor3 = CONF.accent, Size = UDim2.fromOffset(40, 40) }, EASE_HOVER)
+	end)
+	hubBtn.MouseButton1Click:Connect(function()
+		minimized = false
+		sideBar.Visible = true
+		content.Visible = true
+		gui.Enabled = true
+		hubBtn.Visible = false
+		-- 重新弹出
+		main.Size = UDim2.fromOffset(WIN_W - 36, WIN_H - 26)
+		tween(main, { Size = UDim2.fromOffset(WIN_W, WIN_H) }, EASE_POP)
+	end)
 end
 
 -- ============================================================
@@ -424,10 +476,10 @@ function UI.makeButton(parent, text, callback)
 	}, parent)
 	corner(btn, 8)
 	btn.MouseEnter:Connect(function()
-		tween(btn, { BackgroundTransparency = CONF.cardHoverT })
+		tween(btn, { BackgroundTransparency = CONF.cardHoverT }, EASE_HOVER)
 	end)
 	btn.MouseLeave:Connect(function()
-		tween(btn, { BackgroundTransparency = CONF.cardT })
+		tween(btn, { BackgroundTransparency = CONF.cardT }, EASE_HOVER)
 	end)
 	btn.MouseButton1Click:Connect(function()
 		if callback then callback() end
@@ -629,6 +681,7 @@ AT.notify = Notify.show
 
 function AT.show()
 	if gui then gui.Enabled = true end
+	if hubBtn then hubBtn.Visible = false end
 end
 
 function AT.hide()
@@ -641,6 +694,7 @@ AT.version = AT_VERSION
 -- 自启动
 -- ============================================================
 buildWindow()
+buildHub()
 
 local home = Win.createTab("主页")
 AT.makeSection(home, "AT HUB " .. AT_VERSION .. " · 基础框架")
