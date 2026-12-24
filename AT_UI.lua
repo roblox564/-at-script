@@ -1,11 +1,11 @@
 --[[
     AT HUB — 自研界面库 · 基础框架
-    v2.0.3  修复最小化残留 / 关闭恢复 / 误触，动画换弹簧缓动
+    v2.0.4  启动加固：错误可见化 + 保守缓动 + 跨加载防重复
     加载即自启动，弹出主界面。
     本版为基础框架：窗口 / 页签 / 基础组件 / 通知，后续版本在此基础上扩展。
 ]]
 
-local AT_VERSION = "v2.0.3"
+local AT_VERSION = "v2.0.4"
 
 -- ============================================================
 -- 服务
@@ -14,7 +14,15 @@ local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local LocalPlayer = Players.LocalPlayer
-local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local PlayerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui")
+
+-- 跨加载防重复：清掉旧界面和旧恢复钮（每次执行都是新环境，局部变量不可靠）
+do
+	local oldGui = PlayerGui:FindFirstChild("ATHub")
+	if oldGui then oldGui:Destroy() end
+	local oldHub = PlayerGui:FindFirstChild("ATHubRestore")
+	if oldHub then oldHub:Destroy() end
+end
 
 -- ============================================================
 -- 配置（银灰渐变浅色系：黑到白过渡，不压屏幕）
@@ -66,8 +74,8 @@ end
 
 -- 统一缓动：所有状态变化都走这里，避免生硬跳变
 local EASE = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
--- 弹簧缓动：用于弹出、开关、通知等需要活力的地方，带自然回弹
-local EASE_POP = TweenInfo.new(0.5, Enum.EasingStyle.Spring)
+-- 弹性缓动：用于弹出、开关、通知等需要活力的地方，带自然回弹
+local EASE_POP = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 -- 悬停微交互：快而轻
 local EASE_HOVER = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
@@ -691,21 +699,41 @@ end
 AT.version = AT_VERSION
 
 -- ============================================================
--- 自启动
+-- 自启动（带错误可见化：启动失败时屏幕直接显示原因）
 -- ============================================================
-buildWindow()
-buildHub()
+local ok, startupErr = pcall(function()
+	buildWindow()
+	buildHub()
 
-local home = Win.createTab("主页")
-AT.makeSection(home, "AT HUB " .. AT_VERSION .. " · 基础框架")
-AT.makeLabel(home, "从零重写的基础框架已启动。加载即用，自启动正常。", 12, CONF.txtMain)
-AT.makeLabel(home, "本版包含：窗口拖动 / 最小化 / 关闭、页签系统、按钮 / 开关 / 滑块 / 文本组件、通知。", 12)
-AT.makeButton(home, "测试通知", function()
-	AT.notify("AT HUB", "通知组件正常")
+	local home = Win.createTab("主页")
+	AT.makeSection(home, "AT HUB " .. AT_VERSION .. " · 基础框架")
+	AT.makeLabel(home, "从零重写的基础框架已启动。加载即用，自启动正常。", 12, CONF.txtMain)
+	AT.makeLabel(home, "本版包含：窗口拖动 / 最小化 / 关闭、页签系统、按钮 / 开关 / 滑块 / 文本组件、通知。", 12)
+	AT.makeButton(home, "测试通知", function()
+		AT.notify("AT HUB", "通知组件正常")
+	end)
+	AT.makeSwitch(home, "示例开关", false, function(v)
+		AT.notify("示例开关", v and "已开启" or "已关闭")
+	end)
+	AT.makeSlider(home, "示例滑块", 0, 100, 50, nil)
 end)
-AT.makeSwitch(home, "示例开关", false, function(v)
-	AT.notify("示例开关", v and "已开启" or "已关闭")
-end)
-AT.makeSlider(home, "示例滑块", 0, 100, 50, nil)
+
+if not ok then
+	-- 启动失败：把错误显示到屏幕上，方便反馈排查
+	local errGui = Instance.new("ScreenGui")
+	errGui.Name = "ATHubError"
+	errGui.ResetOnSpawn = false
+	errGui.Parent = PlayerGui
+	local box = Instance.new("TextLabel")
+	box.Size = UDim2.new(0.9, 0, 0, 120)
+	box.Position = UDim2.new(0.05, 0, 0.4, 0)
+	box.BackgroundColor3 = Color3.fromRGB(30, 30, 36)
+	box.TextColor3 = Color3.fromRGB(255, 120, 120)
+	box.Text = "AT HUB 启动失败 " .. AT_VERSION .. "\n" .. tostring(startupErr)
+	box.TextSize = 14
+	box.TextWrapped = true
+	box.Parent = errGui
+	warn("[AT HUB] 启动失败:", startupErr)
+end
 
 return AT
