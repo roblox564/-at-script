@@ -1,17 +1,18 @@
 --[[
     AT HUB — 自研界面库 · 基础框架
-    v2.0.0  从零重写版
+    v2.0.1  紧凑尺寸 + 全局平滑动画
     加载即自启动，弹出主界面。
     本版为基础框架：窗口 / 页签 / 基础组件 / 通知，后续版本在此基础上扩展。
 ]]
 
-local AT_VERSION = "v2.0.0"
+local AT_VERSION = "v2.0.1"
 
 -- ============================================================
 -- 服务
 -- ============================================================
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
@@ -55,13 +56,21 @@ local function stroke(parent, color, thickness)
 	return new("UIStroke", { Color = color or CONF.stroke, Thickness = thickness or 1 }, parent)
 end
 
+-- 统一缓动：所有状态变化都走这里，避免生硬跳变
+local EASE = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local EASE_SLOW = TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+
+local function tween(inst, props, info)
+	TweenService:Create(inst, info or EASE, props):Play()
+end
+
 -- ============================================================
 -- 窗口
 -- ============================================================
 local Win = {}
 local gui, main, topBar, sideBar, content
 local minimized = false
-local WIN_W, WIN_H, TOP_H, SIDE_W = 520, 360, 40, 118
+local WIN_W, WIN_H, TOP_H, SIDE_W = 430, 290, 32, 96
 
 local function buildWindow()
 	-- 防重复加载：先清掉旧界面
@@ -81,7 +90,7 @@ local function buildWindow()
 		BorderSizePixel = 0,
 		Active = true,
 	}, gui)
-	corner(main, 14)
+	corner(main, 12)
 	stroke(main, CONF.stroke, 1)
 
 	-- ---- 顶部栏 ----
@@ -93,13 +102,13 @@ local function buildWindow()
 
 	new("TextLabel", {
 		Name = "Title",
-		Position = UDim2.fromOffset(14, 0),
-		Size = UDim2.new(1, -100, 1, 0),
+		Position = UDim2.fromOffset(12, 0),
+		Size = UDim2.new(1, -90, 1, 0),
 		BackgroundTransparency = 1,
 		Text = "AT HUB   " .. CONF.version,
 		TextColor3 = CONF.txtMain,
 		Font = CONF.fontBold,
-		TextSize = 16,
+		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, topBar)
 
@@ -107,16 +116,16 @@ local function buildWindow()
 	local minBtn = new("TextButton", {
 		Name = "MinBtn",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -44, 0.5, 0),
-		Size = UDim2.fromOffset(28, 28),
+		Position = UDim2.new(1, -38, 0.5, 0),
+		Size = UDim2.fromOffset(24, 24),
 		BackgroundTransparency = 1,
 		Text = "",
 		AutoButtonColor = false,
 	}, topBar)
-	new("Frame", {
+	local minLine = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(12, 2),
+		Size = UDim2.fromOffset(10, 2),
 		BackgroundColor3 = CONF.txtSub,
 		BorderSizePixel = 0,
 		Name = "Line",
@@ -126,23 +135,40 @@ local function buildWindow()
 	local closeBtn = new("TextButton", {
 		Name = "CloseBtn",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -10, 0.5, 0),
-		Size = UDim2.fromOffset(28, 28),
+		Position = UDim2.new(1, -8, 0.5, 0),
+		Size = UDim2.fromOffset(24, 24),
 		BackgroundTransparency = 1,
 		Text = "",
 		AutoButtonColor = false,
 	}, topBar)
+	local closeX1, closeX2
 	for i = 1, 2 do
-		new("Frame", {
+		local line = new("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(12, 2),
+			Size = UDim2.fromOffset(10, 2),
 			Rotation = (i == 1) and 45 or -45,
 			BackgroundColor3 = CONF.txtSub,
 			BorderSizePixel = 0,
 			Name = "X" .. i,
 		}, closeBtn)
+		if i == 1 then closeX1 = line else closeX2 = line end
 	end
+
+	minBtn.MouseEnter:Connect(function()
+		tween(minLine, { BackgroundColor3 = CONF.txtMain, Size = UDim2.fromOffset(12, 2) })
+	end)
+	minBtn.MouseLeave:Connect(function()
+		tween(minLine, { BackgroundColor3 = CONF.txtSub, Size = UDim2.fromOffset(10, 2) })
+	end)
+	closeBtn.MouseEnter:Connect(function()
+		tween(closeX1, { BackgroundColor3 = CONF.danger })
+		tween(closeX2, { BackgroundColor3 = CONF.danger })
+	end)
+	closeBtn.MouseLeave:Connect(function()
+		tween(closeX1, { BackgroundColor3 = CONF.txtSub })
+		tween(closeX2, { BackgroundColor3 = CONF.txtSub })
+	end)
 
 	-- ---- 侧栏 ----
 	sideBar = new("Frame", {
@@ -153,12 +179,12 @@ local function buildWindow()
 		BorderSizePixel = 0,
 	}, main)
 	new("UIListLayout", {
-		Padding = UDim.new(0, 4),
+		Padding = UDim.new(0, 3),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, sideBar)
 	new("UIPadding", {
-		PaddingLeft = UDim.new(0, 6),
-		PaddingTop = UDim.new(0, 8),
+		PaddingLeft = UDim.new(0, 5),
+		PaddingTop = UDim.new(0, 6),
 	}, sideBar)
 
 	-- 侧栏与内容区分隔线（挂 main，不进列表）
@@ -184,7 +210,7 @@ local function buildWindow()
 		minimized = not minimized
 		sideBar.Visible = not minimized
 		content.Visible = not minimized
-		main.Size = minimized and UDim2.fromOffset(WIN_W, TOP_H) or UDim2.fromOffset(WIN_W, WIN_H)
+		tween(main, { Size = minimized and UDim2.fromOffset(WIN_W, TOP_H) or UDim2.fromOffset(WIN_W, WIN_H) }, EASE_SLOW)
 	end)
 	closeBtn.MouseButton1Click:Connect(function()
 		gui.Enabled = false
@@ -217,6 +243,10 @@ local function buildWindow()
 			dragging = false
 		end
 	end)
+
+	-- ---- 弹出动画：从略小放大到位 ----
+	main.Size = UDim2.fromOffset(WIN_W - 36, WIN_H - 26)
+	tween(main, { Size = UDim2.fromOffset(WIN_W, WIN_H) }, EASE_SLOW)
 end
 
 -- ============================================================
@@ -229,9 +259,15 @@ local activeTab = nil
 local function selectTab(tab)
 	activeTab = tab
 	for _, t in ipairs(tabs) do
-		t.page.Visible = (t == tab)
-		t.btn.BackgroundColor3 = (t == tab) and CONF.card or CONF.panel
-		t.label.TextColor3 = (t == tab) and CONF.accent or CONF.txtSub
+		local isActive = (t == tab)
+		t.page.Visible = isActive
+		tween(t.btn, { BackgroundColor3 = isActive and CONF.card or CONF.panel })
+		tween(t.label, { TextColor3 = isActive and CONF.accent or CONF.txtSub })
+		if isActive then
+			-- 内容页轻微上滑淡入
+			t.page.Position = UDim2.fromOffset(0, 10)
+			tween(t.page, { Position = UDim2.fromOffset(0, 0) }, EASE_SLOW)
+		end
 	end
 end
 
@@ -240,7 +276,7 @@ function Win.createTab(name)
 
 	local btn = new("TextButton", {
 		Name = "Tab_" .. name,
-		Size = UDim2.new(1, 0, 0, 34),
+		Size = UDim2.new(1, 0, 0, 28),
 		BackgroundColor3 = CONF.panel,
 		Text = "",
 		AutoButtonColor = false,
@@ -249,13 +285,13 @@ function Win.createTab(name)
 	}, sideBar)
 	corner(btn, 8)
 	local label = new("TextLabel", {
-		Position = UDim2.fromOffset(10, 0),
-		Size = UDim2.new(1, -10, 1, 0),
+		Position = UDim2.fromOffset(9, 0),
+		Size = UDim2.new(1, -9, 1, 0),
 		BackgroundTransparency = 1,
 		Text = name,
 		TextColor3 = CONF.txtSub,
 		Font = CONF.font,
-		TextSize = 13,
+		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, btn)
 
@@ -271,14 +307,14 @@ function Win.createTab(name)
 		Visible = false,
 	}, content)
 	new("UIListLayout", {
-		Padding = UDim.new(0, 8),
+		Padding = UDim.new(0, 6),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, page)
 	new("UIPadding", {
-		PaddingLeft = UDim.new(0, 14),
-		PaddingRight = UDim.new(0, 14),
-		PaddingTop = UDim.new(0, 14),
-		PaddingBottom = UDim.new(0, 14),
+		PaddingLeft = UDim.new(0, 10),
+		PaddingRight = UDim.new(0, 10),
+		PaddingTop = UDim.new(0, 10),
+		PaddingBottom = UDim.new(0, 10),
 	}, page)
 
 	local tab = { name = name, btn = btn, label = label, page = page }
@@ -302,12 +338,12 @@ local UI = {}
 -- 文本
 function UI.makeLabel(parent, text, size, color)
 	return new("TextLabel", {
-		Size = UDim2.new(1, 0, 0, (size or 14) + 6),
+		Size = UDim2.new(1, 0, 0, (size or 12) + 5),
 		BackgroundTransparency = 1,
 		Text = text,
 		TextColor3 = color or CONF.txtSub,
 		Font = CONF.font,
-		TextSize = size or 14,
+		TextSize = size or 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextWrapped = true,
 	}, parent)
@@ -316,21 +352,21 @@ end
 -- 分段标题
 function UI.makeSection(parent, title)
 	local holder = new("Frame", {
-		Size = UDim2.new(1, 0, 0, 22),
+		Size = UDim2.new(1, 0, 0, 19),
 		BackgroundTransparency = 1,
 	}, parent)
 	new("TextLabel", {
 		Position = UDim2.fromOffset(0, 0),
-		Size = UDim2.new(1, 0, 0, 16),
+		Size = UDim2.new(1, 0, 0, 13),
 		BackgroundTransparency = 1,
 		Text = title,
 		TextColor3 = CONF.accent,
 		Font = CONF.fontBold,
-		TextSize = 13,
+		TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, holder)
 	new("Frame", {
-		Position = UDim2.fromOffset(0, 20),
+		Position = UDim2.fromOffset(0, 17),
 		Size = UDim2.new(1, 0, 0, 1),
 		BackgroundColor3 = CONF.stroke,
 		BorderSizePixel = 0,
@@ -341,21 +377,21 @@ end
 -- 按钮
 function UI.makeButton(parent, text, callback)
 	local btn = new("TextButton", {
-		Size = UDim2.new(1, 0, 0, 36),
+		Size = UDim2.new(1, 0, 0, 30),
 		BackgroundColor3 = CONF.card,
 		Text = text,
 		TextColor3 = CONF.txtMain,
 		Font = CONF.fontBold,
-		TextSize = 14,
+		TextSize = 12,
 		BorderSizePixel = 0,
 		AutoButtonColor = false,
 	}, parent)
-	corner(btn, 10)
+	corner(btn, 8)
 	btn.MouseEnter:Connect(function()
-		btn.BackgroundColor3 = CONF.cardHover
+		tween(btn, { BackgroundColor3 = CONF.cardHover })
 	end)
 	btn.MouseLeave:Connect(function()
-		btn.BackgroundColor3 = CONF.card
+		tween(btn, { BackgroundColor3 = CONF.card })
 	end)
 	btn.MouseButton1Click:Connect(function()
 		if callback then callback() end
@@ -366,39 +402,52 @@ end
 -- 开关
 function UI.makeSwitch(parent, text, default, callback)
 	local row = new("Frame", {
-		Size = UDim2.new(1, 0, 0, 34),
+		Size = UDim2.new(1, 0, 0, 28),
 		BackgroundColor3 = CONF.card,
 		BorderSizePixel = 0,
 	}, parent)
-	corner(row, 10)
+	corner(row, 8)
 	new("TextLabel", {
-		Position = UDim2.fromOffset(12, 0),
-		Size = UDim2.new(1, -70, 1, 0),
+		Position = UDim2.fromOffset(10, 0),
+		Size = UDim2.new(1, -58, 1, 0),
 		BackgroundTransparency = 1,
 		Text = text,
 		TextColor3 = CONF.txtMain,
 		Font = CONF.font,
-		TextSize = 13,
+		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, row)
 
 	local state = default and true or false
 	local track = new("Frame", {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -10, 0.5, 0),
-		Size = UDim2.fromOffset(40, 22),
+		Position = UDim2.new(1, -8, 0.5, 0),
+		Size = UDim2.fromOffset(34, 18),
 		BackgroundColor3 = state and CONF.accent or CONF.stroke,
 		BorderSizePixel = 0,
 	}, row)
-	corner(track, 11)
+	corner(track, 9)
 	local knob = new("Frame", {
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = state and UDim2.new(1, -20, 0.5, 0) or UDim2.new(0, 2, 0.5, 0),
-		Size = UDim2.fromOffset(18, 18),
+		Position = state and UDim2.new(1, -16, 0.5, 0) or UDim2.new(0, 2, 0.5, 0),
+		Size = UDim2.fromOffset(14, 14),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		BorderSizePixel = 0,
 	}, track)
-	corner(knob, 9)
+	corner(knob, 7)
+
+	local function apply(withAnim)
+		local props = {
+			BackgroundColor3 = state and CONF.accent or CONF.stroke,
+		}
+		if withAnim then
+			tween(track, props)
+			tween(knob, { Position = state and UDim2.new(1, -16, 0.5, 0) or UDim2.new(0, 2, 0.5, 0) }, EASE_SLOW)
+		else
+			track.BackgroundColor3 = props.BackgroundColor3
+			knob.Position = state and UDim2.new(1, -16, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
+		end
+	end
 
 	local btn = new("TextButton", {
 		Size = UDim2.new(1, 0, 1, 0),
@@ -407,16 +456,14 @@ function UI.makeSwitch(parent, text, default, callback)
 	}, row)
 	btn.MouseButton1Click:Connect(function()
 		state = not state
-		track.BackgroundColor3 = state and CONF.accent or CONF.stroke
-		knob.Position = state and UDim2.new(1, -20, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
+		apply(true)
 		if callback then callback(state) end
 	end)
 
 	local handle = {}
 	function handle:Set(v)
 		state = v and true or false
-		track.BackgroundColor3 = state and CONF.accent or CONF.stroke
-		knob.Position = state and UDim2.new(1, -20, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
+		apply(false)
 	end
 	function handle:Get()
 		return state
@@ -427,26 +474,26 @@ end
 -- 滑块
 function UI.makeSlider(parent, text, minVal, maxVal, default, callback)
 	local row = new("Frame", {
-		Size = UDim2.new(1, 0, 0, 48),
+		Size = UDim2.new(1, 0, 0, 40),
 		BackgroundColor3 = CONF.card,
 		BorderSizePixel = 0,
 	}, parent)
-	corner(row, 10)
+	corner(row, 8)
 	local value = default or minVal
 	local label = new("TextLabel", {
-		Position = UDim2.fromOffset(12, 4),
-		Size = UDim2.new(1, -24, 0, 18),
+		Position = UDim2.fromOffset(10, 3),
+		Size = UDim2.new(1, -20, 0, 15),
 		BackgroundTransparency = 1,
 		Text = text .. ":  " .. tostring(value),
 		TextColor3 = CONF.txtMain,
 		Font = CONF.font,
-		TextSize = 13,
+		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, row)
 
 	local barBg = new("Frame", {
-		Position = UDim2.fromOffset(12, 30),
-		Size = UDim2.new(1, -24, 0, 6),
+		Position = UDim2.fromOffset(10, 25),
+		Size = UDim2.new(1, -20, 0, 5),
 		BackgroundColor3 = CONF.stroke,
 		BorderSizePixel = 0,
 	}, row)
@@ -485,36 +532,43 @@ local Notify = {}
 function Notify.show(title, text)
 	local card = new("Frame", {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 12),
-		Size = UDim2.fromOffset(220, 56),
+		Position = UDim2.new(1, -12, 0, 10),
+		Size = UDim2.fromOffset(190, 46),
 		BackgroundColor3 = CONF.panel,
 		BorderSizePixel = 0,
 	}, gui)
-	corner(card, 10)
+	corner(card, 8)
 	stroke(card, CONF.stroke, 1)
 	new("TextLabel", {
-		Position = UDim2.fromOffset(12, 8),
-		Size = UDim2.new(1, -24, 0, 16),
+		Position = UDim2.fromOffset(10, 6),
+		Size = UDim2.new(1, -20, 0, 13),
 		BackgroundTransparency = 1,
 		Text = title,
 		TextColor3 = CONF.accent,
 		Font = CONF.fontBold,
-		TextSize = 13,
+		TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
 	}, card)
 	new("TextLabel", {
-		Position = UDim2.fromOffset(12, 28),
-		Size = UDim2.new(1, -24, 0, 20),
+		Position = UDim2.fromOffset(10, 22),
+		Size = UDim2.new(1, -20, 0, 18),
 		BackgroundTransparency = 1,
 		Text = text,
 		TextColor3 = CONF.txtSub,
 		Font = CONF.font,
-		TextSize = 12,
+		TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextWrapped = true,
 	}, card)
+	-- 滑入
+	card.Position = UDim2.new(1, 210, 0, 10)
+	tween(card, { Position = UDim2.new(1, -12, 0, 10) }, EASE_SLOW)
+	-- 到点后淡出再销毁
 	task.delay(3, function()
-		card:Destroy()
+		tween(card, { BackgroundTransparency = 1 }, EASE)
+		task.delay(0.25, function()
+			card:Destroy()
+		end)
 	end)
 end
 
@@ -551,8 +605,8 @@ buildWindow()
 
 local home = Win.createTab("主页")
 AT.makeSection(home, "AT HUB " .. AT_VERSION .. " · 基础框架")
-AT.makeLabel(home, "从零重写的基础框架已启动。加载即用，自启动正常。", 13, CONF.txtMain)
-AT.makeLabel(home, "本版包含：窗口拖动 / 最小化 / 关闭、页签系统、按钮 / 开关 / 滑块 / 文本组件、通知。", 13)
+AT.makeLabel(home, "从零重写的基础框架已启动。加载即用，自启动正常。", 12, CONF.txtMain)
+AT.makeLabel(home, "本版包含：窗口拖动 / 最小化 / 关闭、页签系统、按钮 / 开关 / 滑块 / 文本组件、通知。", 12)
 AT.makeButton(home, "测试通知", function()
 	AT.notify("AT HUB", "通知组件正常")
 end)
