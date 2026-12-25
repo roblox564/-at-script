@@ -1,11 +1,11 @@
 --[[
     AT HUB — 自研界面库 · 基础框架
-    v2.0.4  启动加固：错误可见化 + 保守缓动 + 跨加载防重复
+    v2.0.5  错误面板升级：复制错误 + 重新启动
     加载即自启动，弹出主界面。
     本版为基础框架：窗口 / 页签 / 基础组件 / 通知，后续版本在此基础上扩展。
 ]]
 
-local AT_VERSION = "v2.0.4"
+local AT_VERSION = "v2.0.5"
 
 -- ============================================================
 -- 服务
@@ -699,9 +699,9 @@ end
 AT.version = AT_VERSION
 
 -- ============================================================
--- 自启动（带错误可见化：启动失败时屏幕直接显示原因）
+-- 自启动（带错误可见化：启动失败时屏幕显示原因，可复制错误、可重新启动）
 -- ============================================================
-local ok, startupErr = pcall(function()
+local function bootAll()
 	buildWindow()
 	buildHub()
 
@@ -716,24 +716,112 @@ local ok, startupErr = pcall(function()
 		AT.notify("示例开关", v and "已开启" or "已关闭")
 	end)
 	AT.makeSlider(home, "示例滑块", 0, 100, 50, nil)
-end)
+end
 
-if not ok then
-	-- 启动失败：把错误显示到屏幕上，方便反馈排查
+-- 错误面板：显示原因 + 复制错误 + 重新启动
+local function showErrPanel(errStr)
+	local errText = "AT HUB 启动失败 " .. AT_VERSION .. "\n" .. tostring(errStr)
+	warn("[AT HUB] 启动失败:", errStr)
+
 	local errGui = Instance.new("ScreenGui")
 	errGui.Name = "ATHubError"
 	errGui.ResetOnSpawn = false
 	errGui.Parent = PlayerGui
-	local box = Instance.new("TextLabel")
-	box.Size = UDim2.new(0.9, 0, 0, 120)
-	box.Position = UDim2.new(0.05, 0, 0.4, 0)
+
+	local box = Instance.new("Frame")
+	box.Size = UDim2.new(0.9, 0, 0, 150)
+	box.Position = UDim2.new(0.05, 0, 0.38, 0)
 	box.BackgroundColor3 = Color3.fromRGB(30, 30, 36)
-	box.TextColor3 = Color3.fromRGB(255, 120, 120)
-	box.Text = "AT HUB 启动失败 " .. AT_VERSION .. "\n" .. tostring(startupErr)
-	box.TextSize = 14
-	box.TextWrapped = true
+	box.BorderSizePixel = 0
 	box.Parent = errGui
-	warn("[AT HUB] 启动失败:", startupErr)
+	local boxCorner = Instance.new("UICorner")
+	boxCorner.CornerRadius = UDim.new(0, 10)
+	boxCorner.Parent = box
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -16, 0, 24)
+	title.Position = UDim2.new(0, 8, 0, 4)
+	title.BackgroundTransparency = 1
+	title.Text = "AT HUB 启动失败 " .. AT_VERSION
+	title.TextColor3 = Color3.fromRGB(255, 120, 120)
+	title.TextSize = 15
+	title.Font = CONF.fontBold
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Parent = box
+
+	local msg = Instance.new("TextLabel")
+	msg.Size = UDim2.new(1, -16, 1, -70)
+	msg.Position = UDim2.new(0, 8, 0, 28)
+	msg.BackgroundTransparency = 1
+	msg.Text = tostring(errStr)
+	msg.TextColor3 = Color3.fromRGB(230, 230, 235)
+	msg.TextSize = 13
+	msg.TextWrapped = true
+	msg.TextXAlignment = Enum.TextXAlignment.Left
+	msg.TextYAlignment = Enum.TextYAlignment.Top
+	msg.Parent = box
+
+	-- 复制错误：把完整错误文本放进剪贴板，方便直接粘贴反馈
+	local copyBtn = Instance.new("TextButton")
+	copyBtn.Size = UDim2.new(0.48, 0, 0, 30)
+	copyBtn.Position = UDim2.new(0, 8, 1, -36)
+	copyBtn.BackgroundColor3 = CONF.accent
+	copyBtn.Text = "复制错误"
+	copyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	copyBtn.TextSize = 14
+	copyBtn.Font = CONF.fontBold
+	copyBtn.BorderSizePixel = 0
+	copyBtn.AutoButtonColor = false
+	copyBtn.Parent = box
+	local copyCorner = Instance.new("UICorner")
+	copyCorner.CornerRadius = UDim.new(0, 8)
+	copyCorner.Parent = copyBtn
+	copyBtn.MouseButton1Click:Connect(function()
+		local copied = false
+		if type(setclipboard) == "function" then
+			copied = pcall(setclipboard, errText) or copied
+		end
+		if not copied and type(toclipboard) == "function" then
+			copied = pcall(toclipboard, errText) or copied
+		end
+		copyBtn.Text = copied and "已复制" or "复制失败"
+		task.delay(1.5, function()
+			copyBtn.Text = "复制错误"
+		end)
+	end)
+
+	-- 重新启动：清掉旧界面，重新走一遍完整启动流程
+	local reBtn = Instance.new("TextButton")
+	reBtn.Size = UDim2.new(0.48, 0, 0, 30)
+	reBtn.Position = UDim2.new(0.52, 0, 1, -36)
+	reBtn.BackgroundColor3 = Color3.fromRGB(60, 62, 72)
+	reBtn.Text = "重新启动"
+	reBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	reBtn.TextSize = 14
+	reBtn.Font = CONF.fontBold
+	reBtn.BorderSizePixel = 0
+	reBtn.AutoButtonColor = false
+	reBtn.Parent = box
+	local reCorner = Instance.new("UICorner")
+	reCorner.CornerRadius = UDim.new(0, 8)
+	reCorner.Parent = reBtn
+	reBtn.MouseButton1Click:Connect(function()
+		local old1 = PlayerGui:FindFirstChild("ATHub")
+		if old1 then old1:Destroy() end
+		local old2 = PlayerGui:FindFirstChild("ATHubRestore")
+		if old2 then old2:Destroy() end
+		gui, hubBtn = nil, nil
+		errGui:Destroy()
+		local ok2, err2 = pcall(bootAll)
+		if not ok2 then
+			showErrPanel(err2)
+		end
+	end)
+end
+
+local ok, startupErr = pcall(bootAll)
+if not ok then
+	showErrPanel(startupErr)
 end
 
 return AT
