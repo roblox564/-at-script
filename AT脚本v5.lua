@@ -268,7 +268,7 @@ T.pu = Color3.fromRGB(146, 104, 255)
 T.pk = Color3.fromRGB(255, 92, 168)
 T.gr = Color3.fromRGB(56, 224, 138)
 T.rd = Color3.fromRGB(248, 72, 92)
-T.or = Color3.fromRGB(255, 152, 54)
+T.orange = Color3.fromRGB(255, 152, 54)
 T.gd = Color3.fromRGB(246, 196, 72)
 T.font = Enum.Font.GothamMedium
 T.bold = Enum.Font.GothamBold
@@ -294,6 +294,7 @@ Perf.MaxNotify = 5
 -- [11] 全局运行状态
 --====================================================================
 local State = {}
+State.notifyMax = 5
 State.curMain = "音乐大厅"
 State.curSub = "UI设置"
 State.border = 1
@@ -548,7 +549,7 @@ FXList[8] = {
 FXList[9] = {
     name = "流星雨",
     mode = "meteor",
-    color = T.or,
+    color = T.orange,
 }
 
 --====================================================================
@@ -1847,7 +1848,7 @@ local function SpawnUIFX(fxName)
         for i = 1, math.min(16, maxN) do
             local m = New("Frame", {
                 Size = UDim2.fromOffset(36, 2),
-                BackgroundColor3 = T.or,
+                BackgroundColor3 = T.orange,
                 BackgroundTransparency = 0.2,
                 Position = UDim2.new(math.random(), 0, -0.1, 0),
                 Rotation = 25,
@@ -3675,7 +3676,7 @@ function RadarEngine.Update()
                         Notify("已选择", "手打玩家: " .. item.plr.Name .. " (距离 " .. item.dist .. ")", 1.5, T.cy)
                         RadarEngine.Update()
                     else
-                        Notify("雷达锁定", "当前已锁定选择，请先解锁", 1.2, T.or)
+                        Notify("雷达锁定", "当前已锁定选择，请先解锁", 1.2, T.orange)
                     end
                 end)
             end
@@ -3821,7 +3822,7 @@ local function BuildRadarPage(p)
             end
             Notify("观察", "正在观察手打玩家: " .. State.radarSelected.Name, 2, T.cy)
         else
-            Notify("观察", "请先在下方选择玩家", 1.4, T.or)
+            Notify("观察", "请先在下方选择玩家", 1.4, T.orange)
         end
     end)
     actionBtn("透视 (ESP 标记)", 92, function()
@@ -3838,7 +3839,7 @@ local function BuildRadarPage(p)
             end)
             Notify("复制", "已复制: @" .. State.radarSelected.Name, 1.4, T.gr)
         else
-            Notify("复制", "未选择玩家或缺少剪贴板权限", 1.4, T.or)
+            Notify("复制", "未选择玩家或缺少剪贴板权限", 1.4, T.orange)
         end
     end)
     actionBtn("锁定/解锁选择", 160, function()
@@ -4630,7 +4631,7 @@ local function RefreshConfigList()
         Bind(renBtn.MouseButton1Click, function()
             local nn = nameBox.Text
             if nn == "" then
-                Notify("配置列表", "请先在输入框输入新名称", 1.5, T.or)
+                Notify("配置列表", "请先在输入框输入新名称", 1.5, T.orange)
                 return
             end
             ConfigDB[nn] = ConfigDB[cname]
