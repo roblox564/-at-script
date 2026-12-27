@@ -1,5 +1,5 @@
 --====================================================================
--- ATscrity UI v6.7 · 自动记忆版
+-- ATscrity UI v6.8 · 自动记忆版
 -- 图标细化 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK
 --====================================================================
 local Svc = {
@@ -36,7 +36,7 @@ local BootLbl = Instance.new("TextLabel")
 BootLbl.Size = UDim2.new(1, -20, 0, 60)
 BootLbl.Position = UDim2.new(0, 10, 0, 4)
 BootLbl.BackgroundTransparency = 1
-BootLbl.Text = "ATscrity v6.7 启动中…"
+BootLbl.Text = "ATscrity v6.8 启动中…"
 BootLbl.TextColor3 = Color3.new(1, 1, 1)
 BootLbl.TextSize = 14
 BootLbl.Font = Enum.Font.GothamBold
@@ -297,8 +297,23 @@ function Lib.Control.Label(parent, text, opts)
     Lib.RegText(l, opts.Role or "Primary")
     return l
 end
+-- 按压反馈：按下微缩、松手回弹（触屏与鼠标通用）
+function Lib.PressFX(btn, scale, target)
+    local sc = Lib.New("UIScale", {Parent = target or btn})
+    btn.InputBegan:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+            Lib.T(sc, "Fast", {Scale = scale or 0.94})
+        end
+    end)
+    btn.InputEnded:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+            Lib.T(sc, "Bounce", {Scale = 1})
+        end
+    end)
+    return sc
+end
 function Lib.Control.Toggle(parent, title, desc, def, onChange)
-    local c = Lib.Control.Card(parent, desc and 52 or 44)
+    local c, s = Lib.Control.Card(parent, desc and 52 or 44)
     Lib.Control.Label(c, title, {Size = UDim2.new(1, -120, 0, 20), Position = UDim2.fromOffset(14, desc and 8 or 12), Bold = true})
     if desc then Lib.Control.Label(c, desc, {Size = UDim2.new(1, -120, 0, 16), Position = UDim2.fromOffset(14, 28), Role = "Secondary", Size_ = 11}) end
     local st = def and true or false
@@ -306,11 +321,18 @@ function Lib.Control.Toggle(parent, title, desc, def, onChange)
     Lib.Corner(11, bg)
     local kn = Lib.New("Frame", {Size = UDim2.fromOffset(16, 16), Position = st and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8), BackgroundColor3 = Color3.new(1,1,1), BorderSizePixel = 0, Parent = bg})
     Lib.Corner(8, kn); Lib.RegSwitch(bg, function() return st end)
-    bg.MouseButton1Click:Connect(function()
+    local function flip()
         st = not st; bg.BackgroundColor3 = st and Lib.Pal.On or Lib.Pal.Off
         Lib.T(kn, "Bounce", {Position = st and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)})
         if onChange then onChange(st) end
-    end)
+    end
+    bg.MouseButton1Click:Connect(flip)
+    -- 整卡热区：手机上点卡片任意位置都能切换，不用瞄准小开关
+    local hitAll = Lib.New("TextButton", {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = c})
+    hitAll.MouseButton1Click:Connect(flip)
+    hitAll.MouseEnter:Connect(function() Lib.T(s, "Normal", {Transparency = 0.55}) end)
+    hitAll.MouseLeave:Connect(function() Lib.T(s, "Normal", {Transparency = 0.88}) end)
+    Lib.PressFX(hitAll, 0.985, c)
     return c, bg, kn, function() return st end
 end
 function Lib.Control.Slider(parent, title, min, max, def, onChange, suffix)
@@ -364,6 +386,7 @@ function Lib.Control.Choice(parent, title, options, default, onChange)
             Text = opt, TextSize = 11, Font = Enum.Font.GothamBold, AutoButtonColor = false, LayoutOrder = i, Parent = holder,
         })
         Lib.Corner(6, pill); Lib.Pad(0, 0, 10, 10, pill)
+        Lib.PressFX(pill, 0.92)
         pills[opt] = pill
         pill.MouseButton1Click:Connect(function()
             cur = opt; paint()
@@ -487,6 +510,7 @@ function Lib.CreateTabSystem(section, sideScroll, stateKey, onSwitch)
             end
         end)
         btn.MouseButton1Click:Connect(function() Switch(name) end)
+        Lib.PressFX(btn, 0.96)
         return view
     end
     table.insert(Reg.Hooks, function()
@@ -728,7 +752,7 @@ Lib.RegElem(HeaderLine, "BackgroundColor3", 0.7)
 
 local LogoIcon = Lib.Icon(Header, "user", 26, Lib.Pal.Primary); LogoIcon.Position = UDim2.fromOffset(16, 16); Lib.RegImg(LogoIcon)
 local NameLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,20), Position = UDim2.fromOffset(52,10), BackgroundTransparency = 1, Text = "ATscrity", TextColor3 = Lib.Pal.Primary, TextSize = 14, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(NameLbl, "Primary")
-local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.7", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
+local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.8", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
 
 local TopNav = Lib.New("Frame", {Size = UDim2.fromOffset(210,34), AnchorPoint = Vector2.new(0.5,0), Position = UDim2.new(0.5,0,0,12), BackgroundColor3 = Lib.Theme.Item, BackgroundTransparency = 0.4, ZIndex = 7, Parent = Header})
 Lib.Corner(9, TopNav); Lib.RegElem(TopNav, "BackgroundColor3", 0.7)
@@ -754,6 +778,7 @@ function Lib.SwitchMain(id)
 end
 for id, rec in pairs(UI.NavButtons) do
     rec.Btn.MouseButton1Click:Connect(function() Lib.SwitchMain(id) end)
+    Lib.PressFX(rec.Btn, 0.96)
     rec.Btn.MouseEnter:Connect(function()
         if State.CurrentMain ~= id then Lib.T(rec.Btn, "Fast", {TextColor3 = Lib.Pal.Primary, BackgroundTransparency = 0.92}) end
     end)
@@ -767,11 +792,12 @@ local TopBtnList = {}
 local function MakeWinBtn(x, iconName, cb)
     local holder = Lib.New("Frame", {Size = UDim2.fromOffset(28,28), Position = UDim2.fromOffset(x,1), BackgroundColor3 = Lib.Theme.Item, BackgroundTransparency = 0.85, Parent = WinBtns, ZIndex = 8})
     Lib.Corner(7, holder); Lib.RegElem(holder, "BackgroundColor3", 0.7)
-    local btn = Lib.New("TextButton", {Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = holder, ZIndex = 9})
+    local btn = Lib.New("TextButton", {Size = UDim2.new(1, 8, 1, 8), Position = UDim2.fromOffset(-4, -4), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = holder, ZIndex = 9})
     local ic = Lib.Icon(btn, iconName, 13, Lib.Pal.Secondary); ic.Position = UDim2.new(0.5, -6.5, 0.5, -6.5); ic.ZIndex = 10; Lib.RegImg(ic)
     btn.MouseEnter:Connect(function() Lib.T(holder, "Fast", {BackgroundTransparency = 0.5}) end)
     btn.MouseLeave:Connect(function() Lib.T(holder, "Fast", {BackgroundTransparency = 0.85}) end)
     btn.MouseButton1Click:Connect(cb)
+    Lib.PressFX(btn, 0.88, holder)
     table.insert(TopBtnList, holder)
     return btn
 end
@@ -1157,7 +1183,7 @@ do
     local view = HomeMake("UpdateLog", 80, "layers")
     local sc = MakeScroll(view)
     local card = Lib.Control.Card(sc, 84)
-    Lib.Control.Label(card, "v6.7 · ESP透视 + 手机飞行", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
+    Lib.Control.Label(card, "v6.8 · ESP透视 + 手机飞行", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
     Lib.Control.Label(card, "ESP隔墙透视+头顶名字 · 手机飞行（摇杆方向+升降按钮） · 功能图标区分 · 自动记忆 · 窗口防丢 · HUD · Binds · Config", {Size = UDim2.new(1,-24,0,32), Position = UDim2.fromOffset(14,38), Role = "Secondary", Size_ = 11})
 end
 
@@ -1354,13 +1380,13 @@ end)
 --==== 启动完成 ====
 ENV[GUARD].Ready = true
 task.delay(0.4, function()
-    Lib.Notify({Title = "ATscrity UI v6.7", Text = "已加载 · 功能卡片 + 自动记忆 + 窗口防丢", Duration = 3})
+    Lib.Notify({Title = "ATscrity UI v6.8", Text = "已加载 · 功能卡片 + 自动记忆 + 窗口防丢", Duration = 3})
 end)
-print("[ATscrity] v6.7 已加载")
+print("[ATscrity] v6.8 已加载")
 end)
 
 if bootOK then
-    BootLbl.Text = "ATscrity v6.7 已启动"
+    BootLbl.Text = "ATscrity v6.8 已启动"
     task.delay(1.2, function() pcall(function() BootGui:Destroy() end) end)
 else
     BootLbl.Text = "ATscrity 启动失败：" .. tostring(bootErr)
