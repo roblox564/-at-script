@@ -1,5 +1,5 @@
 --====================================================================
--- ATscrity UI v6.3 · 功能增强版
+-- ATscrity UI v6.3.1 · 清理加固版
 -- 图标细化 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK
 --====================================================================
 local Svc = {
@@ -409,6 +409,11 @@ function Lib.CreateTabSystem(section, sideScroll, stateKey, onSwitch)
             if sel then
                 view.Visible = true; view.GroupTransparency = 1
                 Lib.T(view, "Smooth", {GroupTransparency = 0})
+                task.delay(0.5, function()
+                    if view.Parent and view.Visible and view.GroupTransparency > 0.9 then
+                        view.GroupTransparency = 0
+                    end
+                end)
                 MoveMarker(btns[n], prev ~= nil and prev ~= "")
             elseif view.Visible then
                 local old = running[n]; if old then pcall(function() old:Cancel() end) end
@@ -584,7 +589,7 @@ Lib.RegElem(HeaderLine, "BackgroundColor3", 0.7)
 
 local LogoIcon = Lib.Icon(Header, "user", 26, Lib.Pal.Primary); LogoIcon.Position = UDim2.fromOffset(16, 16); Lib.RegImg(LogoIcon)
 local NameLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,20), Position = UDim2.fromOffset(52,10), BackgroundTransparency = 1, Text = "ATscrity", TextColor3 = Lib.Pal.Primary, TextSize = 14, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(NameLbl, "Primary")
-local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.3", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
+local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.3.1", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
 
 local TopNav = Lib.New("Frame", {Size = UDim2.fromOffset(210,34), AnchorPoint = Vector2.new(0.5,0), Position = UDim2.new(0.5,0,0,12), BackgroundColor3 = Lib.Theme.Item, BackgroundTransparency = 0.4, ZIndex = 7, Parent = Header})
 Lib.Corner(9, TopNav); Lib.RegElem(TopNav, "BackgroundColor3", 0.7)
@@ -640,7 +645,6 @@ MakeWinBtn(76, "x",     function()
 end)
 
 local Content = Lib.New("Frame", {Size = UDim2.new(1,0,1,-58), Position = UDim2.fromOffset(0,58), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 4, Parent = Main})
-UI.Content = Content
 
 -- 拖拽
 do
@@ -713,7 +717,6 @@ end
 --==== 通知 ====
 do
     local holder = Lib.New("Frame", {Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, ZIndex = 900, Parent = Screen})
-    UI.NotifHolder = holder
     local seq = 0
     function Lib.Notify(opts)
         if not State.Notifs then return end
@@ -751,8 +754,8 @@ local function MakeSection(id, title)
     local tabScroll = Lib.New("ScrollingFrame", {Size = UDim2.new(1,-8,1,-8), Position = UDim2.fromOffset(4, 4), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 2, ScrollBarImageColor3 = Lib.Pal.Secondary, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, Parent = sideBar})
     return sec, sideBar, tabScroll
 end
-local HomeSec, HomeSide, HomeTabs = MakeSection("Home", "主页")
-local SetSec, SetSide, SetTabs = MakeSection("Settings", "设置")
+local HomeSec, _, HomeTabs = MakeSection("Home", "主页")
+local SetSec, _, SetTabs = MakeSection("Settings", "设置")
 local HomeSwitch, HomeMake = Lib.CreateTabSystem(HomeSec, HomeTabs, "HomePageKey")
 local SetSwitch, SetMake = Lib.CreateTabSystem(SetSec, SetTabs, "SettingsPageKey")
 
@@ -764,7 +767,7 @@ local function MakeScroll(view)
 end
 
 --==== HUD 系统 ====
-local HudFrame, HudIsland
+local HudFrame
 do
     HudFrame = Lib.New("Frame", {Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, BackgroundColor3 = Lib.Theme.Card, BackgroundTransparency = 0.15, BorderSizePixel = 0, Visible = false, ZIndex = 8, Parent = Screen})
     Lib.Corner(8, HudFrame); Lib.RegElem(HudFrame, "BackgroundColor3", 0.5)
@@ -959,7 +962,7 @@ do
     local view = HomeMake("UpdateLog", 80, "layers")
     local sc = MakeScroll(view)
     local card = Lib.Control.Card(sc, 84)
-    Lib.Control.Label(card, "v6.3 · UI + 功能", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
+    Lib.Control.Label(card, "v6.3.1 · UI + 功能", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
     Lib.Control.Label(card, "手机适配 · 主题层次 · 动画 · 速度渐变 · 重生自动恢复 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK", {Size = UDim2.new(1,-24,0,32), Position = UDim2.fromOffset(14,38), Role = "Secondary", Size_ = 11})
 end
 
@@ -1151,4 +1154,4 @@ ENV[GUARD].Ready = true
 task.delay(0.4, function()
     Lib.Notify({Title = "ATscrity UI v6.3", Text = "已加载 · 功能增强 + 手机适配 + 主题层次", Duration = 3})
 end)
-print("[ATscrity] v6.3 已加载")
+print("[ATscrity] v6.3.1 已加载")
