@@ -1,5 +1,5 @@
 --====================================================================
--- ATscrity UI v6.2 · 质量升级版
+-- ATscrity UI v6.2.1 · 质量升级版（手机适配）
 -- 图标细化 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK
 --====================================================================
 local Svc = {
@@ -550,8 +550,12 @@ UI.Screen = Screen; ENV[GUARD].Gui = Screen
 local Main = Lib.New("Frame", {Name = "Main", AnchorPoint = Vector2.new(0.5,0.5), Size = UDim2.fromOffset(800, 540), Position = UDim2.fromScale(0.5,0.5), BackgroundColor3 = Lib.Theme.Main, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 5, Parent = Screen})
 Lib.Corner(12, Main); Lib.RegElem(Main, "BackgroundColor3", 1)
 Lib.Stroke(Lib.Pal.Secondary, 1.2, 0.78, Main)
-UI.Main = Main; UI.MainScale = Lib.New("UIScale", {Scale = 0.88, Parent = Main})
-Lib.T(UI.MainScale, "Bounce", {Scale = 1})
+UI.Main = Main
+local vok, vp = pcall(function() return workspace.CurrentCamera.ViewportSize end)
+if not vok or not vp or not vp.X then vp = Vector2.new(1280, 720) end
+State.FitScale = math.min(1, vp.X / 860, vp.Y / 640)
+UI.MainScale = Lib.New("UIScale", {Scale = State.FitScale * 0.88, Parent = Main})
+Lib.T(UI.MainScale, "Bounce", {Scale = State.FitScale})
 
 --==== Header ====
 local Header = Lib.New("Frame", {Size = UDim2.new(1,0,0,58), BackgroundTransparency = 1, ZIndex = 6, Parent = Main})
@@ -560,7 +564,7 @@ Lib.RegElem(HeaderLine, "BackgroundColor3", 0.7)
 
 local LogoIcon = Lib.Icon(Header, "user", 26, Lib.Pal.Primary); LogoIcon.Position = UDim2.fromOffset(16, 16); Lib.RegImg(LogoIcon)
 local NameLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,20), Position = UDim2.fromOffset(52,10), BackgroundTransparency = 1, Text = "ATscrity", TextColor3 = Lib.Pal.Primary, TextSize = 14, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(NameLbl, "Primary")
-local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.2", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
+local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.2.1", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
 
 local TopNav = Lib.New("Frame", {Size = UDim2.fromOffset(210,34), AnchorPoint = Vector2.new(0.5,0), Position = UDim2.new(0.5,0,0,12), BackgroundColor3 = Lib.Theme.Item, BackgroundTransparency = 0.4, ZIndex = 7, Parent = Header})
 Lib.Corner(9, TopNav); Lib.RegElem(TopNav, "BackgroundColor3", 0.7)
@@ -661,7 +665,7 @@ do
     Lib.Control.Label(pop, "小 · 中 · 大", {Size = UDim2.new(1,-20,0,14), Position = UDim2.fromOffset(10,60), Role = "Secondary", Size_ = 10, Align = Enum.TextXAlignment.Center})
     local minS, maxS = 0.55, 1.2
     local function applySize(s)
-        s = math.clamp(s, minS, maxS); UI.MainScale.Scale = s
+        s = math.clamp(s, minS, maxS); UI.MainScale.Scale = (State.FitScale or 1) * s
         local r = (s - minS)/(maxS - minS)
         pFill.Size = UDim2.new(r, 0, 1, 0); pKnob.Position = UDim2.new(r, 0, 0.5, 0)
     end
@@ -935,7 +939,7 @@ do
     local view = HomeMake("UpdateLog", 80, "layers")
     local sc = MakeScroll(view)
     local card = Lib.Control.Card(sc, 84)
-    Lib.Control.Label(card, "v6.2 · UI + 功能", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
+    Lib.Control.Label(card, "v6.2.1 · UI + 功能", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
     Lib.Control.Label(card, "层次化深色主题 · 弹入/淡出动画 · 触控优化 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK", {Size = UDim2.new(1,-24,0,32), Position = UDim2.fromOffset(14,38), Role = "Secondary", Size_ = 11})
 end
 
@@ -1125,6 +1129,6 @@ Lib.ApplyTheme(1, true)
 --==== 启动完成 ====
 ENV[GUARD].Ready = true
 task.delay(0.4, function()
-    Lib.Notify({Title = "ATscrity UI v6.2", Text = "质量升级版已加载 · 主题层次 + 动画优化", Duration = 3})
+    Lib.Notify({Title = "ATscrity UI v6.2.1", Text = "已加载 · 手机适配 + 主题层次 + 动画优化", Duration = 3})
 end)
-print("[ATscrity] v6.2 已加载")
+print("[ATscrity] v6.2.1 已加载")
