@@ -1,5 +1,5 @@
 --====================================================================
--- ATscrity UI v6.4.1 · 强制刷新窗口版
+-- ATscrity UI v6.4.2 · 功能卡片整合版
 -- 图标细化 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK
 --====================================================================
 local Svc = {
@@ -36,7 +36,7 @@ local BootLbl = Instance.new("TextLabel")
 BootLbl.Size = UDim2.new(1, -20, 0, 60)
 BootLbl.Position = UDim2.new(0, 10, 0, 4)
 BootLbl.BackgroundTransparency = 1
-BootLbl.Text = "ATscrity v6.4.1 启动中…"
+BootLbl.Text = "ATscrity v6.4.2 启动中…"
 BootLbl.TextColor3 = Color3.new(1, 1, 1)
 BootLbl.TextSize = 14
 BootLbl.Font = Enum.Font.GothamBold
@@ -618,7 +618,7 @@ Lib.RegElem(HeaderLine, "BackgroundColor3", 0.7)
 
 local LogoIcon = Lib.Icon(Header, "user", 26, Lib.Pal.Primary); LogoIcon.Position = UDim2.fromOffset(16, 16); Lib.RegImg(LogoIcon)
 local NameLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,20), Position = UDim2.fromOffset(52,10), BackgroundTransparency = 1, Text = "ATscrity", TextColor3 = Lib.Pal.Primary, TextSize = 14, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(NameLbl, "Primary")
-local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.4.1", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
+local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.4.2", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
 
 local TopNav = Lib.New("Frame", {Size = UDim2.fromOffset(210,34), AnchorPoint = Vector2.new(0.5,0), Position = UDim2.new(0.5,0,0,12), BackgroundColor3 = Lib.Theme.Item, BackgroundTransparency = 0.4, ZIndex = 7, Parent = Header})
 Lib.Corner(9, TopNav); Lib.RegElem(TopNav, "BackgroundColor3", 0.7)
@@ -949,13 +949,41 @@ do
     end)
     -- 功能开关
     local featHeader = Lib.New("TextLabel", {Size = UDim2.new(1,0,0,22), BackgroundTransparency = 1, Text = "快捷功能", TextColor3 = Lib.Pal.Primary, TextSize = 14, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 3, Parent = sc}); Lib.RegText(featHeader, "Primary")
-    local function addFeature(order, name, desc, iconName, onToggle)
-        local c = Lib.Control.Card(sc, 52); c.LayoutOrder = order
+    local function makeSlider(parent, y, min, max, get, set, suffix, onText)
+        local v0 = math.clamp(get(), min, max)
+        local valLbl = Lib.Control.Label(parent, tostring(math.floor(v0+0.5))..(suffix or ""), {Size = UDim2.fromOffset(70, 14), Position = UDim2.new(1, -84, 0, y - 17), Role = "Secondary", Size_ = 11, Align = Enum.TextXAlignment.Right})
+        local track = Lib.New("Frame", {Size = UDim2.new(1, -28, 0, 6), Position = UDim2.new(0, 14, 0, y), BackgroundColor3 = Lib.Theme.Item, BorderSizePixel = 0, Parent = parent})
+        Lib.Corner(3, track); Lib.RegElem(track, "BackgroundColor3", 0.7)
+        local rel = (v0 - min)/math.max(max - min, 0.0001)
+        local fill = Lib.New("Frame", {Size = UDim2.new(rel, 0, 1, 0), BackgroundColor3 = Lib.Pal.On, BorderSizePixel = 0, Parent = track}); Lib.Corner(3, fill)
+        local knob = Lib.New("Frame", {Size = UDim2.fromOffset(14,14), AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.new(rel,0,0.5,0), BackgroundColor3 = Color3.new(1,1,1), BorderSizePixel = 0, ZIndex = 2, Parent = track}); Lib.Corner(7, knob)
+        local dragging = false
+        local function apply(x)
+            local r = math.clamp((x - track.AbsolutePosition.X)/math.max(track.AbsoluteSize.X, 1), 0, 1)
+            local nv = math.floor(min + (max - min)*r + 0.5)
+            fill.Size = UDim2.new(r, 0, 1, 0); knob.Position = UDim2.new(r, 0, 0.5, 0)
+            valLbl.Text = tostring(nv)..(suffix or "")
+            set(nv)
+            if onText then onText(nv) end
+        end
+        local hit = Lib.New("TextButton", {Size = UDim2.new(1, 0, 0, 26), Position = UDim2.new(0, 0, 0.5, -13), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = track})
+        hit.InputBegan:Connect(function(i)
+            if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then dragging = true; apply(i.Position.X) end
+        end)
+        Lib.C(UIS.InputChanged, function(i)
+            if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then apply(i.Position.X) end
+        end)
+        Lib.C(UIS.InputEnded, function(i)
+            if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then dragging = false end
+        end)
+    end
+    local function addFeature(order, name, desc, iconName, onToggle, slider)
+        local c = Lib.Control.Card(sc, slider and 88 or 52); c.LayoutOrder = order
         local ic = Lib.Icon(c, iconName, 16, Lib.Pal.Secondary); ic.Position = UDim2.fromOffset(14, 18); Lib.RegImg(ic)
         Lib.Control.Label(c, name, {Size = UDim2.new(1,-100,0,18), Position = UDim2.fromOffset(40, 8), Bold = true})
-        Lib.Control.Label(c, desc, {Size = UDim2.new(1,-100,0,14), Position = UDim2.fromOffset(40, 26), Role = "Secondary", Size_ = 11})
+        local descLbl = Lib.Control.Label(c, desc, {Size = UDim2.new(1,-100,0,14), Position = UDim2.fromOffset(40, 26), Role = "Secondary", Size_ = 11})
         local st = State.Features[name] or false
-        local bg = Lib.New("TextButton", {Size = UDim2.fromOffset(40,22), Position = UDim2.new(1,-54,0.5,-11), BackgroundColor3 = st and Lib.Pal.On or Lib.Pal.Off, Text = "", AutoButtonColor = false, Parent = c}); Lib.Corner(11, bg)
+        local bg = Lib.New("TextButton", {Size = UDim2.fromOffset(40,22), Position = slider and UDim2.new(1,-54,0,10) or UDim2.new(1,-54,0.5,-11), BackgroundColor3 = st and Lib.Pal.On or Lib.Pal.Off, Text = "", AutoButtonColor = false, Parent = c}); Lib.Corner(11, bg)
         local kn = Lib.New("Frame", {Size = UDim2.fromOffset(16,16), Position = st and UDim2.new(1,-19,0.5,-8) or UDim2.new(0,3,0.5,-8), BackgroundColor3 = Color3.new(1,1,1), BorderSizePixel = 0, Parent = bg}); Lib.Corner(8, kn)
         Lib.RegSwitch(bg, function() return State.Features[name] end)
         bg.MouseButton1Click:Connect(function()
@@ -965,11 +993,17 @@ do
             if onToggle then onToggle(State.Features[name]) end
             Lib.Notify({Title = name, Text = State.Features[name] and "开启" or "关闭"})
         end)
+        if slider then
+            makeSlider(c, 66, slider.min, slider.max, slider.get, slider.set, slider.suffix or "", function(nv) descLbl.Text = slider.fmt(nv) end)
+        end
         return bg, kn
     end
-    addFeature(4, "Fly", "自由飞行（WASD + 空格 + 左Ctrl下降）", "flame", function(v) if v then FlyStart() else FlyStop() end end)
-    addFeature(5, "Speed", "行走速度提升到 " .. State.WalkSpeed, "flame", function(v) setSpeed(v and State.WalkSpeed or 16) end)
-    addFeature(6, "Jump", "跳跃高度提升到 " .. State.JumpPower, "flame", function(v) setJump(v and State.JumpPower or 50) end)
+    addFeature(4, "Fly", "自由飞行（WASD + 空格 + 左Ctrl下降）", "flame", function(v) if v then FlyStart() else FlyStop() end end,
+        {min = 20, max = 200, get = function() return State.FlySpeed end, set = function(v) State.FlySpeed = v end, fmt = function(v) return "飞行速度 " .. v end})
+    addFeature(5, "Speed", "行走速度提升到 " .. State.WalkSpeed, "flame", function(v) setSpeed(v and State.WalkSpeed or 16) end,
+        {min = 16, max = 200, get = function() return State.WalkSpeed end, set = function(v) State.WalkSpeed = v; if State.Features.Speed then setSpeed(v) end end, fmt = function(v) return "行走速度提升到 " .. v end})
+    addFeature(6, "Jump", "跳跃高度提升到 " .. State.JumpPower, "flame", function(v) setJump(v and State.JumpPower or 50) end,
+        {min = 50, max = 300, get = function() return State.JumpPower end, set = function(v) State.JumpPower = v; if State.Features.Jump then setJump(v) end end, fmt = function(v) return "跳跃高度提升到 " .. v end})
     addFeature(7, "Noclip", "穿墙", "shield", function(v) noclipToggle(v) end)
     addFeature(8, "AntiAFK", "防掉线", "shield", function(v) antiAfkToggle(v) end)
 end
@@ -991,7 +1025,7 @@ do
     local view = HomeMake("UpdateLog", 80, "layers")
     local sc = MakeScroll(view)
     local card = Lib.Control.Card(sc, 84)
-    Lib.Control.Label(card, "v6.4.1 · UI + 功能", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
+    Lib.Control.Label(card, "v6.4.2 · 功能卡片整合", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
     Lib.Control.Label(card, "手机适配 · 主题层次 · 动画 · 速度渐变 · 重生自动恢复 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK", {Size = UDim2.new(1,-24,0,32), Position = UDim2.fromOffset(14,38), Role = "Secondary", Size_ = 11})
 end
 
@@ -1161,14 +1195,7 @@ do
     Lib.Control.Button(card, "▶", {Size = UDim2.fromOffset(42,42), Position = UDim2.fromOffset(14,46), Primary = true, OnClick = function() Lib.Notify({Title="音乐", Text="音乐播放待接入"}) end})
 end
 
---==== Settings 里的功能参数 ====
-do
-    local view = SetMake("Features", 194, "flame")
-    local sc = MakeScroll(view)
-    Lib.Control.Slider(sc, "Fly 速度", 20, 200, State.FlySpeed, function(v) State.FlySpeed = v end, "")
-    Lib.Control.Slider(sc, "行走速度", 16, 200, State.WalkSpeed, function(v) State.WalkSpeed = v; if State.Features.Speed then setSpeed(v) end end, "")
-    Lib.Control.Slider(sc, "跳跃高度", 50, 300, State.JumpPower, function(v) State.JumpPower = v; if State.Features.Jump then setJump(v) end end, "")
-end
+
 
 --==== 首次激活 ====
 State.HomePageKey = ""
@@ -1183,11 +1210,11 @@ ENV[GUARD].Ready = true
 task.delay(0.4, function()
     Lib.Notify({Title = "ATscrity UI v6.3", Text = "已加载 · 功能增强 + 手机适配 + 主题层次", Duration = 3})
 end)
-print("[ATscrity] v6.4.1 已加载")
+print("[ATscrity] v6.4.2 已加载")
 end)
 
 if bootOK then
-    BootLbl.Text = "ATscrity v6.4.1 已启动"
+    BootLbl.Text = "ATscrity v6.4.2 已启动"
     task.delay(1.2, function() pcall(function() BootGui:Destroy() end) end)
 else
     BootLbl.Text = "ATscrity 启动失败：" .. tostring(bootErr)
