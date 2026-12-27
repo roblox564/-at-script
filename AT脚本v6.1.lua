@@ -1,5 +1,5 @@
 --====================================================================
--- ATscrity UI v6.4.2 · 功能卡片整合版
+-- ATscrity UI v6.5 · 自动记忆版
 -- 图标细化 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK
 --====================================================================
 local Svc = {
@@ -36,7 +36,7 @@ local BootLbl = Instance.new("TextLabel")
 BootLbl.Size = UDim2.new(1, -20, 0, 60)
 BootLbl.Position = UDim2.new(0, 10, 0, 4)
 BootLbl.BackgroundTransparency = 1
-BootLbl.Text = "ATscrity v6.4.2 启动中…"
+BootLbl.Text = "ATscrity v6.5 启动中…"
 BootLbl.TextColor3 = Color3.new(1, 1, 1)
 BootLbl.TextSize = 14
 BootLbl.Font = Enum.Font.GothamBold
@@ -178,6 +178,7 @@ function Lib.ApplyTheme(idx, instant)
         if instant then UI.Main.BackgroundColor3=T.Main else Lib.T(UI.Main,"Smooth",{BackgroundColor3=T.Main}) end
     end
     for _, h in ipairs(Reg.Hooks) do pcall(h) end
+    if Lib.AutoSave then pcall(Lib.AutoSave) end
 end
 
 --==== 图标（细化版）====
@@ -449,6 +450,7 @@ function Lib.CreateTabSystem(section, sideScroll, stateKey, onSwitch)
                 running[n] = tw
                 tw.Completed:Connect(function() if State[stateKey] ~= n then view.Visible = false end end)
                 tw:Play()
+                task.delay(0.6, function() if State[stateKey] ~= n and view.Visible then view.Visible = false end end)
             end
         end
         if onSwitch then onSwitch(name) end
@@ -618,7 +620,7 @@ Lib.RegElem(HeaderLine, "BackgroundColor3", 0.7)
 
 local LogoIcon = Lib.Icon(Header, "user", 26, Lib.Pal.Primary); LogoIcon.Position = UDim2.fromOffset(16, 16); Lib.RegImg(LogoIcon)
 local NameLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,20), Position = UDim2.fromOffset(52,10), BackgroundTransparency = 1, Text = "ATscrity", TextColor3 = Lib.Pal.Primary, TextSize = 14, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(NameLbl, "Primary")
-local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.4.2", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
+local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.5", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
 
 local TopNav = Lib.New("Frame", {Size = UDim2.fromOffset(210,34), AnchorPoint = Vector2.new(0.5,0), Position = UDim2.new(0.5,0,0,12), BackgroundColor3 = Lib.Theme.Item, BackgroundTransparency = 0.4, ZIndex = 7, Parent = Header})
 Lib.Corner(9, TopNav); Lib.RegElem(TopNav, "BackgroundColor3", 0.7)
@@ -665,15 +667,35 @@ local function MakeWinBtn(x, iconName, cb)
     table.insert(TopBtnList, holder)
     return btn
 end
-MakeWinBtn(0,  "minus", function() State.Minimized = not State.Minimized; Lib.T(Main, "Smooth", {Size = State.Minimized and UDim2.fromOffset(800, 58) or UDim2.fromOffset(800, 540)}) end)
+MakeWinBtn(0,  "minus", function()
+    State.Minimized = not State.Minimized
+    local hAbs = State.Minimized and 58 or 540
+    Lib.T(Main, "Smooth", {Size = UDim2.fromOffset(800, hAbs), Position = clampFor(hAbs)})
+end)
 MakeWinBtn(38, "gear",  function() Lib.SwitchMain("Settings") end)
 MakeWinBtn(76, "x",     function()
+    if Lib.AutoSave then pcall(Lib.AutoSave) end
     Lib.T(UI.MainScale, "Fast", {Scale = 0.85})
     ENV[GUARD].Ready = false
     task.delay(0.12, function() pcall(function() Screen:Destroy() end) end)
 end)
 
 local Content = Lib.New("Frame", {Size = UDim2.new(1,0,1,-58), Position = UDim2.fromOffset(0,58), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 4, Parent = Main})
+
+-- 窗口位置钳制：保证标题栏永远留在屏幕内，可随时拖回
+local function clampFor(hAbs)
+    local okv, vp = pcall(function() return workspace.CurrentCamera.ViewportSize end)
+    if not okv or not vp or not vp.X then return Main.Position end
+    local fs = (State.FitScale or 1)
+    local w = 800 * fs
+    local h = (hAbs or 540) * fs
+    local p = Main.Position
+    local ax = p.X.Scale * vp.X + p.X.Offset
+    local ay = p.Y.Scale * vp.Y + p.Y.Offset
+    if w < vp.X then ax = math.clamp(ax, w/2, vp.X - w/2) else ax = vp.X/2 end
+    if h < vp.Y then ay = math.clamp(ay, h/2, vp.Y - h/2) else ay = vp.Y/2 end
+    return UDim2.new(0, ax, 0, ay)
+end
 
 -- 拖拽
 do
@@ -696,6 +718,7 @@ do
         if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
             local d = i.Position - origin
             Main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+            Main.Position = clampFor(Main.Size.Y.Offset)
         end
     end)
     Lib.C(UIS.InputEnded, function(i)
@@ -856,7 +879,7 @@ local function saveConfig(name)
     }
     pcall(writefile, CONFIG_DIR .. "/" .. name .. ".json", HS:JSONEncode(data))
 end
-local function loadConfig(name)
+local function loadConfig(name, skipFeatures)
     if not isfile or not readfile or not HS then return false end
     local path = CONFIG_DIR .. "/" .. name .. ".json"
     if not isfile(path) then return false end
@@ -872,7 +895,7 @@ local function loadConfig(name)
     State.FlySpeed = data.FlySpeed or 50
     State.WalkSpeed = data.WalkSpeed or 16
     State.JumpPower = data.JumpPower or 50
-    State.Features = data.Features or State.Features
+    if not skipFeatures then State.Features = data.Features or State.Features end
     if data.ThemeIndex and Lib.Presets[data.ThemeIndex] then Lib.ApplyTheme(data.ThemeIndex) end
     return true
 end
@@ -885,6 +908,16 @@ local function listConfigs()
         end
     end
     return out
+end
+-- 自动记忆：改动后 1 秒静默保存到 auto 配置
+local savePending = false
+function Lib.AutoSave()
+    if savePending then return end
+    savePending = true
+    task.delay(1, function()
+        savePending = false
+        pcall(saveConfig, "auto")
+    end)
 end
 
 --==== Binds 系统 ====
@@ -965,6 +998,7 @@ do
             valLbl.Text = tostring(nv)..(suffix or "")
             set(nv)
             if onText then onText(nv) end
+            if Lib.AutoSave then pcall(Lib.AutoSave) end
         end
         local hit = Lib.New("TextButton", {Size = UDim2.new(1, 0, 0, 26), Position = UDim2.new(0, 0, 0.5, -13), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = track})
         hit.InputBegan:Connect(function(i)
@@ -992,6 +1026,7 @@ do
             Lib.T(kn, "Bounce", {Position = State.Features[name] and UDim2.new(1,-19,0.5,-8) or UDim2.new(0,3,0.5,-8)})
             if onToggle then onToggle(State.Features[name]) end
             Lib.Notify({Title = name, Text = State.Features[name] and "开启" or "关闭"})
+            if Lib.AutoSave then pcall(Lib.AutoSave) end
         end)
         if slider then
             makeSlider(c, 66, slider.min, slider.max, slider.get, slider.set, slider.suffix or "", function(nv) descLbl.Text = slider.fmt(nv) end)
@@ -1025,7 +1060,7 @@ do
     local view = HomeMake("UpdateLog", 80, "layers")
     local sc = MakeScroll(view)
     local card = Lib.Control.Card(sc, 84)
-    Lib.Control.Label(card, "v6.4.2 · 功能卡片整合", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
+    Lib.Control.Label(card, "v6.5 · 自动记忆 + 窗口防丢", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
     Lib.Control.Label(card, "手机适配 · 主题层次 · 动画 · 速度渐变 · 重生自动恢复 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK", {Size = UDim2.new(1,-24,0,32), Position = UDim2.fromOffset(14,38), Role = "Secondary", Size_ = 11})
 end
 
@@ -1126,11 +1161,13 @@ do
     local function rebuild()
         for _, c in ipairs(cfgList:GetChildren()) do if c:IsA("GuiObject") then c:Destroy() end end
         local names = listConfigs()
-        if #names == 0 then
+        local shown = {}
+        for _, nm in ipairs(names) do if nm ~= "auto" then table.insert(shown, nm) end end
+        if #shown == 0 then
             Lib.Control.Label(cfgList, "暂无保存的配置", {Size = UDim2.new(1,0,0,20), Role = "Secondary", Size_ = 11})
             return
         end
-        for i, nm in ipairs(names) do
+        for i, nm in ipairs(shown) do
             local row = Lib.Control.Card(cfgList, 40)
             Lib.Control.Label(row, nm, {Size = UDim2.new(1,-140,1,0), Position = UDim2.fromOffset(14,0), Bold = true})
             Lib.Control.Button(row, "加载", {Size = UDim2.fromOffset(60,26), Position = UDim2.new(1,-70,0.5,-13), Primary = true, OnClick = function()
@@ -1205,16 +1242,28 @@ SetSwitch("Appearance")
 Lib.SwitchMain("Home")
 Lib.ApplyTheme(1, true)
 
+--==== 自动记忆恢复（仅外观与数值，功能开关不自动开启）====
+task.spawn(function()
+    if loadConfig("auto", true) then
+        pcall(function()
+            for _, c in ipairs(Main:GetDescendants()) do
+                if c:IsA("UICorner") then c.CornerRadius = UDim.new(0, State.CornerRadius) end
+            end
+        end)
+        pcall(function() Main.BackgroundTransparency = State.WindowTransparency / 100 end)
+    end
+end)
+
 --==== 启动完成 ====
 ENV[GUARD].Ready = true
 task.delay(0.4, function()
-    Lib.Notify({Title = "ATscrity UI v6.3", Text = "已加载 · 功能增强 + 手机适配 + 主题层次", Duration = 3})
+    Lib.Notify({Title = "ATscrity UI v6.5", Text = "已加载 · 功能卡片 + 自动记忆 + 窗口防丢", Duration = 3})
 end)
-print("[ATscrity] v6.4.2 已加载")
+print("[ATscrity] v6.5 已加载")
 end)
 
 if bootOK then
-    BootLbl.Text = "ATscrity v6.4.2 已启动"
+    BootLbl.Text = "ATscrity v6.5 已启动"
     task.delay(1.2, function() pcall(function() BootGui:Destroy() end) end)
 else
     BootLbl.Text = "ATscrity 启动失败：" .. tostring(bootErr)
