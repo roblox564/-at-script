@@ -1,5 +1,5 @@
 --====================================================================
--- ATscrity UI v6.1.1 · 修复版（黑屏修复）
+-- ATscrity UI v6.2 · 质量升级版
 -- 图标细化 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK
 --====================================================================
 local Svc = {
@@ -93,7 +93,7 @@ function Lib.Derive(spec)
         local light = r>0.9 and g>0.9 and b>0.9
         local dblk = math.floor(r*255)==18 and math.floor(g*255)==18 and math.floor(b*255)==18
         local o = {Base = spec, Light = light}
-        if dblk then o.Main,o.Card,o.Item = Color3.fromRGB(0,0,0),Color3.fromRGB(15,15,15),Color3.fromRGB(22,22,22)
+        if dblk then o.Main,o.Card,o.Item = Color3.fromRGB(26,28,36),Color3.fromRGB(36,39,50),Color3.fromRGB(48,52,66)
         elseif light then o.Main,o.Card,o.Item = Color3.fromRGB(242,242,244),Color3.fromRGB(255,255,255),Color3.fromRGB(232,234,238)
         else
             local function S(k) return Color3.new(math.clamp(r*k,0,1),math.clamp(g*k,0,1),math.clamp(b*k,0,1)) end
@@ -103,7 +103,7 @@ function Lib.Derive(spec)
         o.Primary = light and Color3.fromRGB(15,15,15) or Color3.fromRGB(245,245,245)
         o.Secondary = light and Color3.fromRGB(85,85,85) or Color3.fromRGB(145,145,145)
         o.On = light and Color3.fromRGB(20,20,20) or (dblk and Color3.fromRGB(46,213,115) or spec)
-        o.Off = light and Color3.fromRGB(205,205,210) or Color3.fromRGB(38,38,38)
+        o.Off = light and Color3.fromRGB(205,205,210) or Color3.fromRGB(56,61,76)
         return o
     end
     return {Base=spec.Background, Main=spec.Background, Card=spec.Surface, Item=spec.Item, Primary=spec.Text, Secondary=spec.Muted, On=spec.Accent, Off=spec.SwitchOff, Light=Lib.Luma(spec.Background)>0.6}
@@ -302,7 +302,7 @@ function Lib.Control.Slider(parent, title, min, max, def, onChange, suffix)
         valLbl.Text = tostring(nv)..(suffix or "")
         if onChange then onChange(nv) end
     end
-    local hit = Lib.New("TextButton", {Size = UDim2.new(1,0,0,22), Position = UDim2.new(0,0,0.5,-11), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = track})
+    local hit = Lib.New("TextButton", {Size = UDim2.new(1,0,0,30), Position = UDim2.new(0,0,0.5,-15), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = track})
     hit.InputBegan:Connect(function(i)
         if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then dragging = true; apply(i.Position.X) end
     end)
@@ -550,7 +550,8 @@ UI.Screen = Screen; ENV[GUARD].Gui = Screen
 local Main = Lib.New("Frame", {Name = "Main", AnchorPoint = Vector2.new(0.5,0.5), Size = UDim2.fromOffset(800, 540), Position = UDim2.fromScale(0.5,0.5), BackgroundColor3 = Lib.Theme.Main, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 5, Parent = Screen})
 Lib.Corner(12, Main); Lib.RegElem(Main, "BackgroundColor3", 1)
 Lib.Stroke(Lib.Pal.Secondary, 1.2, 0.78, Main)
-UI.Main = Main; UI.MainScale = Lib.New("UIScale", {Scale = 1, Parent = Main})
+UI.Main = Main; UI.MainScale = Lib.New("UIScale", {Scale = 0.88, Parent = Main})
+Lib.T(UI.MainScale, "Bounce", {Scale = 1})
 
 --==== Header ====
 local Header = Lib.New("Frame", {Size = UDim2.new(1,0,0,58), BackgroundTransparency = 1, ZIndex = 6, Parent = Main})
@@ -559,7 +560,7 @@ Lib.RegElem(HeaderLine, "BackgroundColor3", 0.7)
 
 local LogoIcon = Lib.Icon(Header, "user", 26, Lib.Pal.Primary); LogoIcon.Position = UDim2.fromOffset(16, 16); Lib.RegImg(LogoIcon)
 local NameLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,20), Position = UDim2.fromOffset(52,10), BackgroundTransparency = 1, Text = "ATscrity", TextColor3 = Lib.Pal.Primary, TextSize = 14, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(NameLbl, "Primary")
-local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.1.1", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
+local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.2", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
 
 local TopNav = Lib.New("Frame", {Size = UDim2.fromOffset(210,34), AnchorPoint = Vector2.new(0.5,0), Position = UDim2.new(0.5,0,0,12), BackgroundColor3 = Lib.Theme.Item, BackgroundTransparency = 0.4, ZIndex = 7, Parent = Header})
 Lib.Corner(9, TopNav); Lib.RegElem(TopNav, "BackgroundColor3", 0.7)
@@ -608,7 +609,11 @@ local function MakeWinBtn(x, iconName, cb)
 end
 MakeWinBtn(0,  "minus", function() State.Minimized = not State.Minimized; Lib.T(Main, "Smooth", {Size = State.Minimized and UDim2.fromOffset(800, 58) or UDim2.fromOffset(800, 540)}) end)
 MakeWinBtn(38, "gear",  function() Lib.SwitchMain("Settings") end)
-MakeWinBtn(76, "x",     function() pcall(function() Screen:Destroy() end) end)
+MakeWinBtn(76, "x",     function()
+    Lib.T(UI.MainScale, "Fast", {Scale = 0.85})
+    ENV[GUARD].Ready = false
+    task.delay(0.12, function() pcall(function() Screen:Destroy() end) end)
+end)
 
 local Content = Lib.New("Frame", {Size = UDim2.new(1,0,1,-58), Position = UDim2.fromOffset(0,58), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 4, Parent = Main})
 UI.Content = Content
@@ -930,8 +935,8 @@ do
     local view = HomeMake("UpdateLog", 80, "layers")
     local sc = MakeScroll(view)
     local card = Lib.Control.Card(sc, 84)
-    Lib.Control.Label(card, "v6.1.1 · UI + 功能", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
-    Lib.Control.Label(card, "图标细化 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK", {Size = UDim2.new(1,-24,0,32), Position = UDim2.fromOffset(14,38), Role = "Secondary", Size_ = 11})
+    Lib.Control.Label(card, "v6.2 · UI + 功能", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
+    Lib.Control.Label(card, "层次化深色主题 · 弹入/淡出动画 · 触控优化 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK", {Size = UDim2.new(1,-24,0,32), Position = UDim2.fromOffset(14,38), Role = "Secondary", Size_ = 11})
 end
 
 -- ExecutorTest
@@ -1120,6 +1125,6 @@ Lib.ApplyTheme(1, true)
 --==== 启动完成 ====
 ENV[GUARD].Ready = true
 task.delay(0.4, function()
-    Lib.Notify({Title = "ATscrity UI v6.1.1", Text = "修复版已加载 · 图标 + 功能就绪", Duration = 3})
+    Lib.Notify({Title = "ATscrity UI v6.2", Text = "质量升级版已加载 · 主题层次 + 动画优化", Duration = 3})
 end)
-print("[ATscrity] v6.1.1 已加载")
+print("[ATscrity] v6.2 已加载")
