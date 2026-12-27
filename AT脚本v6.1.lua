@@ -1,5 +1,5 @@
 --====================================================================
--- ATscrity UI v6.2.1 · 质量升级版（手机适配）
+-- ATscrity UI v6.3 · 功能增强版
 -- 图标细化 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK
 --====================================================================
 local Svc = {
@@ -497,16 +497,27 @@ Lib.C(RS.Heartbeat, function()
     if UIS:IsKeyDown(Enum.KeyCode.D) then dir = dir + cam.CFrame.RightVector end
     if UIS:IsKeyDown(Enum.KeyCode.Space) then dir = dir + Vector3.new(0,1,0) end
     if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then dir = dir - Vector3.new(0,1,0) end
-    bv.Velocity = dir.Magnitude > 0 and dir.Unit * State.FlySpeed or Vector3.zero
+    local targetVel = dir.Magnitude > 0 and dir.Unit * State.FlySpeed or Vector3.zero
+    bv.Velocity = bv.Velocity:Lerp(targetVel, 0.25)
     if FlyState.BG then FlyState.BG.CFrame = cam.CFrame end
 end)
 
+State.TargetSpeed = nil
 local function setSpeed(v)
+    State.TargetSpeed = v
     local hum = getHum(); if hum then hum.WalkSpeed = v end
 end
 local function setJump(v)
     local hum = getHum(); if hum then hum.UseJumpPower = true; hum.JumpPower = v end
 end
+-- 速度渐变：被游戏重置后也平滑拉回目标值，不出现瞬移式跳变
+Lib.C(RS.Heartbeat, function()
+    local target = State.TargetSpeed
+    if not target then return end
+    local hum = getHum(); if not hum then return end
+    local cur = hum.WalkSpeed
+    if math.abs(cur - target) > 0.5 then hum.WalkSpeed = cur + (target - cur) * 0.2 end
+end)
 
 local noclipConn = nil
 local function noclipToggle(on)
@@ -541,6 +552,15 @@ local function antiAfkToggle(on)
     end
 end
 
+-- 重生自动恢复：角色刷新后已开启的功能自动回来，不用手动重开
+Lib.C(LP.CharacterAdded, function()
+    task.delay(0.6, function()
+        if State.Features.Speed then setSpeed(State.WalkSpeed) end
+        if State.Features.Jump then setJump(State.JumpPower) end
+        if State.Features.Fly then FlyStop(); FlyStart() end
+    end)
+end)
+
 --==== 挂载 GUI ====
 local Screen = Lib.New("ScreenGui", {Name = "ATscrityV6_" .. tostring(math.random(100000, 999999)), ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 999})
 pcall(function() if type(gethui) == "function" then Screen.Parent = gethui() else Screen.Parent = game:GetService("CoreGui") end end)
@@ -564,7 +584,7 @@ Lib.RegElem(HeaderLine, "BackgroundColor3", 0.7)
 
 local LogoIcon = Lib.Icon(Header, "user", 26, Lib.Pal.Primary); LogoIcon.Position = UDim2.fromOffset(16, 16); Lib.RegImg(LogoIcon)
 local NameLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,20), Position = UDim2.fromOffset(52,10), BackgroundTransparency = 1, Text = "ATscrity", TextColor3 = Lib.Pal.Primary, TextSize = 14, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(NameLbl, "Primary")
-local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.2.1", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
+local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.3", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
 
 local TopNav = Lib.New("Frame", {Size = UDim2.fromOffset(210,34), AnchorPoint = Vector2.new(0.5,0), Position = UDim2.new(0.5,0,0,12), BackgroundColor3 = Lib.Theme.Item, BackgroundTransparency = 0.4, ZIndex = 7, Parent = Header})
 Lib.Corner(9, TopNav); Lib.RegElem(TopNav, "BackgroundColor3", 0.7)
@@ -939,8 +959,8 @@ do
     local view = HomeMake("UpdateLog", 80, "layers")
     local sc = MakeScroll(view)
     local card = Lib.Control.Card(sc, 84)
-    Lib.Control.Label(card, "v6.2.1 · UI + 功能", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
-    Lib.Control.Label(card, "层次化深色主题 · 弹入/淡出动画 · 触控优化 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK", {Size = UDim2.new(1,-24,0,32), Position = UDim2.fromOffset(14,38), Role = "Secondary", Size_ = 11})
+    Lib.Control.Label(card, "v6.3 · UI + 功能", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
+    Lib.Control.Label(card, "手机适配 · 主题层次 · 动画 · 速度渐变 · 重生自动恢复 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK", {Size = UDim2.new(1,-24,0,32), Position = UDim2.fromOffset(14,38), Role = "Secondary", Size_ = 11})
 end
 
 -- ExecutorTest
@@ -1129,6 +1149,6 @@ Lib.ApplyTheme(1, true)
 --==== 启动完成 ====
 ENV[GUARD].Ready = true
 task.delay(0.4, function()
-    Lib.Notify({Title = "ATscrity UI v6.2.1", Text = "已加载 · 手机适配 + 主题层次 + 动画优化", Duration = 3})
+    Lib.Notify({Title = "ATscrity UI v6.3", Text = "已加载 · 功能增强 + 手机适配 + 主题层次", Duration = 3})
 end)
-print("[ATscrity] v6.2.1 已加载")
+print("[ATscrity] v6.3 已加载")
