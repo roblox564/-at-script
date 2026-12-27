@@ -1,5 +1,5 @@
 --====================================================================
--- ATscrity UI v6.6 · 自动记忆版
+-- ATscrity UI v6.7 · 自动记忆版
 -- 图标细化 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK
 --====================================================================
 local Svc = {
@@ -36,7 +36,7 @@ local BootLbl = Instance.new("TextLabel")
 BootLbl.Size = UDim2.new(1, -20, 0, 60)
 BootLbl.Position = UDim2.new(0, 10, 0, 4)
 BootLbl.BackgroundTransparency = 1
-BootLbl.Text = "ATscrity v6.6 启动中…"
+BootLbl.Text = "ATscrity v6.7 启动中…"
 BootLbl.TextColor3 = Color3.new(1, 1, 1)
 BootLbl.TextSize = 14
 BootLbl.Font = Enum.Font.GothamBold
@@ -93,7 +93,7 @@ State.Binds = {}
 State.FlySpeed = 50
 State.WalkSpeed = 16
 State.JumpPower = 50
-State.Features = { Fly = false, Speed = false, Jump = false, Noclip = false, AntiAFK = false }
+State.Features = { Fly = false, Speed = false, Jump = false, Noclip = false, AntiAFK = false, ESP = false }
 UI.NavButtons = {}
 UI.Sections = {}
 
@@ -505,7 +505,26 @@ end
 local function getHRP() local c = LP.Character; return c and c:FindFirstChild("HumanoidRootPart") end
 local function getHum() local c = LP.Character; return c and c:FindFirstChildOfClass("Humanoid") end
 
-local FlyState = { BV = nil, BG = nil }
+local FlyState = { BV = nil, BG = nil, UpBtn = nil, DownBtn = nil, Up = false, Down = false }
+-- 手机升降按钮：飞行开启且为触屏设备时出现，按住升/降
+local function flyButtonsShow(show)
+    if show then
+        if FlyState.UpBtn or not UIS.TouchEnabled then return end
+        local function mkBtn(offY, isUp)
+            local b = Lib.New("TextButton", {Size = UDim2.fromOffset(56, 56), Position = UDim2.new(0, 24, 1, offY), BackgroundColor3 = Lib.Theme.Card, BackgroundTransparency = 0.35, Text = isUp and "▲" or "▼", TextColor3 = Lib.Pal.Primary, TextSize = 20, Font = Enum.Font.GothamBold, BorderSizePixel = 0, Parent = UI.Screen, ZIndex = 60})
+            Lib.Corner(28, b)
+            b.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then if isUp then FlyState.Up = true else FlyState.Down = true end end end)
+            b.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then if isUp then FlyState.Up = false else FlyState.Down = false end end end)
+            return b
+        end
+        FlyState.UpBtn = mkBtn(-150, true)
+        FlyState.DownBtn = mkBtn(-86, false)
+    else
+        if FlyState.UpBtn then pcall(function() FlyState.UpBtn:Destroy() end); FlyState.UpBtn = nil end
+        if FlyState.DownBtn then pcall(function() FlyState.DownBtn:Destroy() end); FlyState.DownBtn = nil end
+        FlyState.Up, FlyState.Down = false, false
+    end
+end
 local function FlyStart()
     local hrp = getHRP(); local hum = getHum()
     if not hrp or not hum then return end
@@ -513,12 +532,14 @@ local function FlyStart()
     local bv = Instance.new("BodyVelocity", hrp); bv.MaxForce = Vector3.new(1e5,1e5,1e5); bv.Velocity = Vector3.zero; bv.Name = "ATscrity_BV"
     local bg = Instance.new("BodyGyro", hrp); bg.P = 1e4; bg.D = 1e2; bg.MaxTorque = Vector3.new(1e5,1e5,1e5); bg.CFrame = hrp.CFrame; bg.Name = "ATscrity_BG"
     FlyState.BV, FlyState.BG = bv, bg
+    flyButtonsShow(true)
 end
 local function FlyStop()
     local hum = getHum()
     if hum then hum.PlatformStand = false end
     if FlyState.BV then FlyState.BV:Destroy(); FlyState.BV = nil end
     if FlyState.BG then FlyState.BG:Destroy(); FlyState.BG = nil end
+    flyButtonsShow(false)
 end
 Lib.C(RS.Heartbeat, function()
     if not State.Features.Fly then return end
@@ -532,6 +553,13 @@ Lib.C(RS.Heartbeat, function()
     if UIS:IsKeyDown(Enum.KeyCode.D) then dir = dir + cam.CFrame.RightVector end
     if UIS:IsKeyDown(Enum.KeyCode.Space) then dir = dir + Vector3.new(0,1,0) end
     if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then dir = dir - Vector3.new(0,1,0) end
+    -- 手机：摇杆方向（人物移动方向即飞行方向）
+    pcall(function()
+        local md = hum.MoveDirection
+        if md and md.Magnitude > 0.1 then dir = dir + md end
+    end)
+    if FlyState.Up then dir = dir + Vector3.new(0,1,0) end
+    if FlyState.Down then dir = dir - Vector3.new(0,1,0) end
     local targetVel = dir.Magnitude > 0 and dir.Unit * State.FlySpeed or Vector3.zero
     bv.Velocity = bv.Velocity:Lerp(targetVel, 0.25)
     if FlyState.BG then FlyState.BG.CFrame = cam.CFrame end
@@ -587,6 +615,67 @@ local function antiAfkToggle(on)
     end
 end
 
+--==== 功能：ESP（透视找人）====
+local ESPReg = {}
+local ESPColor = Color3.fromRGB(110, 140, 255)
+local function espClearChar(c)
+    local rec = ESPReg[c]
+    if rec then
+        if rec.HL then pcall(function() rec.HL:Destroy() end) end
+        if rec.BB then pcall(function() rec.BB:Destroy() end) end
+        ESPReg[c] = nil
+    end
+end
+local function espAttach(pl, c)
+    if not c or pl == LP or ESPReg[c] then return end
+    pcall(function()
+        local hl = Instance.new("Highlight")
+        hl.FillColor = ESPColor; hl.FillTransparency = 0.78
+        hl.OutlineColor = ESPColor; hl.OutlineTransparency = 0
+        hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+        hl.Adornee = c; hl.Parent = c
+        local bb = Instance.new("BillboardGui")
+        bb.Size = UDim2.new(0, 140, 0, 22); bb.StudsOffset = Vector3.new(0, 3.2, 0)
+        bb.AlwaysOnTop = true; bb.Adornee = c
+        local head = c:FindFirstChild("Head") or c:FindFirstChildWhichIsA("BasePart")
+        if head then bb.Adornee = head; bb.Parent = head else bb.Parent = c end
+        local t = Instance.new("TextLabel")
+        t.Size = UDim2.fromScale(1, 1); t.BackgroundTransparency = 1
+        t.Text = pl.DisplayName; t.TextColor3 = Color3.new(1, 1, 1)
+        t.TextStrokeTransparency = 0.35; t.TextSize = 12
+        t.Font = Enum.Font.GothamBold; t.Parent = bb
+        ESPReg[c] = { HL = hl, BB = bb }
+    end)
+end
+local function espScan()
+    for _, pl in ipairs(P:GetPlayers()) do
+        if pl ~= LP and pl.Character then espAttach(pl, pl.Character) end
+    end
+    for c in pairs(ESPReg) do
+        if not c.Parent then ESPReg[c] = nil end
+    end
+end
+local espConn, espLast = nil, 0
+local function espToggle(on)
+    if on then
+        espScan()
+        espConn = Lib.C(RS.Heartbeat, function()
+            if not State.Features.ESP then return end
+            local now = os.clock()
+            if now - espLast < 0.5 then return end
+            espLast = now
+            espScan()
+        end)
+    else
+        if espConn then
+            espConn:Disconnect()
+            for i, c in ipairs(Lib.Conns) do if c == espConn then table.remove(Lib.Conns, i); break end end
+            espConn = nil
+        end
+        for c in pairs(ESPReg) do espClearChar(c) end
+    end
+end
+
 -- 重生自动恢复：角色刷新后已开启的功能自动回来，不用手动重开
 Lib.C(LP.CharacterAdded, function()
     task.delay(0.6, function()
@@ -639,7 +728,7 @@ Lib.RegElem(HeaderLine, "BackgroundColor3", 0.7)
 
 local LogoIcon = Lib.Icon(Header, "user", 26, Lib.Pal.Primary); LogoIcon.Position = UDim2.fromOffset(16, 16); Lib.RegImg(LogoIcon)
 local NameLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,20), Position = UDim2.fromOffset(52,10), BackgroundTransparency = 1, Text = "ATscrity", TextColor3 = Lib.Pal.Primary, TextSize = 14, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(NameLbl, "Primary")
-local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.6", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
+local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.7", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
 
 local TopNav = Lib.New("Frame", {Size = UDim2.fromOffset(210,34), AnchorPoint = Vector2.new(0.5,0), Position = UDim2.new(0.5,0,0,12), BackgroundColor3 = Lib.Theme.Item, BackgroundTransparency = 0.4, ZIndex = 7, Parent = Header})
 Lib.Corner(9, TopNav); Lib.RegElem(TopNav, "BackgroundColor3", 0.7)
@@ -952,7 +1041,8 @@ Lib.C(UIS.InputBegan, function(input, processed)
                 elseif feat == "Speed" then setSpeed(State.Features.Speed and State.WalkSpeed or 16)
                 elseif feat == "Jump" then setJump(State.Features.Jump and State.JumpPower or 50)
                 elseif feat == "Noclip" then noclipToggle(State.Features.Noclip)
-                elseif feat == "AntiAFK" then antiAfkToggle(State.Features.AntiAFK) end
+                elseif feat == "AntiAFK" then antiAfkToggle(State.Features.AntiAFK)
+                elseif feat == "ESP" then espToggle(State.Features.ESP) end
                 Lib.Notify({Title = feat, Text = State.Features[feat] and "开启" or "关闭"})
             end
         end
@@ -1039,14 +1129,15 @@ do
         end
         return bg, kn
     end
-    addFeature(4, "Fly", "自由飞行（WASD + 空格 + 左Ctrl下降）", "flame", function(v) if v then FlyStart() else FlyStop() end end,
+    addFeature(4, "ESP", "透视找人：隔墙高亮所有玩家 + 头顶名字", "body", function(v) espToggle(v) end)
+    addFeature(5, "Fly", "自由飞行（电脑WASD / 手机摇杆，▲▼升降）", "flame", function(v) if v then FlyStart() else FlyStop() end end,
         {min = 20, max = 200, get = function() return State.FlySpeed end, set = function(v) State.FlySpeed = v end, fmt = function(v) return "飞行速度 " .. v end})
-    addFeature(5, "Speed", "行走速度提升到 " .. State.WalkSpeed, "flame", function(v) setSpeed(v and State.WalkSpeed or 16) end,
+    addFeature(6, "Speed", "行走速度提升到 " .. State.WalkSpeed, "play", function(v) setSpeed(v and State.WalkSpeed or 16) end,
         {min = 16, max = 200, get = function() return State.WalkSpeed end, set = function(v) State.WalkSpeed = v; if State.Features.Speed then setSpeed(v) end end, fmt = function(v) return "行走速度提升到 " .. v end})
-    addFeature(6, "Jump", "跳跃高度提升到 " .. State.JumpPower, "flame", function(v) setJump(v and State.JumpPower or 50) end,
+    addFeature(7, "Jump", "跳跃高度提升到 " .. State.JumpPower, "layers", function(v) setJump(v and State.JumpPower or 50) end,
         {min = 50, max = 300, get = function() return State.JumpPower end, set = function(v) State.JumpPower = v; if State.Features.Jump then setJump(v) end end, fmt = function(v) return "跳跃高度提升到 " .. v end})
-    addFeature(7, "Noclip", "穿墙", "shield", function(v) noclipToggle(v) end)
-    addFeature(8, "AntiAFK", "防掉线", "shield", function(v) antiAfkToggle(v) end)
+    addFeature(8, "Noclip", "穿墙", "shield", function(v) noclipToggle(v) end)
+    addFeature(9, "AntiAFK", "防掉线", "shield", function(v) antiAfkToggle(v) end)
 end
 
 -- Account
@@ -1066,8 +1157,8 @@ do
     local view = HomeMake("UpdateLog", 80, "layers")
     local sc = MakeScroll(view)
     local card = Lib.Control.Card(sc, 84)
-    Lib.Control.Label(card, "v6.6 · 自动记忆 + 窗口防丢", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
-    Lib.Control.Label(card, "手机适配 · 主题层次 · 动画 · 速度渐变 · 重生自动恢复 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK", {Size = UDim2.new(1,-24,0,32), Position = UDim2.fromOffset(14,38), Role = "Secondary", Size_ = 11})
+    Lib.Control.Label(card, "v6.7 · ESP透视 + 手机飞行", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
+    Lib.Control.Label(card, "ESP隔墙透视+头顶名字 · 手机飞行（摇杆方向+升降按钮） · 功能图标区分 · 自动记忆 · 窗口防丢 · HUD · Binds · Config", {Size = UDim2.new(1,-24,0,32), Position = UDim2.fromOffset(14,38), Role = "Secondary", Size_ = 11})
 end
 
 -- ExecutorTest
@@ -1263,13 +1354,13 @@ end)
 --==== 启动完成 ====
 ENV[GUARD].Ready = true
 task.delay(0.4, function()
-    Lib.Notify({Title = "ATscrity UI v6.6", Text = "已加载 · 功能卡片 + 自动记忆 + 窗口防丢", Duration = 3})
+    Lib.Notify({Title = "ATscrity UI v6.7", Text = "已加载 · 功能卡片 + 自动记忆 + 窗口防丢", Duration = 3})
 end)
-print("[ATscrity] v6.6 已加载")
+print("[ATscrity] v6.7 已加载")
 end)
 
 if bootOK then
-    BootLbl.Text = "ATscrity v6.6 已启动"
+    BootLbl.Text = "ATscrity v6.7 已启动"
     task.delay(1.2, function() pcall(function() BootGui:Destroy() end) end)
 else
     BootLbl.Text = "ATscrity 启动失败：" .. tostring(bootErr)
