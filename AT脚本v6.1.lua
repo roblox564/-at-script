@@ -1,5 +1,5 @@
 --====================================================================
--- ATscrity UI v6.3.1 · 清理加固版
+-- ATscrity UI v6.4 · 真机兼容修复版
 -- 图标细化 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK
 --====================================================================
 local Svc = {
@@ -21,6 +21,27 @@ if type(ENV[GUARD]) == "table" and ENV[GUARD].Ready then
     if alive then return end
 end
 ENV[GUARD] = { Time = os.clock() }
+
+--==== 启动自检浮层 ====
+local BootGui = Instance.new("ScreenGui")
+BootGui.Name = "ATscrityBoot"
+BootGui.ResetOnSpawn = false
+BootGui.DisplayOrder = 9999
+local bootParented = pcall(function()
+    if type(gethui) == "function" then BootGui.Parent = gethui() else BootGui.Parent = game:GetService("CoreGui") end
+end)
+if not bootParented or not BootGui.Parent then BootGui.Parent = LP:WaitForChild("PlayerGui") end
+local BootLbl = Instance.new("TextLabel")
+BootLbl.Size = UDim2.new(1, -20, 0, 60)
+BootLbl.Position = UDim2.new(0, 10, 0, 4)
+BootLbl.BackgroundTransparency = 1
+BootLbl.Text = "ATscrity v6.4 启动中…"
+BootLbl.TextColor3 = Color3.new(1, 1, 1)
+BootLbl.TextSize = 14
+BootLbl.Font = Enum.Font.GothamBold
+BootLbl.TextXAlignment = Enum.TextXAlignment.Left
+BootLbl.TextYAlignment = Enum.TextYAlignment.Top
+BootLbl.Parent = BootGui
 
 local App = { Player = LP, Camera = workspace.CurrentCamera, Lib = {}, State = {}, Registry = {}, UI = {} }
 local Lib, State, Reg, UI = App.Lib, App.State, App.Registry, App.UI
@@ -114,7 +135,11 @@ function Lib.RegElem(o, prop, factor)
     o.Destroying:Connect(function() Reg.ThemeElements[o] = nil end)
 end
 function Lib.RegText(o, role) Reg.TextRoles[o] = role or "Primary"; o.TextColor3 = Lib.Pal[role or "Primary"]; o.Destroying:Connect(function() Reg.TextRoles[o] = nil end) end
-function Lib.RegImg(o) Reg.ThemeImg[o] = true; o.ImageColor3 = Lib.Pal.Primary; o.Destroying:Connect(function() Reg.ThemeImg[o] = nil end) end
+function Lib.RegImg(o)
+    Reg.ThemeImg[o] = true
+    if o:IsA("ImageLabel") or o:IsA("ImageButton") then o.ImageColor3 = Lib.Pal.Primary end
+    o.Destroying:Connect(function() Reg.ThemeImg[o] = nil end)
+end
 function Lib.RegSwitch(bg, get) Reg.Switches[bg] = {Get = get}; bg.Destroying:Connect(function() Reg.Switches[bg] = nil end) end
 function Lib.ApplyTheme(idx, instant)
     local spec = Lib.Presets[idx] or Lib.Presets[1]
@@ -137,7 +162,9 @@ function Lib.ApplyTheme(idx, instant)
     end
     for img in pairs(Reg.ThemeImg) do
         if img.Parent then
-            if instant then img.ImageColor3=P.Primary else Lib.T(img,"Normal",{ImageColor3=P.Primary}) end
+            pcall(function()
+                if instant then img.ImageColor3=P.Primary else Lib.T(img,"Normal",{ImageColor3=P.Primary}) end
+            end)
         end
     end
     for bg, sw in pairs(Reg.Switches) do
@@ -566,6 +593,7 @@ Lib.C(LP.CharacterAdded, function()
     end)
 end)
 
+local bootOK, bootErr = pcall(function()
 --==== 挂载 GUI ====
 local Screen = Lib.New("ScreenGui", {Name = "ATscrityV6_" .. tostring(math.random(100000, 999999)), ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 999})
 pcall(function() if type(gethui) == "function" then Screen.Parent = gethui() else Screen.Parent = game:GetService("CoreGui") end end)
@@ -589,7 +617,7 @@ Lib.RegElem(HeaderLine, "BackgroundColor3", 0.7)
 
 local LogoIcon = Lib.Icon(Header, "user", 26, Lib.Pal.Primary); LogoIcon.Position = UDim2.fromOffset(16, 16); Lib.RegImg(LogoIcon)
 local NameLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,20), Position = UDim2.fromOffset(52,10), BackgroundTransparency = 1, Text = "ATscrity", TextColor3 = Lib.Pal.Primary, TextSize = 14, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(NameLbl, "Primary")
-local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.3.1", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
+local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.4", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
 
 local TopNav = Lib.New("Frame", {Size = UDim2.fromOffset(210,34), AnchorPoint = Vector2.new(0.5,0), Position = UDim2.new(0.5,0,0,12), BackgroundColor3 = Lib.Theme.Item, BackgroundTransparency = 0.4, ZIndex = 7, Parent = Header})
 Lib.Corner(9, TopNav); Lib.RegElem(TopNav, "BackgroundColor3", 0.7)
@@ -962,7 +990,7 @@ do
     local view = HomeMake("UpdateLog", 80, "layers")
     local sc = MakeScroll(view)
     local card = Lib.Control.Card(sc, 84)
-    Lib.Control.Label(card, "v6.3.1 · UI + 功能", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
+    Lib.Control.Label(card, "v6.4 · UI + 功能", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
     Lib.Control.Label(card, "手机适配 · 主题层次 · 动画 · 速度渐变 · 重生自动恢复 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK", {Size = UDim2.new(1,-24,0,32), Position = UDim2.fromOffset(14,38), Role = "Secondary", Size_ = 11})
 end
 
@@ -1154,4 +1182,15 @@ ENV[GUARD].Ready = true
 task.delay(0.4, function()
     Lib.Notify({Title = "ATscrity UI v6.3", Text = "已加载 · 功能增强 + 手机适配 + 主题层次", Duration = 3})
 end)
-print("[ATscrity] v6.3.1 已加载")
+print("[ATscrity] v6.4 已加载")
+end)
+
+if bootOK then
+    BootLbl.Text = "ATscrity v6.4 已启动"
+    task.delay(1.2, function() pcall(function() BootGui:Destroy() end) end)
+else
+    BootLbl.Text = "ATscrity 启动失败：" .. tostring(bootErr)
+    BootLbl.TextColor3 = Color3.new(1, 0.35, 0.35)
+    BootLbl.TextWrapped = true
+    BootLbl.Size = UDim2.new(1, -20, 0, 200)
+end
