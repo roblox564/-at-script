@@ -1,5 +1,5 @@
 --====================================================================
--- ATscrity UI v6.5 · 自动记忆版
+-- ATscrity UI v6.6 · 自动记忆版
 -- 图标细化 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK
 --====================================================================
 local Svc = {
@@ -36,7 +36,7 @@ local BootLbl = Instance.new("TextLabel")
 BootLbl.Size = UDim2.new(1, -20, 0, 60)
 BootLbl.Position = UDim2.new(0, 10, 0, 4)
 BootLbl.BackgroundTransparency = 1
-BootLbl.Text = "ATscrity v6.5 启动中…"
+BootLbl.Text = "ATscrity v6.6 启动中…"
 BootLbl.TextColor3 = Color3.new(1, 1, 1)
 BootLbl.TextSize = 14
 BootLbl.Font = Enum.Font.GothamBold
@@ -613,6 +613,25 @@ State.FitScale = math.min(1, vp.X / 860, vp.Y / 640)
 UI.MainScale = Lib.New("UIScale", {Scale = State.FitScale * 0.88, Parent = Main})
 Lib.T(UI.MainScale, "Bounce", {Scale = State.FitScale})
 
+-- 窗口位置钳制：保证标题栏永远留在屏幕内，可随时拖回（须先于窗口按钮定义）
+local function clampFor(hAbs)
+    local okc, result = pcall(function()
+        local okv, vpc = pcall(function() return workspace.CurrentCamera.ViewportSize end)
+        if not okv or not vpc or not vpc.X then return Main.Position end
+        local fs = (State.FitScale or 1)
+        local w = 800 * fs
+        local h = (hAbs or 540) * fs
+        local p = Main.Position
+        local ax = p.X.Scale * vpc.X + p.X.Offset
+        local ay = p.Y.Scale * vpc.Y + p.Y.Offset
+        if w < vpc.X then ax = math.clamp(ax, w/2, vpc.X - w/2) else ax = vpc.X/2 end
+        if h < vpc.Y then ay = math.clamp(ay, h/2, vpc.Y - h/2) else ay = vpc.Y/2 end
+        return UDim2.new(0, ax, 0, ay)
+    end)
+    if okc and result then return result end
+    return Main.Position
+end
+
 --==== Header ====
 local Header = Lib.New("Frame", {Size = UDim2.new(1,0,0,58), BackgroundTransparency = 1, ZIndex = 6, Parent = Main})
 local HeaderLine = Lib.New("Frame", {Size = UDim2.new(1,0,0,1), Position = UDim2.new(0,0,1,-1), BackgroundColor3 = Lib.Pal.Secondary, BackgroundTransparency = 0.85, BorderSizePixel = 0, ZIndex = 6, Parent = Header})
@@ -620,7 +639,7 @@ Lib.RegElem(HeaderLine, "BackgroundColor3", 0.7)
 
 local LogoIcon = Lib.Icon(Header, "user", 26, Lib.Pal.Primary); LogoIcon.Position = UDim2.fromOffset(16, 16); Lib.RegImg(LogoIcon)
 local NameLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,20), Position = UDim2.fromOffset(52,10), BackgroundTransparency = 1, Text = "ATscrity", TextColor3 = Lib.Pal.Primary, TextSize = 14, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(NameLbl, "Primary")
-local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.5", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
+local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.6", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
 
 local TopNav = Lib.New("Frame", {Size = UDim2.fromOffset(210,34), AnchorPoint = Vector2.new(0.5,0), Position = UDim2.new(0.5,0,0,12), BackgroundColor3 = Lib.Theme.Item, BackgroundTransparency = 0.4, ZIndex = 7, Parent = Header})
 Lib.Corner(9, TopNav); Lib.RegElem(TopNav, "BackgroundColor3", 0.7)
@@ -670,6 +689,7 @@ end
 MakeWinBtn(0,  "minus", function()
     State.Minimized = not State.Minimized
     local hAbs = State.Minimized and 58 or 540
+    if UI.Content then UI.Content.Visible = not State.Minimized end
     Lib.T(Main, "Smooth", {Size = UDim2.fromOffset(800, hAbs), Position = clampFor(hAbs)})
 end)
 MakeWinBtn(38, "gear",  function() Lib.SwitchMain("Settings") end)
@@ -681,21 +701,7 @@ MakeWinBtn(76, "x",     function()
 end)
 
 local Content = Lib.New("Frame", {Size = UDim2.new(1,0,1,-58), Position = UDim2.fromOffset(0,58), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 4, Parent = Main})
-
--- 窗口位置钳制：保证标题栏永远留在屏幕内，可随时拖回
-local function clampFor(hAbs)
-    local okv, vp = pcall(function() return workspace.CurrentCamera.ViewportSize end)
-    if not okv or not vp or not vp.X then return Main.Position end
-    local fs = (State.FitScale or 1)
-    local w = 800 * fs
-    local h = (hAbs or 540) * fs
-    local p = Main.Position
-    local ax = p.X.Scale * vp.X + p.X.Offset
-    local ay = p.Y.Scale * vp.Y + p.Y.Offset
-    if w < vp.X then ax = math.clamp(ax, w/2, vp.X - w/2) else ax = vp.X/2 end
-    if h < vp.Y then ay = math.clamp(ay, h/2, vp.Y - h/2) else ay = vp.Y/2 end
-    return UDim2.new(0, ax, 0, ay)
-end
+UI.Content = Content
 
 -- 拖拽
 do
@@ -1060,7 +1066,7 @@ do
     local view = HomeMake("UpdateLog", 80, "layers")
     local sc = MakeScroll(view)
     local card = Lib.Control.Card(sc, 84)
-    Lib.Control.Label(card, "v6.5 · 自动记忆 + 窗口防丢", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
+    Lib.Control.Label(card, "v6.6 · 自动记忆 + 窗口防丢", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
     Lib.Control.Label(card, "手机适配 · 主题层次 · 动画 · 速度渐变 · 重生自动恢复 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK", {Size = UDim2.new(1,-24,0,32), Position = UDim2.fromOffset(14,38), Role = "Secondary", Size_ = 11})
 end
 
@@ -1257,13 +1263,13 @@ end)
 --==== 启动完成 ====
 ENV[GUARD].Ready = true
 task.delay(0.4, function()
-    Lib.Notify({Title = "ATscrity UI v6.5", Text = "已加载 · 功能卡片 + 自动记忆 + 窗口防丢", Duration = 3})
+    Lib.Notify({Title = "ATscrity UI v6.6", Text = "已加载 · 功能卡片 + 自动记忆 + 窗口防丢", Duration = 3})
 end)
-print("[ATscrity] v6.5 已加载")
+print("[ATscrity] v6.6 已加载")
 end)
 
 if bootOK then
-    BootLbl.Text = "ATscrity v6.5 已启动"
+    BootLbl.Text = "ATscrity v6.6 已启动"
     task.delay(1.2, function() pcall(function() BootGui:Destroy() end) end)
 else
     BootLbl.Text = "ATscrity 启动失败：" .. tostring(bootErr)
