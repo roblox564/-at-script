@@ -137,71 +137,46 @@ function Icons.create(parent, name, col, z)
 end
 
 -- =========================================================================
--- 2. 左上角机械脉冲 Logo（对齐参考图1：Roblox 加粗 + 锯齿框 + AT SCRIPT）
+-- 2. 左上角 Logo（对齐参考图2：黑底 + ROBLOX 加粗蓝字 + 主标题渐变描边，圆润手搓无像素块）
 -- =========================================================================
 local function buildLogo(holderFrame, sizeX, sizeY, zBase)
 	zBase = zBase or 30
 	local root = Instance.new("Frame")
-	root.BackgroundTransparency = 1
+	root.BackgroundColor3 = Color3.fromRGB(14, 16, 15)
+	root.BorderSizePixel = 0
 	root.AnchorPoint = Vector2.new(0.5, 0.5)
 	root.Position = UDim2.fromScale(0.5, 0.5)
 	root.Size = UDim2.fromOffset(sizeX, sizeY)
 	root.ZIndex = zBase; root.Parent = holderFrame
+	corner(root, math.max(6, math.floor(sizeY * 0.22)))
 
-	-- 发光底晕
-	local halo = Instance.new("Frame")
-	halo.BackgroundColor3 = Theme.Accent2; halo.BackgroundTransparency = 0.80
-	halo.AnchorPoint = Vector2.new(0.5, 0.5); halo.Position = UDim2.fromScale(0.5, 0.54)
-	halo.Size = UDim2.fromScale(0.90, 0.74); halo.BorderSizePixel = 0
-	halo.ZIndex = zBase; halo.Parent = root; corner(halo, 999)
-
-	-- 顶部 Roblox 加粗
-	local rob = label(root, UDim2.fromScale(0.5, 0.14), UDim2.fromScale(0.68, 0.16), "ROBLOX", math.max(8, math.floor(sizeY * 0.135)), Theme.Accent, true, Enum.TextXAlignment.Center)
+	-- 顶部 ROBLOX 加粗（蓝）
+	local rob = label(root, UDim2.fromScale(0.5, 0.17), UDim2.fromScale(0.72, 0.2), "ROBLOX", math.max(7, math.floor(sizeY * 0.16)), Theme.Accent, true, Enum.TextXAlignment.Center)
 	rob.Font = Enum.Font.GothamBlack
 	rob.ZIndex = zBase + 2
-	stroke(rob, Theme.Bg, 0.1, 2)
 
-	-- 像素故障碎块
-	for _, d in ipairs({
-		{0.14, 0.10, 6, 4}, {0.18, 0.15, 4, 3}, {0.84, 0.10, 6, 4}, {0.80, 0.15, 4, 3},
-	}) do
-		local sq = Instance.new("Frame")
-		sq.BackgroundColor3 = Theme.Accent; sq.BorderSizePixel = 0
-		sq.AnchorPoint = Vector2.new(0.5, 0.5)
-		sq.Position = UDim2.fromScale(d[1], d[2])
-		sq.Size = UDim2.fromOffset(d[3], d[4])
-		sq.ZIndex = zBase + 2; sq.Parent = root
+	-- 两侧小故障短条（圆润细条）
+	for _, d in ipairs({ {0.15, 0.21, -10}, {0.85, 0.21, 10} }) do
+		local dash = Instance.new("Frame")
+		dash.BackgroundColor3 = Theme.Accent; dash.BackgroundTransparency = 0.3
+		dash.BorderSizePixel = 0; dash.AnchorPoint = Vector2.new(0.5, 0.5)
+		dash.Position = UDim2.fromScale(d[1], d[2])
+		dash.Size = UDim2.fromOffset(math.max(6, math.floor(sizeX * 0.07)), 2)
+		dash.Rotation = d[3]; dash.ZIndex = zBase + 2; dash.Parent = root
+		corner(dash, 999)
 	end
 
-	-- 机甲锯齿外框
-	local spikes = {
-		{0.05, 0.36, -24, 0.20, 5}, {0.05, 0.72, 24, 0.20, 5},
-		{0.95, 0.36, 24, 0.20, 5},  {0.95, 0.72, -24, 0.20, 5},
-		{0.24, 0.28, 0, 0.12, 3.5}, {0.76, 0.28, 0, 0.12, 3.5},
-		{0.28, 0.84, -16, 0.16, 4}, {0.72, 0.84, 16, 0.16, 4},
-	}
-	for _, s in ipairs(spikes) do
-		local bar = Instance.new("Frame")
-		bar.BackgroundColor3 = Theme.Accent; bar.BackgroundTransparency = 0.02
-		bar.BorderSizePixel = 0; bar.AnchorPoint = Vector2.new(0.5, 0.5)
-		bar.Position = UDim2.fromScale(s[1], s[2])
-		bar.Size = UDim2.fromOffset(math.floor(sizeX * s[4]), s[5])
-		bar.Rotation = s[3]; bar.ZIndex = zBase + 1; bar.Parent = root
-		corner(bar, 999)
-	end
-
-	-- 主标题多层描边堆叠
+	-- 主标题：AT脚本 多层描边 + 渐变填充
 	local th = Instance.new("Frame")
 	th.BackgroundTransparency = 1; th.AnchorPoint = Vector2.new(0.5, 0.5)
-	th.Position = UDim2.fromScale(0.5, 0.55); th.Size = UDim2.fromScale(0.90, 0.42)
-	th.Rotation = -5; th.ZIndex = zBase + 4; th.Parent = root
+	th.Position = UDim2.fromScale(0.5, 0.60); th.Size = UDim2.fromScale(0.94, 0.52)
+	th.Rotation = -4; th.ZIndex = zBase + 4; th.Parent = root
 
-	local txt = "AT SCRIPT"
-	local fs = math.max(11, math.floor(sizeX * 0.165))
+	local txt = "AT脚本"
+	local fs = math.max(12, math.floor(sizeY * 0.34))
 	for _, layer in ipairs({
-		{ Theme.Accent, 0, 10, zBase + 4, true },
-		{ Theme.Bg, 0, 6, zBase + 5, false },
-		{ Theme.Accent, 0, 2.5, zBase + 6, false },
+		{ Theme.Accent, 0, math.max(2, sizeY * 0.08), zBase + 4, true },
+		{ Color3.fromRGB(10, 12, 11), 0, math.max(1.5, sizeY * 0.05), zBase + 5, false },
 	}) do
 		local l = label(th, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), txt, fs, layer[1], true, Enum.TextXAlignment.Center)
 		l.Font = Enum.Font.GothamBlack
@@ -213,15 +188,15 @@ local function buildLogo(holderFrame, sizeX, sizeY, zBase)
 	fillTxt.Font = Enum.Font.GothamBlack
 	fillTxt.ZIndex = zBase + 7
 	grad(fillTxt, 90, ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(232, 253, 255)),
-		ColorSequenceKeypoint.new(0.45, Theme.Accent),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(36, 164, 245)),
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(214, 246, 255)),
+		ColorSequenceKeypoint.new(0.5, Theme.Accent),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(56, 132, 255)),
 	}))
 	return root
 end
 
 -- =========================================================================
--- 3. 发光立体方块徽章（对齐参考图2右侧）
+-- 3. 全息投影徽章（玻璃拟态：发光底座 + 光束 + 悬浮全息方块，伪3D旋转）
 -- =========================================================================
 local function buildCubeBadge(parent, sizePx, mainText, subText, posScale)
 	local h = Instance.new("Frame")
@@ -230,34 +205,82 @@ local function buildCubeBadge(parent, sizePx, mainText, subText, posScale)
 	h.Size = UDim2.fromOffset(sizePx, sizePx)
 	h.ZIndex = 26; h.Parent = parent
 
-	local orb = Instance.new("Frame")
-	orb.BackgroundTransparency = 1; orb.AnchorPoint = Vector2.new(0.5, 0.5)
-	orb.Position = UDim2.fromScale(0.5, 0.5); orb.Size = UDim2.fromScale(1.34, 1.34)
-	orb.Rotation = -24; orb.ZIndex = 23; orb.Parent = h
-	corner(orb, 999); stroke(orb, Theme.Accent, 0.62, 1.4)
+	-- 底座发射器（发光椭圆 + 外晕）
+	local baseGlow = Instance.new("Frame")
+	baseGlow.BackgroundColor3 = Theme.Accent; baseGlow.BackgroundTransparency = 0.84
+	baseGlow.BorderSizePixel = 0; baseGlow.AnchorPoint = Vector2.new(0.5, 1)
+	baseGlow.Position = UDim2.fromScale(0.5, 0.98); baseGlow.Size = UDim2.fromScale(0.9, 0.13)
+	baseGlow.ZIndex = 23; baseGlow.Parent = h; corner(baseGlow, 999)
+	local base = Instance.new("Frame")
+	base.BackgroundColor3 = Theme.Accent; base.BackgroundTransparency = 0.5
+	base.BorderSizePixel = 0; base.AnchorPoint = Vector2.new(0.5, 1)
+	base.Position = UDim2.fromScale(0.5, 0.98); base.Size = UDim2.fromScale(0.46, 0.06)
+	base.ZIndex = 24; base.Parent = h; corner(base, 999)
 
-	local cube = Instance.new("Frame")
-	cube.BackgroundColor3 = Color3.fromRGB(14, 38, 84)
-	cube.AnchorPoint = Vector2.new(0.5, 0.5); cube.Position = UDim2.fromScale(0.5, 0.5)
-	cube.Size = UDim2.fromScale(0.72, 0.72); cube.Rotation = -8
-	cube.ZIndex = 25; cube.Parent = h
-	corner(cube, 12); stroke(cube, Theme.Accent, 0.16, 1.8)
-	grad(cube, 135, ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(84, 188, 255)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(20, 56, 128)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 20, 48)),
+	-- 光束（下亮上透）
+	local beam = Instance.new("Frame")
+	beam.BackgroundColor3 = Theme.Accent; beam.BackgroundTransparency = 0.7
+	beam.BorderSizePixel = 0; beam.AnchorPoint = Vector2.new(0.5, 1)
+	beam.Position = UDim2.fromScale(0.5, 0.97); beam.Size = UDim2.fromScale(0.3, 0.6)
+	beam.ZIndex = 23; beam.Parent = h; corner(beam, 999)
+	grad(beam, 90, ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Theme.Accent),
+		ColorSequenceKeypoint.new(1, Theme.Accent),
 	}), NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.04),
-		NumberSequenceKeypoint.new(0.5, 0.18),
-		NumberSequenceKeypoint.new(1, 0.08),
+		NumberSequenceKeypoint.new(0, 0.96),
+		NumberSequenceKeypoint.new(1, 0.3),
 	}))
 
-	local sub = label(h, UDim2.fromScale(0.5, 0.34), UDim2.fromScale(0.74, 0.14), "ROBLOX", 7, Theme.Sub, true, Enum.TextXAlignment.Center)
-	sub.Rotation = -8; sub.ZIndex = 27
-	local mt = label(h, UDim2.fromScale(0.5, 0.54), UDim2.fromScale(0.92, 0.24), mainText, math.max(11, math.floor(sizePx * 0.19)), Theme.Text, true, Enum.TextXAlignment.Center)
-	mt.Font = Enum.Font.GothamBlack; mt.Rotation = -8; mt.ZIndex = 28
-	local st = label(h, UDim2.fromScale(0.5, 0.72), UDim2.fromScale(0.74, 0.12), subText, 7, Theme.Accent, true, Enum.TextXAlignment.Center)
-	st.Rotation = -8; st.ZIndex = 27
+	-- 全息方块（玻璃拟态：半透明渐变 + 亮描边 + 玻璃高光 + 扫描线）
+	local cube = Instance.new("Frame")
+	cube.BackgroundColor3 = Color3.fromRGB(80, 140, 255)
+	cube.BackgroundTransparency = 0.62
+	cube.BorderSizePixel = 0
+	cube.AnchorPoint = Vector2.new(0.5, 0.5)
+	cube.Position = UDim2.fromScale(0.5, 0.40)
+	cube.Size = UDim2.fromScale(0.6, 0.6)
+	cube.ZIndex = 25; cube.Parent = h
+	corner(cube, 12); stroke(cube, Theme.Accent, 0.1, 1.8)
+	grad(cube, 120, ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(150, 205, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(40, 90, 220)),
+	}), NumberSequence.new(0.35))
+	local hl = Instance.new("Frame")
+	hl.BackgroundColor3 = Color3.fromRGB(255, 255, 255); hl.BackgroundTransparency = 0.86
+	hl.BorderSizePixel = 0
+	hl.Position = UDim2.fromOffset(4, 3); hl.Size = UDim2.new(1, -8, 0, 5)
+	hl.ZIndex = 26; hl.Parent = cube; corner(hl, 999)
+	for i = 1, 3 do
+		local sl = Instance.new("Frame")
+		sl.BackgroundColor3 = Theme.Accent; sl.BackgroundTransparency = 0.8
+		sl.BorderSizePixel = 0
+		sl.Position = UDim2.fromScale(0, 0.22 + i * 0.2); sl.Size = UDim2.fromScale(1, 1)
+		sl.ZIndex = 26; sl.Parent = cube
+	end
+
+	-- 全息文字（半透明悬浮感）
+	local sub = label(h, UDim2.fromScale(0.5, 0.28), UDim2.fromScale(0.74, 0.12), "ROBLOX", 7, Theme.Accent, true, Enum.TextXAlignment.Center)
+	sub.ZIndex = 27; sub.TextTransparency = 0.15
+	local mt = label(h, UDim2.fromScale(0.5, 0.44), UDim2.fromScale(0.92, 0.22), mainText, math.max(11, math.floor(sizePx * 0.19)), Theme.Text, true, Enum.TextXAlignment.Center)
+	mt.Font = Enum.Font.GothamBlack; mt.ZIndex = 28; mt.TextTransparency = 0.1
+	local st = label(h, UDim2.fromScale(0.5, 0.58), UDim2.fromScale(0.74, 0.10), subText, 7, Theme.Accent, true, Enum.TextXAlignment.Center)
+	st.ZIndex = 27; st.TextTransparency = 0.15
+
+	-- 动画：悬浮 + 伪3D旋转 + 偶发闪烁
+	task.spawn(function()
+		local t = 0
+		local cubeH = math.floor(sizePx * 0.6)
+		while cube.Parent do
+			t += 0.03
+			local sx = math.abs(math.cos(t * 0.9))
+			local w = math.max(8, math.floor(sizePx * 0.6 * math.max(sx, 0.12)))
+			cube.Size = UDim2.fromOffset(w, cubeH)
+			cube.Position = UDim2.new(0.5, 0, 0.40, math.floor(math.sin(t * 1.6) * 3))
+			cube.Rotation = math.sin(t * 0.7) * 3
+			cube.BackgroundTransparency = (math.random() < 0.04) and 0.45 or 0.62
+			task.wait(0.03)
+		end
+	end)
 	return h
 end
 
@@ -415,7 +438,7 @@ local scroll = Instance.new("ScrollingFrame")
 scroll.BackgroundTransparency = 1; scroll.BorderSizePixel = 0
 scroll.Position = UDim2.fromOffset(14, 62)
 scroll.Size = UDim2.new(1, -28, 1, -78)
-scroll.CanvasSize = UDim2.new(0, 0, 0, 640)
+scroll.CanvasSize = UDim2.new(0, 0, 0, 840)
 scroll.ScrollBarThickness = 2; scroll.ScrollBarImageColor3 = Theme.Accent
 scroll.ZIndex = 16; scroll.Parent = win
 
@@ -466,21 +489,47 @@ jumpBtn.MouseButton1Click:Connect(function()
 	showToast("已复制脚本链接")
 end)
 
--- 右侧发光立体方块换成 AT 脚本 Logo
+-- 右侧全息投影徽章
 buildCubeBadge(hero, 128, "AT", "SCRIPT", Vector2.new(0.80, 0.50))
+
+-- 3D 全息 Logo 展示（主页 · 自动旋转）
+local logo3dPanel = glass(scroll, UDim2.fromOffset(4, 280), UDim2.new(1, -12, 0, 180), {
+	Color = Color3.fromRGB(10, 16, 34), Transparency = 0.10, Radius = 16, ZIndex = 18,
+	StrokeColor = Theme.Accent, StrokeTrans = 0.45, StrokeThick = 1.2,
+})
+label(logo3dPanel, UDim2.fromOffset(20, 12), UDim2.fromOffset(300, 18), "3D LOGO · 全息展示", 13, Theme.Text, true)
+label(logo3dPanel, UDim2.fromOffset(20, 32), UDim2.fromOffset(300, 14), "自动旋转 · 玻璃拟态", 9, Theme.Muted, false)
+
+local spinStage = Instance.new("Frame")
+spinStage.BackgroundTransparency = 1
+spinStage.Position = UDim2.new(0, 0, 0, 52); spinStage.Size = UDim2.new(1, 0, 1, -60)
+spinStage.ZIndex = 19; spinStage.Parent = logo3dPanel
+
+local spinLogo = buildLogo(spinStage, 150, 104, 20)
+task.spawn(function()
+	local t = 0
+	while spinLogo.Parent do
+		t += 0.03
+		local sx = math.cos(t * 1.1)
+		local w = math.max(10, math.floor(150 * math.abs(sx)))
+		spinLogo.Size = UDim2.fromOffset(w, 104)
+		spinLogo.Rotation = math.sin(t * 0.6) * 3
+		task.wait(0.03)
+	end
+end)
 
 -- 分隔线
 local div = Instance.new("Frame")
 div.BackgroundColor3 = Theme.Stroke; div.BackgroundTransparency = 0.55
-div.BorderSizePixel = 0; div.Position = UDim2.fromOffset(4, 286)
+div.BorderSizePixel = 0; div.Position = UDim2.fromOffset(4, 476)
 div.Size = UDim2.new(1, -12, 0, 1); div.ZIndex = 19; div.Parent = scroll
 
-smallTag(310, "LIBRARY", "关于 AT 脚本 UI")
-label(scroll, UDim2.fromOffset(4, 330), UDim2.fromOffset(420, 40), "关于 AT 脚本 UI", 30, Theme.Text, true)
-label(scroll, UDim2.fromOffset(6, 374), UDim2.fromOffset(360, 16), "AT 脚本展示 UI 面板", 11, Theme.Sub, false)
+smallTag(500, "LIBRARY", "关于 AT 脚本 UI")
+label(scroll, UDim2.fromOffset(4, 520), UDim2.fromOffset(420, 40), "关于 AT 脚本 UI", 30, Theme.Text, true)
+label(scroll, UDim2.fromOffset(6, 564), UDim2.fromOffset(360, 16), "AT 脚本展示 UI 面板", 11, Theme.Sub, false)
 
 -- 团队介绍 + 开发信息预留
-local dev = glass(scroll, UDim2.fromOffset(4, 404), UDim2.new(1, -12, 0, 220), {
+local dev = glass(scroll, UDim2.fromOffset(4, 594), UDim2.new(1, -12, 0, 220), {
 	Color = Theme.Card, Transparency = 0.18, Radius = 16, ZIndex = 18,
 })
 label(dev, UDim2.fromOffset(20, 16), UDim2.fromOffset(320, 22), "AT SCRIPT 团队介绍", 16, Theme.Text, true)
