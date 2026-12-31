@@ -1,0 +1,953 @@
+--!nocheck
+-- =========================================================================
+-- AT SCRIPT · 通用暗黑液态玻璃 UI 完整版
+-- 结构：左上角机甲 Logo + 脚本信息 + 大服务器发光方块卡 + LIBRARY + 开发信息预留
+-- 功能：折叠胶囊内包含 飞行 / 滑动+输入速度 / 夜视 / NPC透视 / 玩家透视 / 防摔
+-- 适配：手机居中自适应 / 可拖拽 / 无音乐条 / 无外链
+-- =========================================================================
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+repeat task.wait() until workspace.CurrentCamera
+local camera = workspace.CurrentCamera
+
+-- =========================================================================
+-- 1. 主题与图标系统（纯代码自绘）
+-- =========================================================================
+local Theme = {
+	Bg       = Color3.fromRGB(6, 8, 13),
+	Panel    = Color3.fromRGB(12, 16, 24),
+	Card     = Color3.fromRGB(18, 24, 36),
+	Card2    = Color3.fromRGB(25, 33, 50),
+	Input    = Color3.fromRGB(8, 11, 18),
+	Text     = Color3.fromRGB(242, 248, 255),
+	Sub      = Color3.fromRGB(168, 190, 224),
+	Muted    = Color3.fromRGB(102, 122, 152),
+	Accent   = Color3.fromRGB(112, 222, 255),
+	Accent2  = Color3.fromRGB(32, 124, 240),
+	Pink     = Color3.fromRGB(255, 96, 132),
+	Green    = Color3.fromRGB(68, 232, 160),
+	Red      = Color3.fromRGB(255, 106, 128),
+	Stroke   = Color3.fromRGB(136, 196, 245),
+	Fast     = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	Norm     = TweenInfo.new(0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	Smooth   = TweenInfo.new(0.30, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+}
+
+local function corner(i, r)
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, r); c.Parent = i; return c
+end
+local function stroke(i, col, tr, th)
+	local s = Instance.new("UIStroke"); s.Color = col or Theme.Stroke
+	s.Transparency = tr or 0.75; s.Thickness = th or 1
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; s.Parent = i; return s
+end
+local function grad(i, rot, cols, trs)
+	local g = Instance.new("UIGradient"); g.Rotation = rot or 145
+	g.Color = cols; if trs then g.Transparency = trs end; g.Parent = i; return g
+end
+local function tw(i, info, props)
+	local t = TweenService:Create(i, info, props); t:Play(); return t
+end
+local function label(p, pos, size, text, ts, col, bold, align)
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1; l.Position = pos; l.Size = size
+	l.Font = bold and Enum.Font.GothamBold or Enum.Font.GothamMedium
+	l.TextSize = ts or 12; l.TextColor3 = col or Theme.Text; l.Text = text or ""
+	l.TextXAlignment = align or Enum.TextXAlignment.Left; l.ZIndex = 22; l.Parent = p
+	return l
+end
+local function glass(p, pos, size, opts)
+	opts = opts or {}
+	local f = Instance.new("Frame")
+	f.BackgroundColor3 = opts.Color or Theme.Card
+	f.BackgroundTransparency = opts.Transparency or 0.18
+	f.BorderSizePixel = 0; f.Position = pos; f.Size = size
+	f.ZIndex = opts.ZIndex or 18; f.Parent = p
+	corner(f, opts.Radius or 14)
+	stroke(f, opts.StrokeColor or Theme.Stroke, opts.StrokeTrans or 0.72, opts.StrokeThick or 1)
+	if opts.Highlight ~= false then
+		local hl = Instance.new("Frame")
+		hl.BackgroundColor3 = Theme.Accent
+		hl.BackgroundTransparency = 0.84; hl.BorderSizePixel = 0
+		hl.Position = UDim2.fromOffset(6, 1); hl.Size = UDim2.new(1, -12, 0, 1)
+		hl.ZIndex = (opts.ZIndex or 18) + 1; hl.Active = false; hl.Parent = f
+		corner(hl, 999)
+	end
+	return f
+end
+
+local Icons = {}
+local iconMap = setmetatable({}, { __mode = "k" })
+local function ipart(root, col, z, cfg)
+	local f = Instance.new("Frame")
+	f.BackgroundColor3 = col; f.BorderSizePixel = 0; f.Active = false
+	f.AnchorPoint = cfg.A or Vector2.new(0.5, 0.5)
+	f.Position = cfg.P or UDim2.fromScale(0.5, 0.5)
+	f.Size = cfg.S or UDim2.fromScale(0.2, 0.2)
+	f.Rotation = cfg.R or 0; f.ZIndex = z; f.Parent = root
+	if cfg.Rad then corner(f, 999) elseif cfg.C then corner(f, cfg.C) end
+	return f
+end
+function Icons.create(parent, name, col, z)
+	local c = col or Theme.Text; local zz = z or 24
+	local root = Instance.new("Frame")
+	root.BackgroundTransparency = 1; root.Size = UDim2.fromScale(1, 1)
+	root.Active = false; root.ZIndex = zz; root.Parent = parent
+	local parts = {}
+	local function P(cfg) local f = ipart(root, c, zz + 1, cfg); table.insert(parts, f); return f end
+	if name == "home" then
+		P({ S = UDim2.fromScale(0.42, 0.09), P = UDim2.fromScale(0.30, 0.40), R = -42, Rad = true })
+		P({ S = UDim2.fromScale(0.42, 0.09), P = UDim2.fromScale(0.70, 0.40), R = 42, Rad = true })
+		P({ S = UDim2.fromScale(0.40, 0.36), P = UDim2.fromScale(0.50, 0.64), C = 2 })
+	elseif name == "close" then
+		P({ S = UDim2.fromScale(0.46, 0.085), R = 45, Rad = true })
+		P({ S = UDim2.fromScale(0.46, 0.085), R = -45, Rad = true })
+	elseif name == "minus" then
+		P({ S = UDim2.fromScale(0.46, 0.085), Rad = true })
+	elseif name == "dock" then
+		P({ S = UDim2.fromScale(0.34, 0.40), P = UDim2.fromScale(0.38, 0.50), C = 2 })
+		P({ S = UDim2.fromScale(0.20, 0.08), P = UDim2.fromScale(0.68, 0.50), C = 1 })
+	elseif name == "copy" then
+		P({ S = UDim2.fromScale(0.36, 0.36), P = UDim2.fromScale(0.40, 0.40), C = 2 })
+		P({ S = UDim2.fromScale(0.36, 0.36), P = UDim2.fromScale(0.60, 0.60), C = 2 })
+	elseif name == "menu" then
+		P({ S = UDim2.fromScale(0.46, 0.085), P = UDim2.fromScale(0.5, 0.30), Rad = true })
+		P({ S = UDim2.fromScale(0.46, 0.085), P = UDim2.fromScale(0.5, 0.50), Rad = true })
+		P({ S = UDim2.fromScale(0.46, 0.085), P = UDim2.fromScale(0.5, 0.70), Rad = true })
+	elseif name == "shield" then
+		P({ S = UDim2.fromScale(0.50, 0.16), P = UDim2.fromScale(0.5, 0.28), C = 2 })
+		P({ S = UDim2.fromScale(0.42, 0.34), P = UDim2.fromScale(0.5, 0.54), C = 2 })
+		P({ S = UDim2.fromScale(0.26, 0.14), P = UDim2.fromScale(0.5, 0.76), C = 2 })
+	elseif name == "bolt" then
+		P({ S = UDim2.fromScale(0.40, 0.10), P = UDim2.fromScale(0.56, 0.32), R = 26, Rad = true })
+		P({ S = UDim2.fromScale(0.34, 0.10), P = UDim2.fromScale(0.44, 0.50), R = -24, Rad = true })
+		P({ S = UDim2.fromScale(0.40, 0.10), P = UDim2.fromScale(0.42, 0.70), R = 26, Rad = true })
+	else
+		P({ S = UDim2.fromScale(0.42, 0.42), Rad = true })
+	end
+	iconMap[root] = parts
+	return root
+end
+
+-- =========================================================================
+-- 2. 左上角机械脉冲 Logo（对齐参考图1：Roblox 加粗 + 锯齿框 + AT SCRIPT）
+-- =========================================================================
+local function buildLogo(holderFrame, sizeX, sizeY, zBase)
+	zBase = zBase or 30
+	local root = Instance.new("Frame")
+	root.BackgroundTransparency = 1
+	root.AnchorPoint = Vector2.new(0.5, 0.5)
+	root.Position = UDim2.fromScale(0.5, 0.5)
+	root.Size = UDim2.fromOffset(sizeX, sizeY)
+	root.ZIndex = zBase; root.Parent = holderFrame
+
+	-- 发光底晕
+	local halo = Instance.new("Frame")
+	halo.BackgroundColor3 = Theme.Accent2; halo.BackgroundTransparency = 0.80
+	halo.AnchorPoint = Vector2.new(0.5, 0.5); halo.Position = UDim2.fromScale(0.5, 0.54)
+	halo.Size = UDim2.fromScale(0.90, 0.74); halo.BorderSizePixel = 0
+	halo.ZIndex = zBase; halo.Parent = root; corner(halo, 999)
+
+	-- 顶部 Roblox 加粗
+	local rob = label(root, UDim2.fromScale(0.5, 0.14), UDim2.fromScale(0.68, 0.16), "ROBLOX", math.max(8, math.floor(sizeY * 0.135)), Theme.Accent, true, Enum.TextXAlignment.Center)
+	rob.Font = Enum.Font.GothamBlack
+	rob.ZIndex = zBase + 2
+	stroke(rob, Theme.Bg, 0.1, 2)
+
+	-- 像素故障碎块
+	for _, d in ipairs({
+		{0.14, 0.10, 6, 4}, {0.18, 0.15, 4, 3}, {0.84, 0.10, 6, 4}, {0.80, 0.15, 4, 3},
+	}) do
+		local sq = Instance.new("Frame")
+		sq.BackgroundColor3 = Theme.Accent; sq.BorderSizePixel = 0
+		sq.AnchorPoint = Vector2.new(0.5, 0.5)
+		sq.Position = UDim2.fromScale(d[1], d[2])
+		sq.Size = UDim2.fromOffset(d[3], d[4])
+		sq.ZIndex = zBase + 2; sq.Parent = root
+	end
+
+	-- 机甲锯齿外框
+	local spikes = {
+		{0.05, 0.36, -24, 0.20, 5}, {0.05, 0.72, 24, 0.20, 5},
+		{0.95, 0.36, 24, 0.20, 5},  {0.95, 0.72, -24, 0.20, 5},
+		{0.24, 0.28, 0, 0.12, 3.5}, {0.76, 0.28, 0, 0.12, 3.5},
+		{0.28, 0.84, -16, 0.16, 4}, {0.72, 0.84, 16, 0.16, 4},
+	}
+	for _, s in ipairs(spikes) do
+		local bar = Instance.new("Frame")
+		bar.BackgroundColor3 = Theme.Accent; bar.BackgroundTransparency = 0.02
+		bar.BorderSizePixel = 0; bar.AnchorPoint = Vector2.new(0.5, 0.5)
+		bar.Position = UDim2.fromScale(s[1], s[2])
+		bar.Size = UDim2.fromOffset(math.floor(sizeX * s[4]), s[5])
+		bar.Rotation = s[3]; bar.ZIndex = zBase + 1; bar.Parent = root
+		corner(bar, 999)
+	end
+
+	-- 主标题多层描边堆叠
+	local th = Instance.new("Frame")
+	th.BackgroundTransparency = 1; th.AnchorPoint = Vector2.new(0.5, 0.5)
+	th.Position = UDim2.fromScale(0.5, 0.55); th.Size = UDim2.fromScale(0.90, 0.42)
+	th.Rotation = -5; th.ZIndex = zBase + 4; th.Parent = root
+
+	local txt = "AT SCRIPT"
+	local fs = math.max(11, math.floor(sizeX * 0.165))
+	for _, layer in ipairs({
+		{ Theme.Accent, 0, 10, zBase + 4, true },
+		{ Theme.Bg, 0, 6, zBase + 5, false },
+		{ Theme.Accent, 0, 2.5, zBase + 6, false },
+	}) do
+		local l = label(th, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), txt, fs, layer[1], true, Enum.TextXAlignment.Center)
+		l.Font = Enum.Font.GothamBlack
+		l.TextTransparency = layer[5] and 1 or 0
+		l.ZIndex = layer[4]
+		stroke(l, layer[1], layer[2], layer[3])
+	end
+	local fillTxt = label(th, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), txt, fs, Theme.Accent, true, Enum.TextXAlignment.Center)
+	fillTxt.Font = Enum.Font.GothamBlack
+	fillTxt.ZIndex = zBase + 7
+	grad(fillTxt, 90, ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(232, 253, 255)),
+		ColorSequenceKeypoint.new(0.45, Theme.Accent),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(36, 164, 245)),
+	}))
+	return root
+end
+
+-- =========================================================================
+-- 3. 发光立体方块徽章（对齐参考图2右侧）
+-- =========================================================================
+local function buildCubeBadge(parent, sizePx, mainText, subText, posScale)
+	local h = Instance.new("Frame")
+	h.BackgroundTransparency = 1; h.AnchorPoint = Vector2.new(0.5, 0.5)
+	h.Position = UDim2.fromScale(posScale.X, posScale.Y)
+	h.Size = UDim2.fromOffset(sizePx, sizePx)
+	h.ZIndex = 26; h.Parent = parent
+
+	local orb = Instance.new("Frame")
+	orb.BackgroundTransparency = 1; orb.AnchorPoint = Vector2.new(0.5, 0.5)
+	orb.Position = UDim2.fromScale(0.5, 0.5); orb.Size = UDim2.fromScale(1.34, 1.34)
+	orb.Rotation = -24; orb.ZIndex = 23; orb.Parent = h
+	corner(orb, 999); stroke(orb, Theme.Accent, 0.62, 1.4)
+
+	local cube = Instance.new("Frame")
+	cube.BackgroundColor3 = Color3.fromRGB(14, 38, 84)
+	cube.AnchorPoint = Vector2.new(0.5, 0.5); cube.Position = UDim2.fromScale(0.5, 0.5)
+	cube.Size = UDim2.fromScale(0.72, 0.72); cube.Rotation = -8
+	cube.ZIndex = 25; cube.Parent = h
+	corner(cube, 12); stroke(cube, Theme.Accent, 0.16, 1.8)
+	grad(cube, 135, ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(84, 188, 255)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(20, 56, 128)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(8, 20, 48)),
+	}), NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.04),
+		NumberSequenceKeypoint.new(0.5, 0.18),
+		NumberSequenceKeypoint.new(1, 0.08),
+	}))
+
+	local sub = label(h, UDim2.fromScale(0.5, 0.34), UDim2.fromScale(0.74, 0.14), "ROBLOX", 7, Theme.Sub, true, Enum.TextXAlignment.Center)
+	sub.Rotation = -8; sub.ZIndex = 27
+	local mt = label(h, UDim2.fromScale(0.5, 0.54), UDim2.fromScale(0.92, 0.24), mainText, math.max(11, math.floor(sizePx * 0.19)), Theme.Text, true, Enum.TextXAlignment.Center)
+	mt.Font = Enum.Font.GothamBlack; mt.Rotation = -8; mt.ZIndex = 28
+	local st = label(h, UDim2.fromScale(0.5, 0.72), UDim2.fromScale(0.74, 0.12), subText, 7, Theme.Accent, true, Enum.TextXAlignment.Center)
+	st.Rotation = -8; st.ZIndex = 27
+	return h
+end
+
+-- =========================================================================
+-- 4. GUI / 缩放 / 居中 / Toast / 折叠徽章
+-- =========================================================================
+local gui = Instance.new("ScreenGui")
+gui.Name = "ATScriptUI"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.DisplayOrder = 120
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local holder = Instance.new("Frame")
+holder.BackgroundTransparency = 1; holder.Size = UDim2.fromScale(1, 1); holder.Parent = gui
+
+local uiScale = Instance.new("UIScale")
+uiScale.Parent = holder
+
+local WIN_W, WIN_H = 880, 560
+local function updateScale()
+	local vp = camera.ViewportSize
+	local sx = (vp.X - 24) / WIN_W
+	local sy = (vp.Y - 24) / WIN_H
+	uiScale.Scale = math.clamp(math.min(sx, sy), 0.34, 1.0)
+end
+updateScale()
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
+
+-- Toast
+local toast = glass(gui, UDim2.new(0.5, 0, 0, 16), UDim2.fromOffset(320, 36), {
+	Color = Theme.Card, Transparency = 0.08, Radius = 12, ZIndex = 200, Highlight = false,
+})
+toast.AnchorPoint = Vector2.new(0.5, 0); toast.Visible = false
+stroke(toast, Theme.Accent, 0.55, 1.2)
+local toastText = label(toast, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), "就绪", 12, Theme.Text, true, Enum.TextXAlignment.Center)
+toastText.ZIndex = 202
+local toastToken = 0
+local function showToast(msg)
+	toastToken += 1; local tk = toastToken
+	toastText.Text = msg; toast.Visible = true
+	toast.BackgroundTransparency = 1
+	tw(toast, Theme.Norm, { BackgroundTransparency = 0.08 })
+	task.delay(2, function()
+		if toastToken == tk then
+			tw(toast, Theme.Norm, { BackgroundTransparency = 1 })
+			task.delay(0.22, function() if toastToken == tk then toast.Visible = false end end)
+		end
+	end)
+end
+
+-- 折叠徽章
+local badge = Instance.new("TextButton")
+badge.Text = ""; badge.AutoButtonColor = false
+badge.BackgroundColor3 = Theme.Card; badge.BackgroundTransparency = 0.06
+badge.AnchorPoint = Vector2.new(0, 1); badge.Position = UDim2.new(0, 16, 1, -16)
+badge.Size = UDim2.fromOffset(56, 56); badge.Visible = false
+badge.ZIndex = 85; badge.Parent = holder
+corner(badge, 999); stroke(badge, Theme.Accent, 0.35, 1.6)
+label(badge, UDim2.fromOffset(0, 8), UDim2.fromScale(1, 24), "AT", 16, Theme.Text, true, Enum.TextXAlignment.Center)
+label(badge, UDim2.fromOffset(0, 32), UDim2.fromScale(1, 14), "展开", 9, Theme.Accent, true, Enum.TextXAlignment.Center)
+
+-- =========================================================================
+-- 5. 主窗口（居中 + 液态玻璃渐变 + 背景光团）
+-- =========================================================================
+local shadow = Instance.new("Frame")
+shadow.BackgroundColor3 = Color3.new(0, 0, 0); shadow.BackgroundTransparency = 0.68
+shadow.BorderSizePixel = 0; shadow.AnchorPoint = Vector2.new(0.5, 0.5)
+shadow.Position = UDim2.new(0.5, 0, 0.5, 8); shadow.Size = UDim2.fromOffset(WIN_W, WIN_H)
+shadow.ZIndex = 8; shadow.Parent = holder
+corner(shadow, 18)
+
+local win = Instance.new("Frame")
+win.BackgroundColor3 = Theme.Bg; win.BackgroundTransparency = 0.24
+win.BorderSizePixel = 0; win.Active = false
+win.AnchorPoint = Vector2.new(0.5, 0.5); win.Position = UDim2.new(0.5, 0, 0.5, 0)
+win.Size = UDim2.fromOffset(WIN_W, WIN_H); win.ClipsDescendants = true
+win.ZIndex = 10; win.Parent = holder
+corner(win, 18); stroke(win, Theme.Stroke, 0.56, 1.2)
+grad(win, 155, ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 34, 58)),
+	ColorSequenceKeypoint.new(0.42, Color3.fromRGB(11, 16, 26)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(6, 8, 13)),
+}), NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.38),
+	NumberSequenceKeypoint.new(0.42, 0.64),
+	NumberSequenceKeypoint.new(1, 0.46),
+}))
+
+-- 淡入
+win.BackgroundTransparency = 1
+win.Size = UDim2.fromOffset(WIN_W * 0.96, WIN_H * 0.96)
+task.spawn(function()
+	task.wait(0.05)
+	tw(win, Theme.Smooth, { BackgroundTransparency = 0.24, Size = UDim2.fromOffset(WIN_W, WIN_H) })
+end)
+
+-- 背景光团
+local glow1 = Instance.new("Frame")
+glow1.BackgroundColor3 = Theme.Accent2; glow1.BackgroundTransparency = 0.86
+glow1.BorderSizePixel = 0; glow1.AnchorPoint = Vector2.new(0.5, 0.5)
+glow1.Position = UDim2.fromScale(0.18, 0.22); glow1.Size = UDim2.fromOffset(300, 300)
+glow1.ZIndex = 11; glow1.Parent = win; corner(glow1, 999)
+
+local glow2 = Instance.new("Frame")
+glow2.BackgroundColor3 = Theme.Accent; glow2.BackgroundTransparency = 0.90
+glow2.BorderSizePixel = 0; glow2.AnchorPoint = Vector2.new(0.5, 0.5)
+glow2.Position = UDim2.fromScale(0.86, 0.72); glow2.Size = UDim2.fromOffset(280, 280)
+glow2.ZIndex = 11; glow2.Parent = win; corner(glow2, 999)
+
+-- 顶栏（左 Logo + 标题，右三控）
+local header = glass(win, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 52), {
+	Color = Theme.Panel, Transparency = 0.14, Radius = 16, ZIndex = 20, Highlight = false,
+})
+local hLine = Instance.new("Frame")
+hLine.BackgroundColor3 = Theme.Stroke; hLine.BackgroundTransparency = 0.72
+hLine.BorderSizePixel = 0; hLine.Position = UDim2.new(0, 0, 1, -1)
+hLine.Size = UDim2.new(1, 0, 0, 1); hLine.ZIndex = 22; hLine.Parent = header
+
+-- 左上角 Logo 框（图1风格）
+local logoWrap = Instance.new("Frame")
+logoWrap.BackgroundColor3 = Color3.fromRGB(10, 14, 22); logoWrap.BackgroundTransparency = 0.08
+logoWrap.Position = UDim2.fromOffset(10, 6); logoWrap.Size = UDim2.fromOffset(92, 40)
+logoWrap.ZIndex = 22; logoWrap.Parent = header
+corner(logoWrap, 9); stroke(logoWrap, Theme.Accent, 0.55, 1)
+buildLogo(logoWrap, 86, 36, 24)
+
+label(header, UDim2.fromOffset(114, 10), UDim2.fromOffset(200, 20), "AT 脚本 | 脚本浏览", 15, Theme.Text, true)
+label(header, UDim2.fromOffset(114, 30), UDim2.fromOffset(200, 14), "AT SCRIPT PREMIUM UI", 9, Theme.Muted, false)
+
+local function hbtn(x, icon, fn)
+	local b = Instance.new("TextButton")
+	b.Text = ""; b.AutoButtonColor = false
+	b.BackgroundColor3 = Theme.Card2; b.BackgroundTransparency = 0.28
+	b.Position = UDim2.fromOffset(x, 10); b.Size = UDim2.fromOffset(34, 32)
+	b.ZIndex = 22; b.Parent = header; corner(b, 9); stroke(b, Theme.Stroke, 0.76, 1)
+	Icons.create(b, icon, Theme.Text, 28)
+	b.MouseEnter:Connect(function() tw(b, Theme.Fast, { BackgroundTransparency = 0.06 }) end)
+	b.MouseLeave:Connect(function() tw(b, Theme.Fast, { BackgroundTransparency = 0.28 }) end)
+	b.MouseButton1Click:Connect(fn)
+	return b
+end
+
+local setMin
+local doClose
+hbtn(WIN_W - 122, "menu", function() showToast("目录") end)
+hbtn(WIN_W - 82, "minus", function() if setMin then setMin(true) end end)
+hbtn(WIN_W - 42, "close", function() if doClose then doClose() end end)
+
+-- =========================================================================
+-- 6. 主内容区（对齐图2：info / 脚本信息 / 大卡 / 分隔 / LIBRARY / 预留）
+-- =========================================================================
+local scroll = Instance.new("ScrollingFrame")
+scroll.BackgroundTransparency = 1; scroll.BorderSizePixel = 0
+scroll.Position = UDim2.fromOffset(14, 62)
+scroll.Size = UDim2.new(1, -28, 1, -78)
+scroll.CanvasSize = UDim2.new(0, 0, 0, 640)
+scroll.ScrollBarThickness = 2; scroll.ScrollBarImageColor3 = Theme.Accent
+scroll.ZIndex = 16; scroll.Parent = win
+
+local function smallTag(y, eng, cn)
+	local bar = Instance.new("Frame")
+	bar.BackgroundColor3 = Theme.Pink; bar.BorderSizePixel = 0
+	bar.Position = UDim2.fromOffset(6, y + 4); bar.Size = UDim2.fromOffset(22, 2)
+	bar.ZIndex = 20; bar.Parent = scroll; corner(bar, 999)
+	label(scroll, UDim2.fromOffset(36, y - 4), UDim2.fromOffset(90, 16), eng, 11, Theme.Accent, true)
+	local dot = Instance.new("Frame")
+	dot.BackgroundColor3 = Theme.Pink; dot.BorderSizePixel = 0
+	dot.Position = UDim2.fromOffset(78, y + 3); dot.Size = UDim2.fromOffset(6, 6)
+	dot.ZIndex = 20; dot.Parent = scroll; corner(dot, 999)
+end
+
+smallTag(6, "info", "脚本信息")
+label(scroll, UDim2.fromOffset(4, 26), UDim2.fromOffset(380, 42), "脚本信息", 32, Theme.Text, true)
+label(scroll, UDim2.fromOffset(6, 72), UDim2.fromOffset(380, 18), "AT 脚本其他展示", 12, Theme.Sub, false)
+
+-- 大服务器展示卡
+local hero = glass(scroll, UDim2.fromOffset(4, 102), UDim2.new(1, -12, 0, 164), {
+	Color = Color3.fromRGB(12, 22, 46), Transparency = 0.06, Radius = 16, ZIndex = 18,
+	StrokeColor = Theme.Accent, StrokeTrans = 0.36, StrokeThick = 1.4,
+})
+grad(hero, 120, ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 52, 116)),
+	ColorSequenceKeypoint.new(0.55, Color3.fromRGB(10, 20, 42)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(6, 10, 20)),
+}), NumberSequence.new(0.08))
+
+label(hero, UDim2.fromOffset(20, 22), UDim2.fromOffset(320, 24), "AT 脚本 | 服务器", 19, Theme.Text, true)
+label(hero, UDim2.fromOffset(20, 52), UDim2.fromOffset(320, 16), "AT 脚本支持的服务器列表", 11, Theme.Sub, false)
+
+-- 复制/跳转按钮（图2样式）
+local jumpBtn = Instance.new("TextButton")
+jumpBtn.Text = ""; jumpBtn.AutoButtonColor = false
+jumpBtn.BackgroundColor3 = Theme.Text; jumpBtn.BackgroundTransparency = 0.04
+jumpBtn.Position = UDim2.fromOffset(20, 114); jumpBtn.Size = UDim2.fromOffset(88, 30)
+jumpBtn.ZIndex = 26; jumpBtn.Parent = hero; corner(jumpBtn, 8)
+local jIcon = Instance.new("Frame")
+jIcon.BackgroundTransparency = 1; jIcon.Position = UDim2.fromOffset(10, 7); jIcon.Size = UDim2.fromOffset(16, 16)
+jIcon.ZIndex = 27; jIcon.Parent = jumpBtn
+Icons.create(jIcon, "copy", Color3.fromRGB(20, 24, 32), 30)
+local jLbl = label(jumpBtn, UDim2.fromOffset(30, 0), UDim2.fromOffset(52, 30), "复制脚本", 11, Color3.fromRGB(20, 24, 32), true)
+jLbl.ZIndex = 27
+jumpBtn.MouseButton1Click:Connect(function()
+	if setclipboard then pcall(function() setclipboard("https://raw.githubusercontent.com/roblox564/-at-script/main/AT%E8%84%9A%E6%9C%ACv6.1.lua") end) end
+	showToast("已复制脚本链接")
+end)
+
+-- 右侧发光立体方块换成 AT 脚本 Logo
+buildCubeBadge(hero, 128, "AT", "SCRIPT", Vector2.new(0.80, 0.50))
+
+-- 分隔线
+local div = Instance.new("Frame")
+div.BackgroundColor3 = Theme.Stroke; div.BackgroundTransparency = 0.55
+div.BorderSizePixel = 0; div.Position = UDim2.fromOffset(4, 286)
+div.Size = UDim2.new(1, -12, 0, 1); div.ZIndex = 19; div.Parent = scroll
+
+smallTag(310, "LIBRARY", "关于 AT 脚本 UI")
+label(scroll, UDim2.fromOffset(4, 330), UDim2.fromOffset(420, 40), "关于 AT 脚本 UI", 30, Theme.Text, true)
+label(scroll, UDim2.fromOffset(6, 374), UDim2.fromOffset(360, 16), "AT 脚本展示 UI 面板", 11, Theme.Sub, false)
+
+-- 团队介绍 + 开发信息预留
+local dev = glass(scroll, UDim2.fromOffset(4, 404), UDim2.new(1, -12, 0, 220), {
+	Color = Theme.Card, Transparency = 0.18, Radius = 16, ZIndex = 18,
+})
+label(dev, UDim2.fromOffset(20, 16), UDim2.fromOffset(320, 22), "AT SCRIPT 团队介绍", 16, Theme.Text, true)
+label(dev, UDim2.fromOffset(20, 44), UDim2.new(1, -40, 0, 36),
+	"AT 脚本团队致力于自制通用型暗黑玻璃拟态界面、纯矢量图标与轻量动画。\n本面板为通用展示框架，可自由接入各服务器节点。",
+	11, Theme.Sub, false)
+
+local blank = glass(dev, UDim2.fromOffset(20, 94), UDim2.new(1, -40, 0, 104), {
+	Color = Theme.Input, Transparency = 0.10, Radius = 12, ZIndex = 19, Highlight = false,
+})
+label(blank, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), "开发信息 · 预留区", 12, Theme.Muted, false, Enum.TextXAlignment.Center)
+
+-- 团队信息复制按钮
+local copyBtn = Instance.new("TextButton")
+copyBtn.Text = "复制团队信息"; copyBtn.Font = Enum.Font.GothamBold; copyBtn.TextSize = 11
+copyBtn.TextColor3 = Theme.Text; copyBtn.AutoButtonColor = false
+copyBtn.BackgroundColor3 = Theme.Accent2; copyBtn.BackgroundTransparency = 0.20
+copyBtn.Position = UDim2.fromOffset(20, 204); copyBtn.Size = UDim2.fromOffset(130, 26)
+copyBtn.ZIndex = 21; copyBtn.Parent = dev; corner(copyBtn, 8)
+stroke(copyBtn, Theme.Accent, 0.45, 1)
+copyBtn.MouseButton1Click:Connect(function()
+	if setclipboard then pcall(function() setclipboard("AT SCRIPT TEAM // AT 脚本制作团队") end) end
+	showToast("已复制团队信息")
+end)
+
+-- =========================================================================
+-- 7. 折叠 / 拖拽
+-- =========================================================================
+setMin = function(min)
+	if min then
+		tw(win, Theme.Smooth, { BackgroundTransparency = 1, Size = UDim2.fromOffset(WIN_W * 0.9, WIN_H * 0.9) })
+		tw(shadow, Theme.Smooth, { BackgroundTransparency = 1 })
+		task.delay(0.22, function()
+			if min then
+				win.Visible = false; shadow.Visible = false; badge.Visible = true
+			end
+		end)
+	else
+		badge.Visible = false; win.Visible = true; shadow.Visible = true
+		win.BackgroundTransparency = 1; win.Size = UDim2.fromOffset(WIN_W * 0.96, WIN_H * 0.96)
+		tw(win, Theme.Smooth, { BackgroundTransparency = 0.24, Size = UDim2.fromOffset(WIN_W, WIN_H) })
+		tw(shadow, Theme.Smooth, { BackgroundTransparency = 0.68 })
+	end
+end
+badge.MouseButton1Click:Connect(function() setMin(false) end)
+
+local function bindDrag(target, objs)
+	local dragging, startPos, startPositions = false, nil, nil
+	target.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			if input.Target and input.Target:IsA("GuiButton") and input.Target ~= target then return end
+			dragging = true; startPos = input.Position; startPositions = {}
+			for _, o in ipairs(objs) do startPositions[o] = o.Position end
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if not dragging then return end
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			local d = input.Position - startPos
+			for o, sp in pairs(startPositions) do
+				o.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y)
+			end
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
+end
+bindDrag(header, { win, shadow })
+
+-- =========================================================================
+-- 8. 功能核心（速度滑条+输入 / 飞行 / 夜视 / 透视 / 防摔）
+-- =========================================================================
+local Character = player.Character or player.CharacterAdded:Wait()
+local Humanoid = Character:WaitForChild("Humanoid")
+local RootPart = Character:WaitForChild("HumanoidRootPart")
+local applyStats
+player.CharacterAdded:Connect(function(c)
+	Character = c; Humanoid = c:WaitForChild("Humanoid"); RootPart = c:WaitForChild("HumanoidRootPart")
+	if applyStats then applyStats() end
+end)
+
+local Extras = { Fly = false, Speed = 16, Jump = 50, NoFall = true, NV = false, Npc = false, Plr = false }
+
+applyStats = function()
+	if Humanoid then
+		Humanoid.WalkSpeed = Extras.Speed
+		Humanoid.JumpPower = Extras.Jump
+		Humanoid.UseJumpPower = true
+	end
+end
+applyStats()
+
+-- 夜视
+local nvOrig = {
+	Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient,
+	Brightness = Lighting.Brightness, FogEnd = Lighting.FogEnd, ClockTime = Lighting.ClockTime,
+}
+local function setNV(on)
+	Extras.NV = on
+	if on then
+		Lighting.Ambient = Color3.fromRGB(160, 180, 210)
+		Lighting.OutdoorAmbient = Color3.fromRGB(150, 170, 200)
+		Lighting.Brightness = 2; Lighting.FogEnd = 100000; Lighting.ClockTime = 14
+	else
+		Lighting.Ambient = nvOrig.Ambient; Lighting.OutdoorAmbient = nvOrig.OutdoorAmbient
+		Lighting.Brightness = nvOrig.Brightness; Lighting.FogEnd = nvOrig.FogEnd; Lighting.ClockTime = nvOrig.ClockTime
+	end
+end
+
+-- 透视
+local espFolder = Instance.new("Folder"); espFolder.Name = "AT_Esp"; espFolder.Parent = holder
+local espPool = {}; local espEntries = {}
+local function getEsp()
+	for _, e in ipairs(espPool) do if not e.Box.Visible then return e end end
+	local box = Instance.new("Frame")
+	box.BackgroundTransparency = 1; box.AnchorPoint = Vector2.new(0.5, 0.5)
+	box.Size = UDim2.fromOffset(40, 60); box.Visible = false; box.ZIndex = 70; box.Parent = espFolder
+	local st = stroke(box, Theme.Green, 0.15, 1.5)
+	local nm = label(box, UDim2.new(0.5, 0, 0, -14), UDim2.fromOffset(120, 14), "", 10, Theme.Green, true, Enum.TextXAlignment.Center)
+	nm.ZIndex = 71
+	local entry = { Box = box, Name = nm, Stroke = st }
+	table.insert(espPool, entry); return entry
+end
+local function removeEsp(model)
+	local e = espEntries[model]; if e then e.Box.Visible = false; espEntries[model] = nil end
+end
+local function addEsp(model, color, nameText)
+	if espEntries[model] then return end
+	local head = model:FindFirstChild("Head") or model:FindFirstChild("HumanoidRootPart")
+	if not head then return end
+	local e = getEsp(); e.Box.Visible = true
+	e.Name.Text = nameText; e.Name.TextColor3 = color
+	e.Stroke.Color = color
+	espEntries[model] = { Box = e.Box, Head = head }
+end
+-- 模型扫描缓存：每 0.4 秒一次，避免每帧全树遍历
+local espTargets = {}
+local function scanEspTargets()
+	local list = {}
+	for _, pl in ipairs(Players:GetPlayers()) do
+		if pl ~= player and pl.Character then table.insert(list, pl.Character) end
+	end
+	if Extras.Npc then
+		for _, m in ipairs(Workspace:GetDescendants()) do
+			if m:IsA("Model") and m ~= Character and not Players:GetPlayerFromCharacter(m) then
+				local hum = m:FindFirstChildOfClass("Humanoid")
+				if hum and hum.Health > 0 then table.insert(list, m) end
+			end
+		end
+	end
+	espTargets = list
+end
+task.spawn(function()
+	while gui.Parent do
+		if Extras.Npc or Extras.Plr then pcall(scanEspTargets) end
+		task.wait(0.4)
+	end
+end)
+RunService.RenderStepped:Connect(function()
+	if not (Extras.Npc or Extras.Plr) then return end
+	local cam = workspace.CurrentCamera; if not cam then return end
+	for _, m in ipairs(espTargets) do
+		if m ~= Character and m.Parent then
+			local hum = m:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health > 0 then
+				local isP = Players:GetPlayerFromCharacter(m) ~= nil
+				local want = (isP and Extras.Plr) or ((not isP) and Extras.Npc)
+				if want then addEsp(m, isP and Theme.Red or Theme.Green, m.Name) else removeEsp(m) end
+			else removeEsp(m) end
+		end
+	end
+	for model, e in pairs(espEntries) do
+		if e.Head and e.Head.Parent then
+			local vp = cam:WorldToViewportPoint(e.Head.Position)
+			if vp.Z > 0 then
+				e.Box.Visible = true
+				e.Box.Position = UDim2.fromOffset(vp.X, vp.Y)
+				local d = (cam.CFrame.Position - e.Head.Position).Magnitude
+				e.Box.Size = UDim2.fromOffset(math.clamp(2200 / d, 18, 70), math.clamp(3200 / d, 24, 100))
+			else e.Box.Visible = false end
+		else removeEsp(model) end
+	end
+end)
+
+-- 飞行（AlignPosition 稳定）
+local flyAttach, flyPos, flyOrient, flyGoal = nil, nil, nil, nil
+local flyVec = Vector3.zero; local flyUD = 0
+local function setFly(on)
+	Extras.Fly = on
+	if on then
+		if not RootPart or not Humanoid then return end
+		Humanoid.PlatformStand = true
+		flyAttach = Instance.new("Attachment"); flyAttach.Parent = RootPart
+		flyGoal = RootPart.Position
+		flyPos = Instance.new("AlignPosition")
+		flyPos.Attachment0 = flyAttach; flyPos.Mode = Enum.PositionAlignmentMode.OneAttachment
+		flyPos.Position = flyGoal; flyPos.MaxForce = 1e5; flyPos.Responsiveness = 40; flyPos.Parent = RootPart
+		flyOrient = Instance.new("AlignOrientation")
+		flyOrient.Attachment0 = flyAttach; flyOrient.Mode = Enum.OrientationAlignmentMode.OneAttachment
+		flyOrient.MaxTorque = 1e5; flyOrient.Responsiveness = 40; flyOrient.CFrame = camera.CFrame; flyOrient.Parent = RootPart
+	else
+		if flyPos then flyPos:Destroy(); flyPos = nil end
+		if flyOrient then flyOrient:Destroy(); flyOrient = nil end
+		if flyAttach then flyAttach:Destroy(); flyAttach = nil end
+		if Humanoid then Humanoid.PlatformStand = false end
+		flyGoal = nil; flyVec = Vector3.zero; flyUD = 0
+	end
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	if not Extras.Fly or not flyPos or not flyGoal then return end
+	local cam = workspace.CurrentCamera; if not cam then return end
+	local dir = Vector3.zero
+	if UserInputService:IsKeyDown(Enum.KeyCode.W) then dir += cam.CFrame.LookVector end
+	if UserInputService:IsKeyDown(Enum.KeyCode.S) then dir -= cam.CFrame.LookVector end
+	if UserInputService:IsKeyDown(Enum.KeyCode.A) then dir -= cam.CFrame.RightVector end
+	if UserInputService:IsKeyDown(Enum.KeyCode.D) then dir += cam.CFrame.RightVector end
+	if flyVec.Magnitude > 0.05 then
+		dir += cam.CFrame.LookVector * flyVec.Y
+		dir += cam.CFrame.RightVector * flyVec.X
+	end
+	dir += Vector3.new(0, flyUD, 0)
+	if dir.Magnitude > 0.01 then flyGoal += dir.Unit * (Extras.Speed * 2.5) * dt end
+	flyPos.Position = flyGoal
+	flyOrient.CFrame = cam.CFrame
+end)
+
+RunService.Heartbeat:Connect(function()
+	if Extras.NoFall and Humanoid and Humanoid.Health > 0 then
+		Humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+		Humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+	end
+end)
+
+-- =========================================================================
+-- 9. 折叠控制面板（默认收起，含速度滑条 + 直接输入）
+-- =========================================================================
+local ctrl = glass(holder, UDim2.new(0, 82, 1, -16), UDim2.fromOffset(208, 310), {
+	Color = Theme.Card, Transparency = 0.10, Radius = 14, ZIndex = 95,
+})
+ctrl.AnchorPoint = Vector2.new(0, 1); ctrl.Visible = false
+stroke(ctrl, Theme.Accent, 0.50, 1.2)
+label(ctrl, UDim2.fromOffset(12, 8), UDim2.fromOffset(180, 16), "快捷控制", 11, Theme.Sub, true)
+
+local function cbtn(x, y, text, fn)
+	local b = Instance.new("TextButton")
+	b.Text = text; b.Font = Enum.Font.GothamBold; b.TextSize = 11
+	b.TextColor3 = Theme.Text; b.AutoButtonColor = false
+	b.BackgroundColor3 = Theme.Card2; b.BackgroundTransparency = 0.24
+	b.Position = UDim2.fromOffset(x, y); b.Size = UDim2.fromOffset(88, 26)
+	b.ZIndex = 96; b.Parent = ctrl; corner(b, 8); stroke(b, Theme.Stroke, 0.78, 1)
+	b.MouseButton1Click:Connect(fn); return b
+end
+
+local bFly = cbtn(10, 30, "飞行:关", function()
+	setFly(not Extras.Fly)
+	bFly.Text = Extras.Fly and "飞行:开" or "飞行:关"
+	bFly.BackgroundColor3 = Extras.Fly and Theme.Accent2 or Theme.Card2
+end)
+local bNV = cbtn(104, 30, "夜视:关", function()
+	setNV(not Extras.NV)
+	bNV.Text = Extras.NV and "夜视:开" or "夜视:关"
+	bNV.BackgroundColor3 = Extras.NV and Theme.Accent2 or Theme.Card2
+end)
+local bNpc = cbtn(10, 60, "NPC:关", function()
+	Extras.Npc = not Extras.Npc
+	bNpc.Text = Extras.Npc and "NPC:开" or "NPC:关"
+	bNpc.BackgroundColor3 = Extras.Npc and Theme.Accent2 or Theme.Card2
+	if not Extras.Npc then for m in pairs(espEntries) do if not Players:GetPlayerFromCharacter(m) then removeEsp(m) end end end
+end)
+local bPlr = cbtn(104, 60, "玩家:关", function()
+	Extras.Plr = not Extras.Plr
+	bPlr.Text = Extras.Plr and "玩家:开" or "玩家:关"
+	bPlr.BackgroundColor3 = Extras.Plr and Theme.Accent2 or Theme.Card2
+	if not Extras.Plr then for m in pairs(espEntries) do if Players:GetPlayerFromCharacter(m) then removeEsp(m) end end end
+end)
+
+-- 速度：滑动条 + 直接输入
+local spdLabel = label(ctrl, UDim2.fromOffset(12, 94), UDim2.fromOffset(180, 14), "移动速度：16", 10, Theme.Sub, true)
+local slider = Instance.new("TextButton")
+slider.Text = ""; slider.AutoButtonColor = false
+slider.BackgroundColor3 = Theme.Input; slider.BackgroundTransparency = 0.10
+slider.Position = UDim2.fromOffset(10, 112); slider.Size = UDim2.fromOffset(186, 8)
+slider.ZIndex = 96; slider.Parent = ctrl; corner(slider, 999)
+local fill = Instance.new("Frame")
+fill.BackgroundColor3 = Theme.Accent; fill.BorderSizePixel = 0
+fill.Size = UDim2.new((Extras.Speed - 8) / 192, 0, 1, 0); fill.ZIndex = 97; fill.Parent = slider; corner(fill, 999)
+
+local spdInput
+local function setSpeed(v)
+	v = math.clamp(math.floor(v + 0.5), 8, 200)
+	Extras.Speed = v; applyStats()
+	local r = (v - 8) / 192
+	fill.Size = UDim2.new(r, 0, 1, 0)
+	spdLabel.Text = "移动速度：" .. v
+	if spdInput then spdInput.Text = tostring(v) end
+end
+local function speedByX(x)
+	local left = slider.AbsolutePosition.X
+	local w = math.max(1, slider.AbsoluteSize.X)
+	setSpeed(8 + math.clamp((x - left) / w, 0, 1) * 192)
+end
+slider.InputBegan:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then speedByX(i.Position.X) end
+end)
+slider.InputChanged:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then
+		if UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) or #UserInputService:GetTouches() > 0 then speedByX(i.Position.X) end
+	end
+end)
+
+spdInput = Instance.new("TextBox")
+spdInput.Text = tostring(Extras.Speed); spdInput.PlaceholderText = "输入数值"
+spdInput.PlaceholderColor3 = Theme.Muted; spdInput.TextColor3 = Theme.Text
+spdInput.Font = Enum.Font.GothamBold; spdInput.TextSize = 12
+spdInput.BackgroundColor3 = Theme.Input; spdInput.BackgroundTransparency = 0.08
+spdInput.Position = UDim2.fromOffset(10, 128); spdInput.Size = UDim2.fromOffset(88, 28)
+spdInput.ZIndex = 96; spdInput.Parent = ctrl; corner(spdInput, 8); stroke(spdInput, Theme.Stroke, 0.75, 1)
+
+local applyBtn = Instance.new("TextButton")
+applyBtn.Text = "应用"; applyBtn.Font = Enum.Font.GothamBold; applyBtn.TextSize = 12
+applyBtn.TextColor3 = Theme.Text; applyBtn.AutoButtonColor = false
+applyBtn.BackgroundColor3 = Theme.Accent2; applyBtn.BackgroundTransparency = 0.16
+applyBtn.Position = UDim2.fromOffset(104, 128); applyBtn.Size = UDim2.fromOffset(92, 28)
+applyBtn.ZIndex = 96; applyBtn.Parent = ctrl; corner(applyBtn, 8); stroke(applyBtn, Theme.Accent, 0.40, 1)
+local function applyInput()
+	local n = tonumber(spdInput.Text)
+	if n then setSpeed(n) else showToast("请输入 8~200 的数字") end
+end
+applyBtn.MouseButton1Click:Connect(applyInput)
+spdInput.FocusLost:Connect(function(enter) if enter then applyInput() end end)
+
+-- 跳跃：滑动条 + 直接输入
+local jmpLabel = label(ctrl, UDim2.fromOffset(12, 162), UDim2.fromOffset(180, 14), "跳跃高度：50", 10, Theme.Sub, true)
+local jSlider = Instance.new("TextButton")
+jSlider.Text = ""; jSlider.AutoButtonColor = false
+jSlider.BackgroundColor3 = Theme.Input; jSlider.BackgroundTransparency = 0.10
+jSlider.Position = UDim2.fromOffset(10, 180); jSlider.Size = UDim2.fromOffset(186, 8)
+jSlider.ZIndex = 96; jSlider.Parent = ctrl; corner(jSlider, 999)
+local jFill = Instance.new("Frame")
+jFill.BackgroundColor3 = Theme.Accent; jFill.BorderSizePixel = 0
+jFill.Size = UDim2.new((Extras.Jump - 8) / 192, 0, 1, 0); jFill.ZIndex = 97; jFill.Parent = jSlider; corner(jFill, 999)
+
+local jmpInput
+local function setJump(v)
+	v = math.clamp(math.floor(v + 0.5), 8, 200)
+	Extras.Jump = v; applyStats()
+	local r = (v - 8) / 192
+	jFill.Size = UDim2.new(r, 0, 1, 0)
+	jmpLabel.Text = "跳跃高度：" .. v
+	if jmpInput then jmpInput.Text = tostring(v) end
+end
+local function jumpByX(x)
+	local left = jSlider.AbsolutePosition.X
+	local w = math.max(1, jSlider.AbsoluteSize.X)
+	setJump(8 + math.clamp((x - left) / w, 0, 1) * 192)
+end
+jSlider.InputBegan:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then jumpByX(i.Position.X) end
+end)
+jSlider.InputChanged:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then
+		if UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) or #UserInputService:GetTouches() > 0 then jumpByX(i.Position.X) end
+	end
+end)
+
+jmpInput = Instance.new("TextBox")
+jmpInput.Text = tostring(Extras.Jump); jmpInput.PlaceholderText = "输入数值"
+jmpInput.PlaceholderColor3 = Theme.Muted; jmpInput.TextColor3 = Theme.Text
+jmpInput.Font = Enum.Font.GothamBold; jmpInput.TextSize = 12
+jmpInput.BackgroundColor3 = Theme.Input; jmpInput.BackgroundTransparency = 0.08
+jmpInput.Position = UDim2.fromOffset(10, 196); jmpInput.Size = UDim2.fromOffset(88, 28)
+jmpInput.ZIndex = 96; jmpInput.Parent = ctrl; corner(jmpInput, 8); stroke(jmpInput, Theme.Stroke, 0.75, 1)
+
+local jApplyBtn = Instance.new("TextButton")
+jApplyBtn.Text = "应用"; jApplyBtn.Font = Enum.Font.GothamBold; jApplyBtn.TextSize = 12
+jApplyBtn.TextColor3 = Theme.Text; jApplyBtn.AutoButtonColor = false
+jApplyBtn.BackgroundColor3 = Theme.Accent2; jApplyBtn.BackgroundTransparency = 0.16
+jApplyBtn.Position = UDim2.fromOffset(104, 196); jApplyBtn.Size = UDim2.fromOffset(92, 28)
+jApplyBtn.ZIndex = 96; jApplyBtn.Parent = ctrl; corner(jApplyBtn, 8); stroke(jApplyBtn, Theme.Accent, 0.40, 1)
+local function applyJumpInput()
+	local n = tonumber(jmpInput.Text)
+	if n then setJump(n) else showToast("请输入 8~200 的数字") end
+end
+jApplyBtn.MouseButton1Click:Connect(applyJumpInput)
+jmpInput.FocusLost:Connect(function(enter) if enter then applyJumpInput() end end)
+
+-- ---- 修复5：上升/下降改为按住持续生效 ----
+local function holdBtn(x, y, text, onHold)
+	local b = cbtn(x, y, text, function() end)
+	b.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then onHold(true) end
+	end)
+	b.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then onHold(false) end
+	end)
+	return b
+end
+local bUp = holdBtn(10, 232, "上升", function(h) if Extras.Fly then flyUD = h and 1 or 0 end end)
+local bDown = holdBtn(104, 232, "下降", function(h) if Extras.Fly then flyUD = h and -1 or 0 end end)
+
+local bReset = cbtn(10, 264, "重置速度", function()
+	setSpeed(16); setJump(50); showToast("已重置")
+end)
+bReset.Size = UDim2.fromOffset(182, 26)
+
+-- 手机方向键（仅飞行且面板开启时显示）
+local dpad = Instance.new("Frame")
+dpad.BackgroundTransparency = 1; dpad.AnchorPoint = Vector2.new(0, 1)
+dpad.Position = UDim2.new(0, 298, 1, -16); dpad.Size = UDim2.fromOffset(120, 120)
+dpad.Visible = false; dpad.ZIndex = 90; dpad.Parent = holder
+
+local function dpadBtn(x, y, txt, vx, vy)
+	local b = Instance.new("TextButton")
+	b.Text = txt; b.Font = Enum.Font.GothamBold; b.TextSize = 14
+	b.TextColor3 = Theme.Text; b.AutoButtonColor = false
+	b.BackgroundColor3 = Theme.Card2; b.BackgroundTransparency = 0.20
+	b.Position = UDim2.fromOffset(x, y); b.Size = UDim2.fromOffset(38, 38)
+	b.ZIndex = 96; b.Parent = dpad; corner(b, 10); stroke(b, Theme.Accent, 0.55, 1)
+	b.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+			flyVec = Vector3.new(vx, vy, 0)
+		end
+	end)
+	b.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+			flyVec = Vector3.zero
+		end
+	end)
+	return b
+end
+dpadBtn(41, 0, "W", 0, 1); dpadBtn(0, 41, "A", -1, 0)
+dpadBtn(41, 41, "S", 0, -1); dpadBtn(82, 41, "D", 1, 0)
+
+-- 控制开关胶囊
+local toggle = Instance.new("TextButton")
+toggle.Text = "控制"; toggle.Font = Enum.Font.GothamBold; toggle.TextSize = 11
+toggle.TextColor3 = Theme.Text; toggle.AutoButtonColor = false
+toggle.BackgroundColor3 = Theme.Card2; toggle.BackgroundTransparency = 0.22
+toggle.AnchorPoint = Vector2.new(0, 1); toggle.Position = UDim2.new(0, 82, 1, -16)
+toggle.Size = UDim2.fromOffset(62, 26); toggle.ZIndex = 96; toggle.Parent = holder
+corner(toggle, 999); stroke(toggle, Theme.Accent, 0.55, 1)
+toggle.MouseButton1Click:Connect(function()
+	ctrl.Visible = not ctrl.Visible
+	dpad.Visible = ctrl.Visible and Extras.Fly
+	toggle.Position = ctrl.Visible and UDim2.new(0, 82, 1, -332) or UDim2.new(0, 82, 1, -16)
+end)
+
+-- 飞行开关联动显示方向键
+local origSetFly = setFly
+setFly = function(on)
+	origSetFly(on)
+	dpad.Visible = on and ctrl.Visible
+end
+
+-- 真实关闭：还原所有状态后销毁界面
+doClose = function()
+	setFly(false)
+	setNV(false)
+	Extras.Npc = false; Extras.Plr = false; Extras.NoFall = false
+	for m in pairs(espEntries) do removeEsp(m) end
+	Extras.Speed = 16; Extras.Jump = 50
+	applyStats()
+	gui:Destroy()
+end
+
+showToast("AT SCRIPT 已就绪")
