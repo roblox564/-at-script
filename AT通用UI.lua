@@ -163,6 +163,26 @@ local function enterFX(f, delay)
 	end)
 end
 
+-- 玻璃反光层：对角白色微光，模拟玻璃表面反光（垫在内容之下）
+local function glassSheen(f)
+	local s = Instance.new("Frame")
+	s.BackgroundColor3 = Color3.new(1, 1, 1)
+	s.BackgroundTransparency = 0.93
+	s.BorderSizePixel = 0; s.Active = false
+	s.Size = UDim2.fromScale(1, 1)
+	s.ZIndex = (f.ZIndex or 18) + 1; s.Parent = f
+	corner(s, 16)
+	grad(s, 120, ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+		ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1)),
+	}), NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.5),
+		NumberSequenceKeypoint.new(0.45, 0.97),
+		NumberSequenceKeypoint.new(1, 1),
+	}))
+	return s
+end
+
 local Icons = {}
 local iconMap = setmetatable({}, { __mode = "k" })
 local function ipart(root, col, z, cfg)
@@ -209,6 +229,13 @@ function Icons.create(parent, name, col, z)
 		P({ S = UDim2.fromScale(0.40, 0.10), P = UDim2.fromScale(0.56, 0.32), R = 26, Rad = true })
 		P({ S = UDim2.fromScale(0.34, 0.10), P = UDim2.fromScale(0.44, 0.50), R = -24, Rad = true })
 		P({ S = UDim2.fromScale(0.40, 0.10), P = UDim2.fromScale(0.42, 0.70), R = 26, Rad = true })
+	elseif name == "gear" then
+		for i = 0, 5 do
+			local ang = i * 60
+			local rad = math.rad(ang)
+			P({ S = UDim2.fromScale(0.16, 0.11), P = UDim2.fromScale(0.5 + math.cos(rad) * 0.30, 0.5 + math.sin(rad) * 0.30), R = ang, Rad = true })
+		end
+		P({ S = UDim2.fromScale(0.46, 0.46), Rad = true })
 	else
 		P({ S = UDim2.fromScale(0.42, 0.42), Rad = true })
 	end
@@ -219,6 +246,8 @@ end
 -- =========================================================================
 -- 2. 左上角 Logo（对齐参考图2：黑底 + ROBLOX 加粗蓝字 + 主标题渐变描边，圆润手搓无像素块）
 -- =========================================================================
+local AnimOn = true -- 动画总开关（设置页可控）
+
 local function buildLogo(holderFrame, sizeX, sizeY, zBase)
 	zBase = zBase or 30
 	local root = Instance.new("Frame")
@@ -351,13 +380,15 @@ local function buildCubeBadge(parent, sizePx, mainText, subText, posScale)
 		local t = 0
 		local cubeH = math.floor(sizePx * 0.6)
 		while cube.Parent do
-			t += 0.03
-			local sx = math.abs(math.cos(t * 0.9))
-			local w = math.max(8, math.floor(sizePx * 0.6 * math.max(sx, 0.12)))
-			cube.Size = UDim2.fromOffset(w, cubeH)
-			cube.Position = UDim2.new(0.5, 0, 0.40, math.floor(math.sin(t * 1.6) * 3))
-			cube.Rotation = math.sin(t * 0.7) * 3
-			cube.BackgroundTransparency = (math.random() < 0.04) and 0.45 or 0.62
+			if AnimOn then
+				t += 0.03
+				local sx = math.abs(math.cos(t * 0.9))
+				local w = math.max(8, math.floor(sizePx * 0.6 * math.max(sx, 0.12)))
+				cube.Size = UDim2.fromOffset(w, cubeH)
+				cube.Position = UDim2.new(0.5, 0, 0.40, math.floor(math.sin(t * 1.6) * 3))
+				cube.Rotation = math.sin(t * 0.7) * 3
+				cube.BackgroundTransparency = (math.random() < 0.04) and 0.45 or 0.62
+			end
 			task.wait(0.03)
 		end
 	end)
@@ -477,16 +508,62 @@ glow2.ZIndex = 11; glow2.Parent = win; corner(glow2, 999)
 task.spawn(function()
 	local t = 0
 	while win.Parent do
-		t += 0.03
-		glow1.Position = UDim2.new(0.18 + math.sin(t * 0.21) * 0.04, 0, 0.22 + math.cos(t * 0.17) * 0.03, 0)
-		glow2.Position = UDim2.new(0.86 + math.sin(t * 0.15 + 2) * 0.03, 0, 0.72 + math.cos(t * 0.19 + 1) * 0.03, 0)
+		if AnimOn then
+			t += 0.03
+			glow1.Position = UDim2.new(0.18 + math.sin(t * 0.21) * 0.04, 0, 0.22 + math.cos(t * 0.17) * 0.03, 0)
+			glow2.Position = UDim2.new(0.86 + math.sin(t * 0.15 + 2) * 0.03, 0, 0.72 + math.cos(t * 0.19 + 1) * 0.03, 0)
+		end
+		task.wait(0.03)
+	end
+end)
+
+-- 极光玻璃背景（双层反向旋转：颜色透过半透明面板，玻璃感的来源）
+local aurora1 = Instance.new("Frame")
+aurora1.BackgroundColor3 = Color3.new(1, 1, 1)
+aurora1.BorderSizePixel = 0; aurora1.Active = false
+aurora1.Size = UDim2.fromScale(1, 1)
+aurora1.ZIndex = 11; aurora1.Parent = win
+corner(aurora1, 18)
+local auroraGrad1 = grad(aurora1, 45, ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(34, 211, 238)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(59, 130, 246)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(139, 92, 246)),
+}), NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.62),
+	NumberSequenceKeypoint.new(0.5, 0.78),
+	NumberSequenceKeypoint.new(1, 0.66),
+}))
+
+local aurora2 = Instance.new("Frame")
+aurora2.BackgroundColor3 = Color3.new(1, 1, 1)
+aurora2.BorderSizePixel = 0; aurora2.Active = false
+aurora2.Size = UDim2.fromScale(1, 1)
+aurora2.ZIndex = 11; aurora2.Parent = win
+corner(aurora2, 18)
+local auroraGrad2 = grad(aurora2, 225, ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(16, 185, 129)),
+	ColorSequenceKeypoint.new(0.55, Color3.fromRGB(56, 189, 248)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(99, 102, 241)),
+}), NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.82),
+	NumberSequenceKeypoint.new(1, 0.9),
+}))
+
+task.spawn(function()
+	local t = 0
+	while win.Parent do
+		if AnimOn then
+			t += 0.03
+			auroraGrad1.Rotation = 45 + t * 0.25
+			auroraGrad2.Rotation = 225 - t * 0.18
+		end
 		task.wait(0.03)
 	end
 end)
 
 -- 顶栏（左 Logo + 标题，右三控）
 local header = glass(win, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 52), {
-	Color = Theme.Panel, Transparency = 0.14, Radius = 16, ZIndex = 20, Highlight = false,
+	Color = Theme.Panel, Transparency = 0.32, Radius = 16, ZIndex = 20, Highlight = false,
 })
 local hLine = Instance.new("Frame")
 hLine.BackgroundColor3 = Theme.Stroke; hLine.BackgroundTransparency = 0.72
@@ -531,7 +608,7 @@ local scroll = Instance.new("ScrollingFrame")
 scroll.BackgroundTransparency = 1; scroll.BorderSizePixel = 0
 scroll.Position = UDim2.fromOffset(14, 62)
 scroll.Size = UDim2.new(1, -28, 1, -78)
-scroll.CanvasSize = UDim2.new(0, 0, 0, 840)
+scroll.CanvasSize = UDim2.new(0, 0, 0, 1140)
 scroll.ScrollBarThickness = 2; scroll.ScrollBarImageColor3 = Theme.Accent
 scroll.ZIndex = 16; scroll.Parent = win
 
@@ -553,22 +630,25 @@ label(scroll, UDim2.fromOffset(6, 72), UDim2.fromOffset(380, 18), "AT 脚本其�
 
 -- 大服务器展示卡
 local hero = glass(scroll, UDim2.fromOffset(4, 102), UDim2.new(1, -12, 0, 164), {
-	Color = Color3.fromRGB(12, 22, 46), Transparency = 0.06, Radius = 16, ZIndex = 18,
+	Color = Color3.fromRGB(12, 22, 46), Transparency = 0.34, Radius = 16, ZIndex = 18,
 	StrokeColor = Theme.Accent, StrokeTrans = 0.36, StrokeThick = 1.4,
 })
 local heroGrad = grad(hero, 120, ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 52, 116)),
 	ColorSequenceKeypoint.new(0.55, Color3.fromRGB(10, 20, 42)),
 	ColorSequenceKeypoint.new(1, Color3.fromRGB(6, 10, 20)),
-}), NumberSequence.new(0.08))
+}), NumberSequence.new(0.05))
+glassSheen(hero)
 cardShadow(hero, 6, 0.55)
 enterFX(hero, 0.05)
 -- 流光：主卡渐变缓慢摆动，玻璃表面有活的光
 task.spawn(function()
 	local t = 0
 	while hero.Parent do
-		t += 0.03
-		heroGrad.Rotation = 120 + math.sin(t * 0.35) * 26
+		if AnimOn then
+			t += 0.03
+			heroGrad.Rotation = 120 + math.sin(t * 0.35) * 26
+		end
 		task.wait(0.03)
 	end
 end)
@@ -599,9 +679,10 @@ buildCubeBadge(hero, 128, "AT", "SCRIPT", Vector2.new(0.80, 0.50))
 
 -- 3D 全息 Logo 展示（主页 · 自动旋转）
 local logo3dPanel = glass(scroll, UDim2.fromOffset(4, 280), UDim2.new(1, -12, 0, 180), {
-	Color = Color3.fromRGB(10, 16, 34), Transparency = 0.10, Radius = 16, ZIndex = 18,
+	Color = Color3.fromRGB(10, 16, 34), Transparency = 0.38, Radius = 16, ZIndex = 18,
 	StrokeColor = Theme.Accent, StrokeTrans = 0.45, StrokeThick = 1.2,
 })
+glassSheen(logo3dPanel)
 cardShadow(logo3dPanel, 6, 0.7)
 enterFX(logo3dPanel, 0.16)
 label(logo3dPanel, UDim2.fromOffset(20, 12), UDim2.fromOffset(300, 18), "3D LOGO · 全息展示", 13, Theme.Text, true)
@@ -616,11 +697,13 @@ local spinLogo = buildLogo(spinStage, 150, 104, 20)
 task.spawn(function()
 	local t = 0
 	while spinLogo.Parent do
-		t += 0.03
-		local sx = math.cos(t * 1.1)
-		local w = math.max(10, math.floor(150 * math.abs(sx)))
-		spinLogo.Size = UDim2.fromOffset(w, 104)
-		spinLogo.Rotation = math.sin(t * 0.6) * 3
+		if AnimOn then
+			t += 0.03
+			local sx = math.cos(t * 1.1)
+			local w = math.max(10, math.floor(150 * math.abs(sx)))
+			spinLogo.Size = UDim2.fromOffset(w, 104)
+			spinLogo.Rotation = math.sin(t * 0.6) * 3
+		end
 		task.wait(0.03)
 	end
 end)
@@ -637,8 +720,9 @@ label(scroll, UDim2.fromOffset(6, 564), UDim2.fromOffset(360, 16), "AT 脚本展
 
 -- 团队介绍 + 开发信息预留
 local dev = glass(scroll, UDim2.fromOffset(4, 594), UDim2.new(1, -12, 0, 220), {
-	Color = Theme.Card, Transparency = 0.18, Radius = 16, ZIndex = 18,
+	Color = Theme.Card, Transparency = 0.42, Radius = 16, ZIndex = 18,
 })
+glassSheen(dev)
 cardShadow(dev, 6, 0.85)
 enterFX(dev, 0.27)
 label(dev, UDim2.fromOffset(20, 16), UDim2.fromOffset(320, 22), "AT SCRIPT 团队介绍", 16, Theme.Text, true)
@@ -664,6 +748,161 @@ copyBtn.MouseButton1Click:Connect(function()
 	if setclipboard then pcall(function() setclipboard("AT SCRIPT TEAM // AT 脚本制作团队") end) end
 	showToast("已复制团队信息")
 end)
+
+-- =========================================================================
+-- 6.5 设置卡（真实功能：动画开关 / 光效强度 / 面板透明度 / 主题色切换）
+-- =========================================================================
+local panelBase = {}
+local function regPanel(f) panelBase[f] = f.BackgroundTransparency end
+regPanel(hero); regPanel(logo3dPanel); regPanel(dev); regPanel(header)
+
+local themePresets = {
+	{ "青", Color3.fromRGB(34, 211, 238), Color3.fromRGB(59, 130, 246), Color3.fromRGB(139, 92, 246) },
+	{ "翠", Color3.fromRGB(16, 185, 129), Color3.fromRGB(6, 182, 212), Color3.fromRGB(132, 204, 22) },
+	{ "绯", Color3.fromRGB(244, 63, 94), Color3.fromRGB(251, 146, 60), Color3.fromRGB(217, 70, 239) },
+	{ "紫", Color3.fromRGB(124, 58, 237), Color3.fromRGB(192, 38, 211), Color3.fromRGB(59, 130, 246) },
+}
+local function applyAurora(p)
+	auroraGrad1.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, p[2]),
+		ColorSequenceKeypoint.new(0.5, p[3]),
+		ColorSequenceKeypoint.new(1, p[4]),
+	})
+	auroraGrad2.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, p[4]),
+		ColorSequenceKeypoint.new(0.55, p[3]),
+		ColorSequenceKeypoint.new(1, p[2]),
+	})
+	glow1.BackgroundColor3 = p[3]
+	glow2.BackgroundColor3 = p[2]
+	heroGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, p[3]),
+		ColorSequenceKeypoint.new(0.55, p[3]:Lerp(Color3.new(0, 0, 0), 0.6)),
+		ColorSequenceKeypoint.new(1, p[3]:Lerp(Color3.new(0, 0, 0), 0.8)),
+	})
+end
+
+local setCard = glass(scroll, UDim2.fromOffset(4, 830), UDim2.new(1, -12, 0, 268), {
+	Color = Theme.Card, Transparency = 0.42, Radius = 16, ZIndex = 18,
+})
+glassSheen(setCard)
+cardShadow(setCard, 6, 1.0)
+enterFX(setCard, 0.38)
+
+local gearWrap = Instance.new("Frame")
+gearWrap.BackgroundTransparency = 1
+gearWrap.Position = UDim2.fromOffset(20, 16); gearWrap.Size = UDim2.fromOffset(20, 20)
+gearWrap.ZIndex = 20; gearWrap.Parent = setCard
+Icons.create(gearWrap, "gear", Theme.Accent, 20)
+label(setCard, UDim2.fromOffset(52, 16), UDim2.fromOffset(300, 22), "设置", 16, Theme.Text, true)
+label(setCard, UDim2.fromOffset(52, 36), UDim2.fromOffset(300, 14), "所有开关均为真实功能", 9, Theme.Muted, false)
+
+local function setRow(y, title, desc, isLast)
+	local row = Instance.new("Frame")
+	row.BackgroundTransparency = 1; row.BorderSizePixel = 0
+	row.Position = UDim2.fromOffset(0, y); row.Size = UDim2.new(1, 0, 0, 50)
+	row.ZIndex = 19; row.Parent = setCard
+	label(row, UDim2.fromOffset(14, 7), UDim2.new(1, -180, 0, 20), title, 13, Theme.Text, true)
+	label(row, UDim2.fromOffset(14, 26), UDim2.new(1, -180, 0, 16), desc, 11, Theme.Muted, false)
+	if not isLast then
+		local d = Instance.new("Frame")
+		d.BackgroundColor3 = Theme.Stroke; d.BackgroundTransparency = 0.8
+		d.BorderSizePixel = 0; d.Position = UDim2.fromOffset(14, 49)
+		d.Size = UDim2.new(1, -28, 0, 1); d.ZIndex = 19; d.Parent = row
+	end
+	return row
+end
+
+local function makeSwitch(parent, pos, default, onChange)
+	local sw = Instance.new("TextButton")
+	sw.Text = ""; sw.AutoButtonColor = false
+	sw.BackgroundColor3 = default and Theme.Accent2 or Theme.Card2
+	sw.BackgroundTransparency = 0.1
+	sw.Position = pos; sw.Size = UDim2.fromOffset(40, 22)
+	sw.ZIndex = 20; sw.Parent = parent; corner(sw, 999)
+	local knob = Instance.new("Frame")
+	knob.BackgroundColor3 = Theme.Text; knob.BorderSizePixel = 0
+	knob.AnchorPoint = Vector2.new(0.5, 0.5)
+	knob.Position = default and UDim2.new(1, -11, 0.5, 0) or UDim2.new(0, 11, 0.5, 0)
+	knob.Size = UDim2.fromOffset(16, 16); knob.ZIndex = 21; knob.Parent = sw; corner(knob, 999)
+	local state = default
+	sw.MouseButton1Click:Connect(function()
+		state = not state
+		tw(sw, Theme.Norm, { BackgroundColor3 = state and Theme.Accent2 or Theme.Card2 })
+		tw(knob, Theme.Norm, { Position = state and UDim2.new(1, -11, 0.5, 0) or UDim2.new(0, 11, 0.5, 0) })
+		onChange(state)
+	end)
+	return sw
+end
+
+local function miniSlider(parent, pos, w, minV, maxV, defV, onChange)
+	local track = Instance.new("TextButton")
+	track.Text = ""; track.AutoButtonColor = false
+	track.BackgroundColor3 = Theme.Input; track.BackgroundTransparency = 0.1
+	track.Position = pos; track.Size = UDim2.fromOffset(w, 6)
+	track.ZIndex = 20; track.Parent = parent; corner(track, 999)
+	local fillF = Instance.new("Frame")
+	fillF.BackgroundColor3 = Theme.Accent; fillF.BorderSizePixel = 0
+	fillF.Size = UDim2.new((defV - minV) / (maxV - minV), 0, 1, 0)
+	fillF.ZIndex = 21; fillF.Parent = track; corner(fillF, 999)
+	local function setV(v)
+		v = math.clamp(v, minV, maxV)
+		fillF.Size = UDim2.new((v - minV) / (maxV - minV), 0, 1, 0)
+		onChange(v)
+	end
+	local function byX(x2)
+		local left = track.AbsolutePosition.X
+		local ww = math.max(1, track.AbsoluteSize.X)
+		setV(minV + math.clamp((x2 - left) / ww, 0, 1) * (maxV - minV))
+	end
+	track.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then byX(i.Position.X) end
+	end)
+	track.InputChanged:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch then
+			if UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) or #UserInputService:GetTouches() > 0 then byX(i.Position.X) end
+		end
+	end)
+	return track
+end
+
+-- 行1：动画效果
+local rowAnim = setRow(52, "动画效果", "关闭后背景光效与悬浮动画暂停", false)
+makeSwitch(rowAnim, UDim2.new(1, -54, 0, 14), true, function(s) AnimOn = s end)
+
+-- 行2：光效强度
+local rowFx = setRow(102, "光效强度", "极光与光团亮度", false)
+miniSlider(rowFx, UDim2.new(1, -204, 0, 22), 150, 10, 100, 100, function(v)
+	local k = v / 100
+	aurora1.BackgroundTransparency = 1 - k
+	glow1.BackgroundTransparency = 1 - k * 0.14
+	glow2.BackgroundTransparency = 1 - k * 0.10
+end)
+
+-- 行3：面板透明度
+local rowPanel = setRow(152, "面板透明度", "玻璃面板透光程度", false)
+miniSlider(rowPanel, UDim2.new(1, -204, 0, 22), 150, 0, 60, 0, function(v)
+	for f, base in pairs(panelBase) do
+		f.BackgroundTransparency = math.clamp(base + (v / 100) * (0.92 - base), base, 0.92)
+	end
+end)
+
+-- 行4：主题色
+local rowTheme = setRow(202, "主题色", "切换极光与光团配色", true)
+for i, p in ipairs(themePresets) do
+	local b = Instance.new("TextButton")
+	b.Text = ""; b.AutoButtonColor = false
+	b.BackgroundColor3 = p[2]
+	b.Position = UDim2.fromOffset(230 + (i - 1) * 40, 13)
+	b.Size = UDim2.fromOffset(26, 26)
+	b.ZIndex = 20; b.Parent = rowTheme
+	corner(b, 999); stroke(b, Theme.Text, 0.6, 1)
+	pressFX(b)
+	b.MouseButton1Click:Connect(function()
+		applyAurora(p)
+		showToast("主题色：" .. p[1])
+	end)
+end
 
 -- =========================================================================
 -- 7. 折叠 / 拖拽
@@ -881,10 +1120,11 @@ end)
 -- 9. 折叠控制面板（默认收起，含速度滑条 + 直接输入）
 -- =========================================================================
 local ctrl = glass(holder, UDim2.new(0, 82, 1, -16), UDim2.fromOffset(208, 310), {
-	Color = Theme.Card, Transparency = 0.10, Radius = 14, ZIndex = 95,
+	Color = Theme.Card, Transparency = 0.26, Radius = 14, ZIndex = 95,
 })
 ctrl.AnchorPoint = Vector2.new(0, 1); ctrl.Visible = false
 stroke(ctrl, Theme.Accent, 0.50, 1.2)
+regPanel(ctrl)
 local ctrlShadow = cardShadow(ctrl, 5)
 ctrlShadow.AnchorPoint = Vector2.new(0, 1); ctrlShadow.Visible = false
 label(ctrl, UDim2.fromOffset(12, 8), UDim2.fromOffset(180, 16), "快捷控制", 11, Theme.Sub, true)
