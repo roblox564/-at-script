@@ -468,7 +468,7 @@ shadow.ZIndex = 8; shadow.Parent = holder
 corner(shadow, 18)
 
 local win = Instance.new("Frame")
-win.BackgroundColor3 = Theme.Bg; win.BackgroundTransparency = 0.24
+win.BackgroundColor3 = Theme.Bg; win.BackgroundTransparency = 0.10
 win.BorderSizePixel = 0; win.Active = false
 win.AnchorPoint = Vector2.new(0.5, 0.5); win.Position = UDim2.new(0.5, 0, 0.5, 0)
 win.Size = UDim2.fromOffset(WIN_W, WIN_H); win.ClipsDescendants = true
@@ -489,7 +489,7 @@ win.BackgroundTransparency = 1
 win.Size = UDim2.fromOffset(WIN_W * 0.96, WIN_H * 0.96)
 task.spawn(function()
 	task.wait(0.05)
-	tw(win, Theme.Smooth, { BackgroundTransparency = 0.24, Size = UDim2.fromOffset(WIN_W, WIN_H) })
+	tw(win, Theme.Smooth, { BackgroundTransparency = 0.10, Size = UDim2.fromOffset(WIN_W, WIN_H) })
 end)
 
 -- 背景光团
@@ -530,9 +530,9 @@ local auroraGrad1 = grad(aurora1, 45, ColorSequence.new({
 	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(59, 130, 246)),
 	ColorSequenceKeypoint.new(1, Color3.fromRGB(139, 92, 246)),
 }), NumberSequence.new({
-	NumberSequenceKeypoint.new(0, 0.62),
-	NumberSequenceKeypoint.new(0.5, 0.78),
-	NumberSequenceKeypoint.new(1, 0.66),
+	NumberSequenceKeypoint.new(0, 0.50),
+	NumberSequenceKeypoint.new(0.5, 0.66),
+	NumberSequenceKeypoint.new(1, 0.55),
 }))
 
 local aurora2 = Instance.new("Frame")
@@ -564,7 +564,7 @@ end)
 
 -- 顶栏（左 Logo + 标题，右三控）
 local header = glass(win, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 52), {
-	Color = Theme.Panel, Transparency = 0.32, Radius = 16, ZIndex = 20, Highlight = false,
+	Color = Theme.Panel, Transparency = 0.22, Radius = 16, ZIndex = 20, Highlight = false,
 })
 local hLine = Instance.new("Frame")
 hLine.BackgroundColor3 = Theme.Stroke; hLine.BackgroundTransparency = 0.72
@@ -642,7 +642,7 @@ label(scroll, UDim2.fromOffset(6, 72), UDim2.fromOffset(380, 18), "AT 脚本其�
 
 -- 大服务器展示卡
 local hero = glass(scroll, UDim2.fromOffset(4, 102), UDim2.new(1, -12, 0, 164), {
-	Color = Color3.fromRGB(12, 22, 46), Transparency = 0.34, Radius = 16, ZIndex = 18,
+	Color = Color3.fromRGB(12, 22, 46), Transparency = 0.22, Radius = 16, ZIndex = 18,
 	StrokeColor = Theme.Accent, StrokeTrans = 0.36, StrokeThick = 1.4,
 })
 local heroGrad = grad(hero, 120, ColorSequence.new({
@@ -691,7 +691,7 @@ buildCubeBadge(hero, 128, "AT", "SCRIPT", Vector2.new(0.80, 0.50))
 
 -- 3D 全息 Logo 展示（主页 · 自动旋转）
 local logo3dPanel = glass(scroll, UDim2.fromOffset(4, 280), UDim2.new(1, -12, 0, 180), {
-	Color = Color3.fromRGB(10, 16, 34), Transparency = 0.38, Radius = 16, ZIndex = 18,
+	Color = Color3.fromRGB(10, 16, 34), Transparency = 0.26, Radius = 16, ZIndex = 18,
 	StrokeColor = Theme.Accent, StrokeTrans = 0.45, StrokeThick = 1.2,
 })
 glassSheen(logo3dPanel)
@@ -732,7 +732,7 @@ label(scroll, UDim2.fromOffset(6, 564), UDim2.fromOffset(360, 16), "AT 脚本展
 
 -- 团队介绍 + 开发信息预留
 local dev = glass(scroll, UDim2.fromOffset(4, 594), UDim2.new(1, -12, 0, 220), {
-	Color = Theme.Card, Transparency = 0.42, Radius = 16, ZIndex = 18,
+	Color = Theme.Card, Transparency = 0.30, Radius = 16, ZIndex = 18,
 })
 glassSheen(dev)
 cardShadow(dev, 6, 0.85)
@@ -795,7 +795,7 @@ local function applyAurora(p)
 end
 
 local setCard = glass(scroll, UDim2.fromOffset(4, 830), UDim2.new(1, -12, 0, 322), {
-	Color = Theme.Card, Transparency = 0.42, Radius = 16, ZIndex = 18,
+	Color = Theme.Card, Transparency = 0.30, Radius = 16, ZIndex = 18,
 })
 glassSheen(setCard)
 cardShadow(setCard, 6, 1.0)
@@ -933,6 +933,8 @@ resetBtn.MouseButton1Click:Connect(function()
 	setFx(100)
 	setPanel(0)
 	applyAurora(themePresets[1])
+	win.Position = UDim2.new(0.5, 0, 0.5, 0)
+	shadow.Position = UDim2.new(0.5, 0, 0.5, 0)
 	showToast("已恢复默认设置")
 end)
 
@@ -951,7 +953,7 @@ setMin = function(min)
 	else
 		badge.Visible = false; win.Visible = true; shadow.Visible = true
 		win.BackgroundTransparency = 1; win.Size = UDim2.fromOffset(WIN_W * 0.96, WIN_H * 0.96)
-		tw(win, Theme.Smooth, { BackgroundTransparency = 0.24, Size = UDim2.fromOffset(WIN_W, WIN_H) })
+		tw(win, Theme.Smooth, { BackgroundTransparency = 0.10, Size = UDim2.fromOffset(WIN_W, WIN_H) })
 		tw(shadow, Theme.Smooth, { BackgroundTransparency = 0.68 })
 	end
 end
@@ -959,6 +961,13 @@ badge.MouseButton1Click:Connect(function() setMin(false) end)
 
 local function bindDrag(target, objs)
 	local dragging, startPos, startPositions = false, nil, nil
+	-- 防丢：窗口中心始终留在屏幕内（离边至少 60px），拖不出去
+	local function clampOffset(ox, oy)
+		local vp = camera.ViewportSize
+		local halfW = math.max(60, vp.X / 2 - 60)
+		local halfH = math.max(60, vp.Y / 2 - 60)
+		return math.clamp(ox, -halfW, halfW), math.clamp(oy, -halfH, halfH)
+	end
 	target.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			if input.Target and input.Target:IsA("GuiButton") and input.Target ~= target then return end
@@ -971,7 +980,11 @@ local function bindDrag(target, objs)
 		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
 			local d = input.Position - startPos
 			for o, sp in pairs(startPositions) do
-				o.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y)
+				local ox, oy = sp.X.Offset + d.X, sp.Y.Offset + d.Y
+				if o == win then
+					ox, oy = clampOffset(ox, oy)
+				end
+				o.Position = UDim2.new(sp.X.Scale, ox, sp.Y.Scale, oy)
 			end
 		end
 	end)
@@ -1152,7 +1165,7 @@ end)
 -- 9. 折叠控制面板（默认收起，含速度滑条 + 直接输入）
 -- =========================================================================
 local ctrl = glass(holder, UDim2.new(0, 82, 1, -16), UDim2.fromOffset(208, 310), {
-	Color = Theme.Card, Transparency = 0.26, Radius = 14, ZIndex = 95,
+	Color = Theme.Card, Transparency = 0.18, Radius = 14, ZIndex = 95,
 })
 ctrl.AnchorPoint = Vector2.new(0, 1); ctrl.Visible = false
 stroke(ctrl, Theme.Accent, 0.50, 1.2)
