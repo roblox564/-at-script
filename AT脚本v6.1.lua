@@ -1,5 +1,5 @@
 --====================================================================
--- ATscrity UI v6.8 · 自动记忆版
+-- ATscrity UI v6.9 · 窗口记忆版
 -- 图标细化 · HUD · Binds · Config · Fly / Speed / Noclip / Anti-AFK
 --====================================================================
 local Svc = {
@@ -36,7 +36,7 @@ local BootLbl = Instance.new("TextLabel")
 BootLbl.Size = UDim2.new(1, -20, 0, 60)
 BootLbl.Position = UDim2.new(0, 10, 0, 4)
 BootLbl.BackgroundTransparency = 1
-BootLbl.Text = "ATscrity v6.8 启动中…"
+BootLbl.Text = "ATscrity v6.9 启动中…"
 BootLbl.TextColor3 = Color3.new(1, 1, 1)
 BootLbl.TextSize = 14
 BootLbl.Font = Enum.Font.GothamBold
@@ -752,7 +752,7 @@ Lib.RegElem(HeaderLine, "BackgroundColor3", 0.7)
 
 local LogoIcon = Lib.Icon(Header, "user", 26, Lib.Pal.Primary); LogoIcon.Position = UDim2.fromOffset(16, 16); Lib.RegImg(LogoIcon)
 local NameLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,20), Position = UDim2.fromOffset(52,10), BackgroundTransparency = 1, Text = "ATscrity", TextColor3 = Lib.Pal.Primary, TextSize = 14, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(NameLbl, "Primary")
-local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.8", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
+local VerLbl = Lib.New("TextLabel", {Size = UDim2.fromOffset(120,12), Position = UDim2.fromOffset(52,30), BackgroundTransparency = 1, Text = "v6.9", TextColor3 = Lib.Pal.Secondary, TextSize = 9, Font = Enum.Font.GothamMedium, TextXAlignment = Enum.TextXAlignment.Left, Parent = Header}); Lib.RegText(VerLbl, "Secondary")
 
 local TopNav = Lib.New("Frame", {Size = UDim2.fromOffset(210,34), AnchorPoint = Vector2.new(0.5,0), Position = UDim2.new(0.5,0,0,12), BackgroundColor3 = Lib.Theme.Item, BackgroundTransparency = 0.4, ZIndex = 7, Parent = Header})
 Lib.Corner(9, TopNav); Lib.RegElem(TopNav, "BackgroundColor3", 0.7)
@@ -843,7 +843,17 @@ do
         end
     end)
     Lib.C(UIS.InputEnded, function(i)
-        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then dragging = false end
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+            if dragging then
+                dragging = false
+                -- v6.9 窗口记忆：松手后记下窗口中心位置，静默保存
+                pcall(function()
+                    local ap, as = Main.AbsolutePosition, Main.AbsoluteSize
+                    State.WindowPos = {X = math.floor(ap.X + as.X / 2 + 0.5), Y = math.floor(ap.Y + as.Y / 2 + 0.5)}
+                end)
+                if Lib.AutoSave then pcall(Lib.AutoSave) end
+            end
+        end
     end)
 end
 
@@ -865,7 +875,11 @@ do
         s = math.clamp(s, minS, maxS); UI.MainScale.Scale = (State.FitScale or 1) * s
         local r = (s - minS)/(maxS - minS)
         pFill.Size = UDim2.new(r, 0, 1, 0); pKnob.Position = UDim2.new(r, 0, 0.5, 0)
+        -- v6.9 窗口记忆：记住大小倍率，静默保存
+        State.WindowScale = s
+        if Lib.AutoSave then pcall(Lib.AutoSave) end
     end
+    UI.ApplyWindowSize = applySize
     local pDrag = false
     local pHit = Lib.New("TextButton", {Size = UDim2.new(1,0,0,22), Position = UDim2.new(0,0,0.5,-11), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = pTrack, ZIndex = 34})
     pHit.InputBegan:Connect(function(i)
@@ -997,6 +1011,7 @@ local function saveConfig(name)
         HUD = State.HUD, Binds = State.Binds,
         FlySpeed = State.FlySpeed, WalkSpeed = State.WalkSpeed, JumpPower = State.JumpPower,
         Features = State.Features,
+        WindowScale = State.WindowScale, WindowPos = State.WindowPos,
     }
     pcall(writefile, CONFIG_DIR .. "/" .. name .. ".json", HS:JSONEncode(data))
 end
@@ -1016,6 +1031,10 @@ local function loadConfig(name, skipFeatures)
     State.FlySpeed = data.FlySpeed or 50
     State.WalkSpeed = data.WalkSpeed or 16
     State.JumpPower = data.JumpPower or 50
+    if type(data.WindowScale) == "number" then State.WindowScale = data.WindowScale end
+    if type(data.WindowPos) == "table" and type(data.WindowPos.X) == "number" and type(data.WindowPos.Y) == "number" then
+        State.WindowPos = data.WindowPos
+    end
     if not skipFeatures then State.Features = data.Features or State.Features end
     if data.ThemeIndex and Lib.Presets[data.ThemeIndex] then Lib.ApplyTheme(data.ThemeIndex) end
     return true
@@ -1183,7 +1202,7 @@ do
     local view = HomeMake("UpdateLog", 80, "layers")
     local sc = MakeScroll(view)
     local card = Lib.Control.Card(sc, 84)
-    Lib.Control.Label(card, "v6.8 · ESP透视 + 手机飞行", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
+    Lib.Control.Label(card, "v6.9 · ESP透视 + 手机飞行", {Size = UDim2.new(1,-20,0,20), Position = UDim2.fromOffset(14,10), Bold = true})
     Lib.Control.Label(card, "ESP隔墙透视+头顶名字 · 手机飞行（摇杆方向+升降按钮） · 功能图标区分 · 自动记忆 · 窗口防丢 · HUD · Binds · Config", {Size = UDim2.new(1,-24,0,32), Position = UDim2.fromOffset(14,38), Role = "Secondary", Size_ = 11})
 end
 
@@ -1374,19 +1393,31 @@ task.spawn(function()
             end
         end)
         pcall(function() Main.BackgroundTransparency = State.WindowTransparency / 100 end)
+        -- v6.9 窗口记忆：等开场动画结束后，把窗口大小和位置放回上次的样子
+        task.delay(0.6, function()
+            pcall(function()
+                if State.WindowPos then
+                    Main.Position = UDim2.new(0, State.WindowPos.X, 0, State.WindowPos.Y)
+                    Main.Position = clampFor(Main.Size.Y.Offset)
+                end
+            end)
+            pcall(function()
+                if State.WindowScale and UI.ApplyWindowSize then UI.ApplyWindowSize(State.WindowScale) end
+            end)
+        end)
     end
 end)
 
 --==== 启动完成 ====
 ENV[GUARD].Ready = true
 task.delay(0.4, function()
-    Lib.Notify({Title = "ATscrity UI v6.8", Text = "已加载 · 功能卡片 + 自动记忆 + 窗口防丢", Duration = 3})
+    Lib.Notify({Title = "ATscrity UI v6.9", Text = "已加载 · 窗口位置大小自动记忆 · 触控升级", Duration = 3})
 end)
-print("[ATscrity] v6.8 已加载")
+print("[ATscrity] v6.9 已加载")
 end)
 
 if bootOK then
-    BootLbl.Text = "ATscrity v6.8 已启动"
+    BootLbl.Text = "ATscrity v6.9 已启动"
     task.delay(1.2, function() pcall(function() BootGui:Destroy() end) end)
 else
     BootLbl.Text = "ATscrity 启动失败：" .. tostring(bootErr)
