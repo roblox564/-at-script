@@ -409,15 +409,21 @@ gui.Parent = player:WaitForChild("PlayerGui")
 local holder = Instance.new("Frame")
 holder.BackgroundTransparency = 1; holder.Size = UDim2.fromScale(1, 1); holder.Parent = gui
 
-local uiScale = Instance.new("UIScale")
-uiScale.Parent = holder
+local uiScale = Instance.new("UIScale") -- 挂到 win 内部：只缩放内容，不碰窗口的居中坐标
 
 local WIN_W, WIN_H = 880, 560
+local curScale = 0.9
+local applyWinSize -- 前向声明：窗口与投影尺寸随缩放同步
+local function winSize(k)
+	return UDim2.fromOffset(WIN_W * curScale * k, WIN_H * curScale * k)
+end
 local function updateScale()
 	local vp = camera.ViewportSize
 	local sx = (vp.X - 24) / WIN_W
 	local sy = (vp.Y - 24) / WIN_H
-	uiScale.Scale = math.clamp(math.min(sx, sy), 0.34, 1.0)
+	curScale = math.clamp(math.min(sx, sy), 0.34, 1.0)
+	uiScale.Scale = curScale
+	if applyWinSize then applyWinSize() end
 end
 updateScale()
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
@@ -484,12 +490,20 @@ grad(win, 155, ColorSequence.new({
 	NumberSequenceKeypoint.new(1, 0.46),
 }))
 
+-- v2.1：缩放器挂进窗口内部，只缩放内容；窗口本体按 curScale 手动定尺寸，Position 保持真居中
+uiScale.Parent = win
+applyWinSize = function()
+	win.Size = winSize(1)
+	shadow.Size = win.Size
+end
+applyWinSize()
+
 -- 淡入
 win.BackgroundTransparency = 1
-win.Size = UDim2.fromOffset(WIN_W * 0.96, WIN_H * 0.96)
+win.Size = winSize(0.96)
 task.spawn(function()
 	task.wait(0.05)
-	tw(win, Theme.Smooth, { BackgroundTransparency = 0.10, Size = UDim2.fromOffset(WIN_W, WIN_H) })
+	tw(win, Theme.Smooth, { BackgroundTransparency = 0.10, Size = winSize(1) })
 end)
 
 -- 背景光团
@@ -977,7 +991,7 @@ end)
 -- =========================================================================
 setMin = function(min)
 	if min then
-		tw(win, Theme.Smooth, { BackgroundTransparency = 1, Size = UDim2.fromOffset(WIN_W * 0.9, WIN_H * 0.9) })
+		tw(win, Theme.Smooth, { BackgroundTransparency = 1, Size = winSize(0.9) })
 		tw(shadow, Theme.Smooth, { BackgroundTransparency = 1 })
 		task.delay(0.22, function()
 			if min then
@@ -986,8 +1000,8 @@ setMin = function(min)
 		end)
 	else
 		badge.Visible = false; win.Visible = true; shadow.Visible = true
-		win.BackgroundTransparency = 1; win.Size = UDim2.fromOffset(WIN_W * 0.96, WIN_H * 0.96)
-		tw(win, Theme.Smooth, { BackgroundTransparency = 0.10, Size = UDim2.fromOffset(WIN_W, WIN_H) })
+		win.BackgroundTransparency = 1; win.Size = winSize(0.96)
+		tw(win, Theme.Smooth, { BackgroundTransparency = 0.10, Size = winSize(1) })
 		tw(shadow, Theme.Smooth, { BackgroundTransparency = 0.68 })
 	end
 end
@@ -1438,4 +1452,4 @@ doClose = function()
 	gui:Destroy()
 end
 
-showToast("AT SCRIPT v2.0 已就绪")
+showToast("AT SCRIPT v2.1 已就绪")
