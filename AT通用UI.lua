@@ -598,17 +598,12 @@ end
 
 local setMin
 local doClose
--- 目录按钮：真功能——在设置区和顶部之间跳转
+local switchTab -- 前向声明：页签切换（主页 / 设置）
+-- 目录按钮：跳到设置页，再点回主页
 local menuAtSettings = false
 hbtn(WIN_W - 122, "menu", function()
 	menuAtSettings = not menuAtSettings
-	if menuAtSettings then
-		scroll.CanvasPosition = Vector2.new(0, 830)
-		showToast("已跳到设置")
-	else
-		scroll.CanvasPosition = Vector2.new(0, 0)
-		showToast("回到顶部")
-	end
+	if switchTab then switchTab(menuAtSettings) end
 end)
 hbtn(WIN_W - 82, "minus", function() if setMin then setMin(true) end end)
 hbtn(WIN_W - 42, "close", function() if doClose then doClose() end end)
@@ -620,9 +615,48 @@ local scroll = Instance.new("ScrollingFrame")
 scroll.BackgroundTransparency = 1; scroll.BorderSizePixel = 0
 scroll.Position = UDim2.fromOffset(14, 62)
 scroll.Size = UDim2.new(1, -28, 1, -78)
-scroll.CanvasSize = UDim2.new(0, 0, 0, 1194)
+scroll.CanvasSize = UDim2.new(0, 0, 0, 840)
 scroll.ScrollBarThickness = 2; scroll.ScrollBarImageColor3 = Theme.Accent
 scroll.ZIndex = 16; scroll.Parent = win
+
+-- 设置页（独立页签容器）
+local setScroll = Instance.new("ScrollingFrame")
+setScroll.BackgroundTransparency = 1; setScroll.BorderSizePixel = 0
+setScroll.Position = UDim2.fromOffset(14, 62)
+setScroll.Size = UDim2.new(1, -28, 1, -78)
+setScroll.CanvasSize = UDim2.new(0, 0, 0, 350)
+setScroll.ScrollBarThickness = 2; setScroll.ScrollBarImageColor3 = Theme.Accent
+setScroll.ZIndex = 16; setScroll.Visible = false; setScroll.Parent = win
+
+-- 顶部页签（对齐 Septus 结构：主页 / 设置）
+local function makeTab(x, text)
+	local b = Instance.new("TextButton")
+	b.Text = text; b.Font = Enum.Font.GothamBold; b.TextSize = 12
+	b.TextColor3 = Theme.Text; b.AutoButtonColor = false
+	b.BackgroundColor3 = Theme.Card2; b.BackgroundTransparency = 0.22
+	b.Position = UDim2.fromOffset(x, 10); b.Size = UDim2.fromOffset(64, 32)
+	b.ZIndex = 22; b.Parent = header; corner(b, 999); stroke(b, Theme.Stroke, 0.7, 1)
+	pressFX(b)
+	return b
+end
+local tabHome = makeTab(560, "主页")
+local tabSet = makeTab(634, "设置")
+switchTab = function(toSet)
+	setScroll.Visible = toSet
+	scroll.Visible = not toSet
+	if toSet then
+		setScroll.CanvasPosition = Vector2.new(0, 0)
+		setScroll.Position = UDim2.fromOffset(14, 82)
+		tw(setScroll, Theme.Norm, { Position = UDim2.fromOffset(14, 62) })
+	else
+		scroll.Position = UDim2.fromOffset(14, 82)
+		tw(scroll, Theme.Norm, { Position = UDim2.fromOffset(14, 62) })
+	end
+	tabHome.BackgroundColor3 = (not toSet) and Theme.Accent2 or Theme.Card2
+	tabSet.BackgroundColor3 = toSet and Theme.Accent2 or Theme.Card2
+end
+tabHome.MouseButton1Click:Connect(function() menuAtSettings = false; switchTab(false) end)
+tabSet.MouseButton1Click:Connect(function() menuAtSettings = true; switchTab(true) end)
 
 local function smallTag(y, eng, cn)
 	local bar = Instance.new("Frame")
@@ -794,7 +828,7 @@ local function applyAurora(p)
 	})
 end
 
-local setCard = glass(scroll, UDim2.fromOffset(4, 830), UDim2.new(1, -12, 0, 322), {
+local setCard = glass(setScroll, UDim2.fromOffset(4, 10), UDim2.new(1, -12, 0, 322), {
 	Color = Theme.Card, Transparency = 0.30, Radius = 16, ZIndex = 18,
 })
 glassSheen(setCard)
@@ -1404,4 +1438,4 @@ doClose = function()
 	gui:Destroy()
 end
 
-showToast("AT SCRIPT 已就绪")
+showToast("AT SCRIPT v2.0 已就绪")
