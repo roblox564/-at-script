@@ -79,8 +79,88 @@ local function glass(p, pos, size, opts)
 		hl.Position = UDim2.fromOffset(6, 1); hl.Size = UDim2.new(1, -12, 0, 1)
 		hl.ZIndex = (opts.ZIndex or 18) + 1; hl.Active = false; hl.Parent = f
 		corner(hl, 999)
+		-- 顶部高光带渐变：左亮右淡，模拟光源来自左上
+		grad(hl, 0, ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Theme.Text),
+			ColorSequenceKeypoint.new(1, Theme.Accent),
+		}), NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.05),
+			NumberSequenceKeypoint.new(1, 0.7),
+		}))
 	end
 	return f
+end
+
+-- =========================================================================
+-- 1.5 玻璃拟态交互细节（按压回弹 / 光泽扫过 / 卡片投影 / 错落入场）
+-- =========================================================================
+-- 按压弹性缩放 + 点击时光泽从左扫到右
+local function pressFX(btn)
+	local sc = Instance.new("UIScale"); sc.Parent = btn
+	btn.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			tw(sc, Theme.Fast, { Scale = 0.94 })
+		end
+	end)
+	btn.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			tw(sc, Theme.Norm, { Scale = 1 })
+		end
+	end)
+	btn.ClipsDescendants = true
+	local sheen = Instance.new("Frame")
+	sheen.BackgroundColor3 = Theme.Text; sheen.BackgroundTransparency = 1
+	sheen.BorderSizePixel = 0; sheen.AnchorPoint = Vector2.new(0.5, 0.5)
+	sheen.Position = UDim2.new(-0.6, 0, 0.5, 0); sheen.Size = UDim2.new(0.35, 0, 2.6, 0)
+	sheen.Rotation = 16; sheen.ZIndex = (btn.ZIndex or 20) + 3; sheen.Parent = btn
+	grad(sheen, 90, ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Theme.Text),
+		ColorSequenceKeypoint.new(1, Theme.Text),
+	}), NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.5, 0.5),
+		NumberSequenceKeypoint.new(1, 1),
+	}))
+	local sweeping = false
+	btn.MouseButton1Click:Connect(function()
+		if sweeping then return end
+		sweeping = true
+		sheen.Position = UDim2.new(-0.6, 0, 0.5, 0)
+		local t = TweenService:Create(sheen, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(1.6, 0, 0.5, 0) })
+		t:Play()
+		t.Completed:Connect(function()
+			sheen.Position = UDim2.new(-0.6, 0, 0.5, 0); sweeping = false
+		end)
+	end)
+	return btn
+end
+
+-- 卡片投影：主卡片下方柔和大圆角暗层，营造悬浮空间感
+local function cardShadow(f, offset, delay)
+	local sh = Instance.new("Frame")
+	sh.BackgroundColor3 = Color3.new(0, 0, 0); sh.BackgroundTransparency = 1
+	sh.BorderSizePixel = 0; sh.AnchorPoint = Vector2.new(0.5, 0.5)
+	sh.Size = f.Size
+	sh.Position = f.Position + UDim2.fromOffset(0, offset or 5)
+	sh.ZIndex = (f.ZIndex or 18) - 1; sh.Parent = f.Parent
+	corner(sh, 18)
+	task.delay(delay or 0, function()
+		if sh.Parent then tw(sh, Theme.Smooth, { BackgroundTransparency = 0.74 }) end
+	end)
+	return sh
+end
+
+-- 错落入场：卡片从下方 16px 上浮 + 淡入
+local function enterFX(f, delay)
+	local goalPos = f.Position
+	local goalT = f.BackgroundTransparency
+	f.Position = goalPos + UDim2.fromOffset(0, 16)
+	f.BackgroundTransparency = 1
+	task.delay(delay or 0, function()
+		if f.Parent then
+			tw(f, Theme.Smooth, { BackgroundTransparency = goalT, Position = goalPos })
+		end
+	end)
 end
 
 local Icons = {}
@@ -341,6 +421,7 @@ badge.AnchorPoint = Vector2.new(0, 1); badge.Position = UDim2.new(0, 16, 1, -16)
 badge.Size = UDim2.fromOffset(56, 56); badge.Visible = false
 badge.ZIndex = 85; badge.Parent = holder
 corner(badge, 999); stroke(badge, Theme.Accent, 0.35, 1.6)
+pressFX(badge)
 label(badge, UDim2.fromOffset(0, 8), UDim2.fromScale(1, 24), "AT", 16, Theme.Text, true, Enum.TextXAlignment.Center)
 label(badge, UDim2.fromOffset(0, 32), UDim2.fromScale(1, 14), "展开", 9, Theme.Accent, true, Enum.TextXAlignment.Center)
 
@@ -392,6 +473,17 @@ glow2.BorderSizePixel = 0; glow2.AnchorPoint = Vector2.new(0.5, 0.5)
 glow2.Position = UDim2.fromScale(0.86, 0.72); glow2.Size = UDim2.fromOffset(280, 280)
 glow2.ZIndex = 11; glow2.Parent = win; corner(glow2, 999)
 
+-- 背景光团缓慢漂移：空间层次有呼吸感
+task.spawn(function()
+	local t = 0
+	while win.Parent do
+		t += 0.03
+		glow1.Position = UDim2.new(0.18 + math.sin(t * 0.21) * 0.04, 0, 0.22 + math.cos(t * 0.17) * 0.03, 0)
+		glow2.Position = UDim2.new(0.86 + math.sin(t * 0.15 + 2) * 0.03, 0, 0.72 + math.cos(t * 0.19 + 1) * 0.03, 0)
+		task.wait(0.03)
+	end
+end)
+
 -- 顶栏（左 Logo + 标题，右三控）
 local header = glass(win, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 52), {
 	Color = Theme.Panel, Transparency = 0.14, Radius = 16, ZIndex = 20, Highlight = false,
@@ -422,6 +514,7 @@ local function hbtn(x, icon, fn)
 	b.MouseEnter:Connect(function() tw(b, Theme.Fast, { BackgroundTransparency = 0.06 }) end)
 	b.MouseLeave:Connect(function() tw(b, Theme.Fast, { BackgroundTransparency = 0.28 }) end)
 	b.MouseButton1Click:Connect(fn)
+	pressFX(b)
 	return b
 end
 
@@ -463,11 +556,22 @@ local hero = glass(scroll, UDim2.fromOffset(4, 102), UDim2.new(1, -12, 0, 164), 
 	Color = Color3.fromRGB(12, 22, 46), Transparency = 0.06, Radius = 16, ZIndex = 18,
 	StrokeColor = Theme.Accent, StrokeTrans = 0.36, StrokeThick = 1.4,
 })
-grad(hero, 120, ColorSequence.new({
+local heroGrad = grad(hero, 120, ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 52, 116)),
 	ColorSequenceKeypoint.new(0.55, Color3.fromRGB(10, 20, 42)),
 	ColorSequenceKeypoint.new(1, Color3.fromRGB(6, 10, 20)),
 }), NumberSequence.new(0.08))
+cardShadow(hero, 6, 0.55)
+enterFX(hero, 0.05)
+-- 流光：主卡渐变缓慢摆动，玻璃表面有活的光
+task.spawn(function()
+	local t = 0
+	while hero.Parent do
+		t += 0.03
+		heroGrad.Rotation = 120 + math.sin(t * 0.35) * 26
+		task.wait(0.03)
+	end
+end)
 
 label(hero, UDim2.fromOffset(20, 22), UDim2.fromOffset(320, 24), "AT 脚本 | 服务器", 19, Theme.Text, true)
 label(hero, UDim2.fromOffset(20, 52), UDim2.fromOffset(320, 16), "AT 脚本支持的服务器列表", 11, Theme.Sub, false)
@@ -478,6 +582,7 @@ jumpBtn.Text = ""; jumpBtn.AutoButtonColor = false
 jumpBtn.BackgroundColor3 = Theme.Text; jumpBtn.BackgroundTransparency = 0.04
 jumpBtn.Position = UDim2.fromOffset(20, 114); jumpBtn.Size = UDim2.fromOffset(88, 30)
 jumpBtn.ZIndex = 26; jumpBtn.Parent = hero; corner(jumpBtn, 8)
+pressFX(jumpBtn)
 local jIcon = Instance.new("Frame")
 jIcon.BackgroundTransparency = 1; jIcon.Position = UDim2.fromOffset(10, 7); jIcon.Size = UDim2.fromOffset(16, 16)
 jIcon.ZIndex = 27; jIcon.Parent = jumpBtn
@@ -497,6 +602,8 @@ local logo3dPanel = glass(scroll, UDim2.fromOffset(4, 280), UDim2.new(1, -12, 0,
 	Color = Color3.fromRGB(10, 16, 34), Transparency = 0.10, Radius = 16, ZIndex = 18,
 	StrokeColor = Theme.Accent, StrokeTrans = 0.45, StrokeThick = 1.2,
 })
+cardShadow(logo3dPanel, 6, 0.7)
+enterFX(logo3dPanel, 0.16)
 label(logo3dPanel, UDim2.fromOffset(20, 12), UDim2.fromOffset(300, 18), "3D LOGO · 全息展示", 13, Theme.Text, true)
 label(logo3dPanel, UDim2.fromOffset(20, 32), UDim2.fromOffset(300, 14), "自动旋转 · 玻璃拟态", 9, Theme.Muted, false)
 
@@ -532,6 +639,8 @@ label(scroll, UDim2.fromOffset(6, 564), UDim2.fromOffset(360, 16), "AT 脚本展
 local dev = glass(scroll, UDim2.fromOffset(4, 594), UDim2.new(1, -12, 0, 220), {
 	Color = Theme.Card, Transparency = 0.18, Radius = 16, ZIndex = 18,
 })
+cardShadow(dev, 6, 0.85)
+enterFX(dev, 0.27)
 label(dev, UDim2.fromOffset(20, 16), UDim2.fromOffset(320, 22), "AT SCRIPT 团队介绍", 16, Theme.Text, true)
 label(dev, UDim2.fromOffset(20, 44), UDim2.new(1, -40, 0, 36),
 	"AT 脚本团队致力于自制通用型暗黑玻璃拟态界面、纯矢量图标与轻量动画。\n本面板为通用展示框架，可自由接入各服务器节点。",
@@ -550,6 +659,7 @@ copyBtn.BackgroundColor3 = Theme.Accent2; copyBtn.BackgroundTransparency = 0.20
 copyBtn.Position = UDim2.fromOffset(20, 204); copyBtn.Size = UDim2.fromOffset(130, 26)
 copyBtn.ZIndex = 21; copyBtn.Parent = dev; corner(copyBtn, 8)
 stroke(copyBtn, Theme.Accent, 0.45, 1)
+pressFX(copyBtn)
 copyBtn.MouseButton1Click:Connect(function()
 	if setclipboard then pcall(function() setclipboard("AT SCRIPT TEAM // AT 脚本制作团队") end) end
 	showToast("已复制团队信息")
@@ -775,6 +885,8 @@ local ctrl = glass(holder, UDim2.new(0, 82, 1, -16), UDim2.fromOffset(208, 310),
 })
 ctrl.AnchorPoint = Vector2.new(0, 1); ctrl.Visible = false
 stroke(ctrl, Theme.Accent, 0.50, 1.2)
+local ctrlShadow = cardShadow(ctrl, 5)
+ctrlShadow.AnchorPoint = Vector2.new(0, 1); ctrlShadow.Visible = false
 label(ctrl, UDim2.fromOffset(12, 8), UDim2.fromOffset(180, 16), "快捷控制", 11, Theme.Sub, true)
 
 local function cbtn(x, y, text, fn)
@@ -784,7 +896,9 @@ local function cbtn(x, y, text, fn)
 	b.BackgroundColor3 = Theme.Card2; b.BackgroundTransparency = 0.24
 	b.Position = UDim2.fromOffset(x, y); b.Size = UDim2.fromOffset(88, 26)
 	b.ZIndex = 96; b.Parent = ctrl; corner(b, 8); stroke(b, Theme.Stroke, 0.78, 1)
-	b.MouseButton1Click:Connect(fn); return b
+	b.MouseButton1Click:Connect(fn)
+	pressFX(b)
+	return b
 end
 
 local bFly = cbtn(10, 30, "飞行:关", function()
@@ -858,6 +972,7 @@ applyBtn.TextColor3 = Theme.Text; applyBtn.AutoButtonColor = false
 applyBtn.BackgroundColor3 = Theme.Accent2; applyBtn.BackgroundTransparency = 0.16
 applyBtn.Position = UDim2.fromOffset(104, 128); applyBtn.Size = UDim2.fromOffset(92, 28)
 applyBtn.ZIndex = 96; applyBtn.Parent = ctrl; corner(applyBtn, 8); stroke(applyBtn, Theme.Accent, 0.40, 1)
+pressFX(applyBtn)
 local function applyInput()
 	local n = tonumber(spdInput.Text)
 	if n then setSpeed(n) else showToast("请输入 8~200 的数字") end
@@ -913,6 +1028,7 @@ jApplyBtn.TextColor3 = Theme.Text; jApplyBtn.AutoButtonColor = false
 jApplyBtn.BackgroundColor3 = Theme.Accent2; jApplyBtn.BackgroundTransparency = 0.16
 jApplyBtn.Position = UDim2.fromOffset(104, 196); jApplyBtn.Size = UDim2.fromOffset(92, 28)
 jApplyBtn.ZIndex = 96; jApplyBtn.Parent = ctrl; corner(jApplyBtn, 8); stroke(jApplyBtn, Theme.Accent, 0.40, 1)
+pressFX(jApplyBtn)
 local function applyJumpInput()
 	local n = tonumber(jmpInput.Text)
 	if n then setJump(n) else showToast("请输入 8~200 的数字") end
@@ -952,6 +1068,7 @@ local function dpadBtn(x, y, txt, vx, vy)
 	b.BackgroundColor3 = Theme.Card2; b.BackgroundTransparency = 0.20
 	b.Position = UDim2.fromOffset(x, y); b.Size = UDim2.fromOffset(38, 38)
 	b.ZIndex = 96; b.Parent = dpad; corner(b, 10); stroke(b, Theme.Accent, 0.55, 1)
+	pressFX(b)
 	b.InputBegan:Connect(function(i)
 		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
 			flyVec = Vector3.new(vx, vy, 0)
@@ -975,10 +1092,13 @@ toggle.BackgroundColor3 = Theme.Card2; toggle.BackgroundTransparency = 0.22
 toggle.AnchorPoint = Vector2.new(0, 1); toggle.Position = UDim2.new(0, 82, 1, -16)
 toggle.Size = UDim2.fromOffset(62, 26); toggle.ZIndex = 96; toggle.Parent = holder
 corner(toggle, 999); stroke(toggle, Theme.Accent, 0.55, 1)
+pressFX(toggle)
 toggle.MouseButton1Click:Connect(function()
 	ctrl.Visible = not ctrl.Visible
+	ctrlShadow.Visible = ctrl.Visible
 	dpad.Visible = ctrl.Visible and Extras.Fly
 	toggle.Position = ctrl.Visible and UDim2.new(0, 82, 1, -332) or UDim2.new(0, 82, 1, -16)
+	ctrlShadow.Position = ctrl.Position + UDim2.fromOffset(0, 5)
 end)
 
 -- 飞行开关联动显示方向键
