@@ -164,14 +164,14 @@ local function enterFX(f, delay)
 end
 
 -- 玻璃反光层：对角白色微光，模拟玻璃表面反光（垫在内容之下）
-local function glassSheen(f)
+local function glassSheen(f, radius)
 	local s = Instance.new("Frame")
 	s.BackgroundColor3 = Color3.new(1, 1, 1)
 	s.BackgroundTransparency = 0.93
 	s.BorderSizePixel = 0; s.Active = false
 	s.Size = UDim2.fromScale(1, 1)
 	s.ZIndex = (f.ZIndex or 18) + 1; s.Parent = f
-	corner(s, 16)
+	corner(s, radius or 16)
 	grad(s, 120, ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
 		ColorSequenceKeypoint.new(1, Color3.new(1, 1, 1)),
@@ -428,6 +428,7 @@ local toast = glass(gui, UDim2.new(0.5, 0, 0, 16), UDim2.fromOffset(320, 36), {
 })
 toast.AnchorPoint = Vector2.new(0.5, 0); toast.Visible = false
 stroke(toast, Theme.Accent, 0.55, 1.2)
+glassSheen(toast, 12)
 local toastText = label(toast, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), "就绪", 12, Theme.Text, true, Enum.TextXAlignment.Center)
 toastText.ZIndex = 202
 local toastToken = 0
@@ -597,7 +598,18 @@ end
 
 local setMin
 local doClose
-hbtn(WIN_W - 122, "menu", function() showToast("目录") end)
+-- 目录按钮：真功能——在设置区和顶部之间跳转
+local menuAtSettings = false
+hbtn(WIN_W - 122, "menu", function()
+	menuAtSettings = not menuAtSettings
+	if menuAtSettings then
+		scroll.CanvasPosition = Vector2.new(0, 830)
+		showToast("已跳到设置")
+	else
+		scroll.CanvasPosition = Vector2.new(0, 0)
+		showToast("回到顶部")
+	end
+end)
 hbtn(WIN_W - 82, "minus", function() if setMin then setMin(true) end end)
 hbtn(WIN_W - 42, "close", function() if doClose then doClose() end end)
 
@@ -608,7 +620,7 @@ local scroll = Instance.new("ScrollingFrame")
 scroll.BackgroundTransparency = 1; scroll.BorderSizePixel = 0
 scroll.Position = UDim2.fromOffset(14, 62)
 scroll.Size = UDim2.new(1, -28, 1, -78)
-scroll.CanvasSize = UDim2.new(0, 0, 0, 1140)
+scroll.CanvasSize = UDim2.new(0, 0, 0, 1194)
 scroll.ScrollBarThickness = 2; scroll.ScrollBarImageColor3 = Theme.Accent
 scroll.ZIndex = 16; scroll.Parent = win
 
@@ -782,7 +794,7 @@ local function applyAurora(p)
 	})
 end
 
-local setCard = glass(scroll, UDim2.fromOffset(4, 830), UDim2.new(1, -12, 0, 268), {
+local setCard = glass(scroll, UDim2.fromOffset(4, 830), UDim2.new(1, -12, 0, 322), {
 	Color = Theme.Card, Transparency = 0.42, Radius = 16, ZIndex = 18,
 })
 glassSheen(setCard)
@@ -825,14 +837,16 @@ local function makeSwitch(parent, pos, default, onChange)
 	knob.AnchorPoint = Vector2.new(0.5, 0.5)
 	knob.Position = default and UDim2.new(1, -11, 0.5, 0) or UDim2.new(0, 11, 0.5, 0)
 	knob.Size = UDim2.fromOffset(16, 16); knob.ZIndex = 21; knob.Parent = sw; corner(knob, 999)
+	pressFX(sw)
 	local state = default
-	sw.MouseButton1Click:Connect(function()
-		state = not state
+	local function setState(s)
+		state = s
 		tw(sw, Theme.Norm, { BackgroundColor3 = state and Theme.Accent2 or Theme.Card2 })
 		tw(knob, Theme.Norm, { Position = state and UDim2.new(1, -11, 0.5, 0) or UDim2.new(0, 11, 0.5, 0) })
 		onChange(state)
-	end)
-	return sw
+	end
+	sw.MouseButton1Click:Connect(function() setState(not state) end)
+	return setState
 end
 
 local function miniSlider(parent, pos, w, minV, maxV, defV, onChange)
@@ -863,16 +877,16 @@ local function miniSlider(parent, pos, w, minV, maxV, defV, onChange)
 			if UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) or #UserInputService:GetTouches() > 0 then byX(i.Position.X) end
 		end
 	end)
-	return track
+	return setV
 end
 
 -- 行1：动画效果
 local rowAnim = setRow(52, "动画效果", "关闭后背景光效与悬浮动画暂停", false)
-makeSwitch(rowAnim, UDim2.new(1, -54, 0, 14), true, function(s) AnimOn = s end)
+local setAnim = makeSwitch(rowAnim, UDim2.new(1, -54, 0, 14), true, function(s) AnimOn = s end)
 
 -- 行2：光效强度
 local rowFx = setRow(102, "光效强度", "极光与光团亮度", false)
-miniSlider(rowFx, UDim2.new(1, -204, 0, 22), 150, 10, 100, 100, function(v)
+local setFx = miniSlider(rowFx, UDim2.new(1, -204, 0, 22), 150, 10, 100, 100, function(v)
 	local k = v / 100
 	aurora1.BackgroundTransparency = 1 - k
 	glow1.BackgroundTransparency = 1 - k * 0.14
@@ -881,14 +895,14 @@ end)
 
 -- 行3：面板透明度
 local rowPanel = setRow(152, "面板透明度", "玻璃面板透光程度", false)
-miniSlider(rowPanel, UDim2.new(1, -204, 0, 22), 150, 0, 60, 0, function(v)
+local setPanel = miniSlider(rowPanel, UDim2.new(1, -204, 0, 22), 150, 0, 60, 0, function(v)
 	for f, base in pairs(panelBase) do
 		f.BackgroundTransparency = math.clamp(base + (v / 100) * (0.92 - base), base, 0.92)
 	end
 end)
 
 -- 行4：主题色
-local rowTheme = setRow(202, "主题色", "切换极光与光团配色", true)
+local rowTheme = setRow(202, "主题色", "切换极光与光团配色", false)
 for i, p in ipairs(themePresets) do
 	local b = Instance.new("TextButton")
 	b.Text = ""; b.AutoButtonColor = false
@@ -903,6 +917,24 @@ for i, p in ipairs(themePresets) do
 		showToast("主题色：" .. p[1])
 	end)
 end
+
+-- 行5：重置全部
+local rowReset = setRow(252, "重置全部", "恢复默认动画、光效、透明度与主题色", true)
+local resetBtn = Instance.new("TextButton")
+resetBtn.Text = "重置全部"; resetBtn.Font = Enum.Font.GothamBold; resetBtn.TextSize = 11
+resetBtn.TextColor3 = Theme.Text; resetBtn.AutoButtonColor = false
+resetBtn.BackgroundColor3 = Theme.Accent2; resetBtn.BackgroundTransparency = 0.16
+resetBtn.Position = UDim2.new(1, -134, 0, 12); resetBtn.Size = UDim2.fromOffset(110, 26)
+resetBtn.ZIndex = 20; resetBtn.Parent = rowReset; corner(resetBtn, 8)
+stroke(resetBtn, Theme.Accent, 0.40, 1)
+pressFX(resetBtn)
+resetBtn.MouseButton1Click:Connect(function()
+	setAnim(true)
+	setFx(100)
+	setPanel(0)
+	applyAurora(themePresets[1])
+	showToast("已恢复默认设置")
+end)
 
 -- =========================================================================
 -- 7. 折叠 / 拖拽
